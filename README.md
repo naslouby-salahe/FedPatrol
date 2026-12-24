@@ -4,7 +4,7 @@ FedPatrol trains a malware detector across IoT sites that can only inspect a few
 
 ## Status
 
-The design is written up in [`docs/FedPatrol.md`](docs/FedPatrol.md), with the method, proofs, datasets, experiments and current proof-of-concept results. The code has not been added yet.
+The code has not been added yet.
 
 ## License
 

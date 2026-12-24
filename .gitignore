@@ -28,6 +28,7 @@ dist/
 
 # Local telemetry, cached arrays and training outputs
 /data/*
+/literature/
 /outputs/
 /datasets/
 /artifacts/
