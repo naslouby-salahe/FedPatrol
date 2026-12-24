@@ -57,8 +57,8 @@ def _family_ranking(benign: ScoreVector, malicious: ScoreVector) -> _RankingQual
     labels = np.concatenate([np.zeros(len(benign)), np.ones(len(malicious))])
     scores = np.concatenate([benign, malicious])
     return _RankingQuality(
-        ranking=Share(roc_auc_score(labels, scores)),
-        precision=Share(average_precision_score(labels, scores)),
+        ranking=Share(min(roc_auc_score(labels, scores), 1)),
+        precision=Share(min(average_precision_score(labels, scores), 1)),
     )
 
 

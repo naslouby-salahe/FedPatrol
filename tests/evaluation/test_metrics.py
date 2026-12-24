@@ -106,3 +106,12 @@ def test_missing_scores_are_rejected(changes: dict[str, np.ndarray]) -> None:
 def test_detection_needs_a_site() -> None:
     with pytest.raises(InvalidValueError, match="without sites"):
         measure_detection([])
+
+
+def test_rounding_never_lifts_a_perfect_ranking_above_one() -> None:
+    for count in range(1, 60):
+        family = {WORM: RAMP[:count] + 1000}
+        quality = measure_detection([dataclasses.replace(site(), family_scores=family)])
+        for ranking in (quality.ranking_quality, quality.precision_quality):
+            assert ranking <= 1
+            assert ranking == pytest.approx(1)

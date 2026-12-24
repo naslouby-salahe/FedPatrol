@@ -101,7 +101,7 @@ def find_leaks(prepared: PreparedDataset) -> tuple[FeatureLeak, ...]:
     )
     labels = (np.arange(len(sample)) >= count).astype(np.float64)
     rankings = [
-        Share(roc_auc_score(labels, sample[:, [column]].ravel()))
+        Share(min(roc_auc_score(labels, sample[:, [column]].ravel()), 1))
         for column in range(len(prepared.features))
     ]
     either_way = [Share(max(ranking, 1 - ranking)) for ranking in rankings]
