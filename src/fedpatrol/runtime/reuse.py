@@ -42,10 +42,10 @@ def code_binding() -> FileDigest | None:
     return _published_code.get()
 
 
-def _cache_key(inputs: FrozenRecord) -> FileDigest:
+def _cache_key(kind: CachedStage, inputs: FrozenRecord) -> FileDigest:
     key = fingerprint(inputs)
     code = code_binding()
-    if code is None:
+    if code is None or kind is CachedStage.CAPTURES:
         return key
     return FileDigest(hashlib.sha256(f"{key} {code}".encode(TextEncoding.UTF8)).hexdigest())
 
@@ -82,7 +82,7 @@ def _stored_record[Record: FrozenRecord](path: Path, model: type[Record]) -> Rec
 def cached_records[Record: FrozenRecord](
     kind: CachedStage, inputs: Sequence[FrozenRecord], model: type[Record]
 ) -> tuple[Record, ...]:
-    paths = [cached_record_path(kind, _cache_key(item)) for item in inputs]
+    paths = [cached_record_path(kind, _cache_key(kind, item)) for item in inputs]
     found = [_stored_record(path, model) for path in paths]
     return tuple(record for record in found if record is not None)
 
@@ -91,7 +91,7 @@ def cached_records[Record: FrozenRecord](
 def reuse[Record: FrozenRecord](
     kind: CachedStage, inputs: FrozenRecord, model: type[Record], compute: Callable[[], Record]
 ) -> Record:
-    path = cached_record_path(kind, _cache_key(inputs))
+    path = cached_record_path(kind, _cache_key(kind, inputs))
     record = _stored_record(path, model)
     if record is None:
         record = compute()
@@ -114,7 +114,7 @@ def reuse_arrays(
     inputs: FrozenRecord,
     compute: Callable[[], Mapping[ArrayName, StoredArray]],
 ) -> Mapping[ArrayName, StoredArray]:
-    path = cached_arrays_path(kind, _cache_key(inputs))
+    path = cached_arrays_path(kind, _cache_key(kind, inputs))
     found = _stored_arrays(path) if path.is_file() else None
     if found is not None:
         _report_reuse(path)

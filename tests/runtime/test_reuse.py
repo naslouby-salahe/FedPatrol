@@ -95,6 +95,15 @@ def test_published_results_depend_on_the_code_and_drafts_do_not() -> None:
     assert len(counter.computed) == 3
 
 
+def test_measured_captures_survive_a_change_elsewhere_in_the_code() -> None:
+    counter = _Counter()
+    reuse_arrays(CachedStage.CAPTURES, _inputs(), counter.arrays)
+    for digest in ("a", "b"):
+        with results_bound_to_code(FileDigest(digest)):
+            reuse_arrays(CachedStage.CAPTURES, _inputs(), counter.arrays)
+    assert len(counter.computed) == 1
+
+
 def test_arrays_keep_their_names_types_and_values() -> None:
     counter = _Counter()
     first = reuse_arrays(STAGE, _inputs(), counter.arrays)
