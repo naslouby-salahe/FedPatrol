@@ -103,6 +103,16 @@ class RunRequest(FrozenRecord):
     seed: Seed
     options: RunOptions
 
+    @property
+    def coordination(self) -> CoordinationRule | None:
+        match self.method:
+            case Method.FEDPATROL:
+                return self.options.coordination
+            case Method.UNCOORDINATED_PATROL:
+                return CoordinationRule.UNCOORDINATED
+            case _:
+                return None
+
 
 @dataclass(frozen=True, slots=True)
 class FlowPool:

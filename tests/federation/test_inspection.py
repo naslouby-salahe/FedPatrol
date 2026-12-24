@@ -110,7 +110,9 @@ def test_only_novel_flows_evade_and_their_cells_follow() -> None:
     assert moved
 
 
-@pytest.mark.parametrize("method", [Method.FEDPATROL, Method.LOCAL_PATROL])
+@pytest.mark.parametrize(
+    "method", [Method.FEDPATROL, Method.UNCOORDINATED_PATROL, Method.LOCAL_PATROL]
+)
 @pytest.mark.parametrize("quota", [0, 1, 15, None])
 def test_every_site_inspects_exactly_its_quota(method: Method, quota: int | None) -> None:
     readings = read_windows(_inputs())
@@ -161,4 +163,20 @@ def test_fedpatrol_with_the_rates_of_local_patrol_inspects_the_same_flows(
     assert any(
         not np.array_equal(one.inclusion, other.inclusion)
         for one, other in zip(local, planned, strict=True)
+    )
+
+
+def test_uncoordinated_patrol_is_fedpatrol_with_only_coordination_removed() -> None:
+    readings = read_windows(_inputs())
+    alone = _round(readings, 15, Method.UNCOORDINATED_PATROL)
+    options = run_options(coordination=CoordinationRule.UNCOORDINATED)
+    removed = _round(readings, 15, Method.FEDPATROL)
+    removed = replace(removed, request=removed.request.model_copy(update={"options": options}))
+    coordinated = inspect_windows(_round(readings, 15, Method.FEDPATROL))
+    for one, other in zip(inspect_windows(alone), inspect_windows(removed), strict=True):
+        np.testing.assert_array_equal(one.mask, other.mask)
+        np.testing.assert_array_equal(one.inclusion, other.inclusion)
+    assert any(
+        not np.array_equal(one.inclusion, other.inclusion)
+        for one, other in zip(inspect_windows(alone), coordinated, strict=True)
     )

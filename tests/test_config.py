@@ -18,6 +18,7 @@ from tests.support.workspace import (
 @pytest.mark.parametrize(
     ("line", "reason"),
     [
+        ("    - uncoordinated_patrol\n", "comparators must include"),
         ("    - local_patrol\n", "comparators must include"),
         ("    novel_detection: Detection at 5% false positives\n", "paper_measures lacks"),
         ("    kafal: KAFAL\n", "reporting labels lack"),

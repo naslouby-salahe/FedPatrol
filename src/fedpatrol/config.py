@@ -238,8 +238,12 @@ class StatisticsSettings(FrozenRecord):
     compared_measures: tuple[Measure, ...]
 
     @model_validator(mode="after")
-    def both_patrol_baselines_are_compared(self) -> Self:
-        required = {Method.LOCAL_PATROL, Method.RANDOM_PATROL}
+    def every_patrol_baseline_is_compared(self) -> Self:
+        required = {
+            Method.UNCOORDINATED_PATROL,
+            Method.LOCAL_PATROL,
+            Method.RANDOM_PATROL,
+        }
         if not required <= set(self.comparators):
             raise ValueError(f"comparators must include {sorted(required)}")
         return self

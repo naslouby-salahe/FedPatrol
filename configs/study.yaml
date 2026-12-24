@@ -119,6 +119,7 @@ statistics:
   resampling_seed: 0
   tie_decimals: 12
   comparators:
+    - uncoordinated_patrol
     - local_patrol
     - random_patrol
     - cell_coverage
@@ -143,6 +144,7 @@ reporting:
     edge_iiot: Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows
   method_labels:
     fedpatrol: FedPatrol
+    uncoordinated_patrol: FedPatrol without coordination
     local_patrol: Local patrol
     random_patrol: Random patrol
     cell_coverage: Cell coverage
@@ -318,8 +320,8 @@ experiments:
     detection:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]
       attacks: [opportunistic, camouflage, boundary]
-      methods: [fedpatrol, local_patrol, random_patrol, cell_coverage, logo, kafal, novelty_sampling,
-        score_and_random, score_ranking, static_model, full_inspection,
+      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
+        novelty_sampling, score_and_random, score_ranking, static_model, full_inspection,
         centralized_network, centralized_trees]
       confirmation_seeds: 30
     components:
@@ -330,17 +332,17 @@ experiments:
     heterogeneity:
       datasets: [ton_iot]
       attacks: [camouflage]
-      methods: [fedpatrol, local_patrol, random_patrol]
+      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol]
       confirmation_seeds: 10
     budgets:
       datasets: [ton_iot, gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, local_patrol, random_patrol]
+      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol]
       confirmation_seeds: 15
     robustness:
       datasets: [ton_iot, gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, local_patrol, random_patrol, score_ranking]
+      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, score_ranking]
       confirmation_seeds: 10
     learners:
       datasets: [ton_iot, gotham]
@@ -350,7 +352,7 @@ experiments:
     scaling:
       datasets: [gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, local_patrol, random_patrol]
+      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol]
       confirmation_seeds: 10
   conditions:
     concentrations: [0.1, 0.5, 2, 50]

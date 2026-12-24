@@ -22,10 +22,10 @@ from fedpatrol.learning.thresholds import conformal_threshold, novelty_distance
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     BudgetShare,
+    CoordinationRule,
     DetectionThreshold,
     FlowCount,
     FlowMatrix,
-    Method,
     ModelWeights,
     Quota,
     ScoreVector,
@@ -131,7 +131,7 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
     )
 
 
-def _inspect_with_plan(current: InspectionRound) -> tuple[Selection, ...]:
+def _inspect_with_plan(current: InspectionRound, rule: CoordinationRule) -> tuple[Selection, ...]:
     settings, options = study_config().patrol, current.request.options
     splits = [
         split_window(view, quota, options.patrol_share)
@@ -143,7 +143,7 @@ def _inspect_with_plan(current: InspectionRound) -> tuple[Selection, ...]:
         strength=detection_strength(current.federation),
         overclaiming=current.overclaimed,
     )
-    plan = plan_patrol(problem, options.coordination)
+    plan = plan_patrol(problem, rule)
     return tuple(
         patrol_window(split, plan.rates[[site]].ravel(), settings.floor_share, current.generator)
         for site, split in enumerate(splits)
@@ -152,8 +152,9 @@ def _inspect_with_plan(current: InspectionRound) -> tuple[Selection, ...]:
 
 @step
 def inspect_windows(current: InspectionRound) -> tuple[Selection, ...]:
-    if current.request.method is Method.FEDPATROL:
-        return _inspect_with_plan(current)
+    rule = current.request.coordination
+    if rule is not None:
+        return _inspect_with_plan(current, rule)
     return tuple(
         select_flows(current.request.method, view, quota, current.generator)
         for view, quota in zip(current.views, current.quotas, strict=True)

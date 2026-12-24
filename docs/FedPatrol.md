@@ -18,7 +18,7 @@ This document is a **complete, zero-ambiguity research and implementation specif
 |---|---|---|
 | KL-regularized log-escape game, proofs (Lemma 1, Thms. 1–2, Props. 3–5), exact-quota dependent rounding, HT audit | **Verified & unit-tested** (`15/15 pytest`) | §6, §7, §12.3 |
 | Exact numerical constants, solver bisections, `Dual-Signal Pursuit`, `HotCellTracker`, `VerdictBuffer`, `Stage1Net`, `PD-PDR` plugin | **Verified in `poc/src/`** | §7, §8 |
-| 4 real public IoT datasets (`gotham2025`, `nbaiot`, `ton_net`, `edge_iiot`), G0/G1/G2 audit, E1–E3, 13+2 comparators, A1–A7, ST-1..ST-5 | **Verified (`10` untouched seeds)** | §9.1–9.2, §10, §11 |
+| 4 real public IoT datasets (`gotham2025`, `nbaiot`, `ton_net`, `edge_iiot`), G0/G1/G2 audit, E1–E3, 14+2 comparators, A1–A7, ST-1..ST-5 | **Verified (`10` untouched seeds)** | §9.1–9.2, §10, §11 |
 | Federated per-site `RobustScaler` everywhere *(reconciling PoC helper `sim_v4.py::build_bootstrap_and_scaler`)* | **Specified for full implementation** | §4.3, Alg. 1 |
 | `Gotham2025` 10-second bidirectional flow aggregation & `IoT-PRISM 1.3` integration | **Specified for full implementation** | §9.3 |
 | Attacked-site vs. unexposed-peer (never-attacked site) TPR, 1-epoch personalization, heterogeneous budgets, $K \in \{8,12,40,78\}$ scale-up, 30-seed H1–H4 matrix, explicit integer Byzantine counts $f \in \{1,2,3\}$ | **Specified for full implementation** | §10.4–10.5, §12.1–12.3 |
@@ -525,13 +525,14 @@ For each `(dataset, seed)`:
 - **`E2` (Symmetric Policy-Aware Record-Selection Camouflage):** Every method exposes its exact analytical/empirical per-cell inspection rate vector $r_{k,\text{cell}}^t \in [0,1]^C$ each round. The simulator computes aggregate credit $\Phi_c^{\text{round}} = \sum_{k\text{ active}} \phi(r_{k,\text{cell}}^t; \sigma, M)$ and updates a symmetric `0.5/0.5` EMA: `last_agg_credit = 0.5 * prev + 0.5 * curr` (initialized to `curr` at $r=0$). On round $r$, the adversary sorts each active family's real records by ascending `last_agg_credit[cell]` and samples strictly from the bottom `max(25, ceil(0.15 * n_fam))` real malicious records.
 - **`E3` (Score-Aware Boundary-Hugging Ray Evader):** For every injected novel flow with current Stage-1 logit $s > \tau_{\text{det},k} - 0.15$, runs an **8-step binary search** along $(1-\alpha)x_{\text{mal}} + \alpha x_{\text{ben}}$ ($\alpha \in [0, 0.90]$, $x_{\text{ben}}$ drawn uniformly from site $k$'s `thr_ben`) to find the minimal $\alpha$ placing its logit strictly below $\tau_{\text{det},k} - 0.15$. Cell IDs are recomputed after perturbation.
 
-### 10.3 Complete Specification of All 13 Federated/Local Comparators + 2 Centralized References
+### 10.3 Complete Specification of All 14 Federated/Local Comparators + 2 Centralized References
 
 All methods share identical `Stage1Net`, Round-0 $\theta_0$, `RobustScaler`, `VerdictBuffer` (`pos_cap=2.0`, except exact legacy `b5_condefer_v31`), disjoint `thr_ben` conformal thresholds, and exact integer quota $B_k$ (except `b5_condefer_v31` and `r3_oracle_full`):
 
 | ID | Method | Exact Inspection Selection Rule | E2 Cell-Rate $r_{k,\text{cell}}$ | Training Rule |
 |---|---|---|---|---|
 | `FP` | **`fedpatrol`** | Pursuit (`Alg. 2`) + `COORDINATE-LOG-ESCAPE` (`Alg. 3`) + `Alg. 4` | Exact $r_{kc}$ from Alg. 3 | `VerdictBuffer` + `FedAvg` |
+| none | `uncoordinated_patrol` (study code only, not in the PoC) | Same as `FP`, but Alg. 3 runs at each site alone. Isolates coordination, which `P1` does not: `P1` plans in one step with a fixed strength | Exact local $r_{kc}$ | `VerdictBuffer` + `FedAvg` |
 | `P1` | `p1_local_rare_share` | Pursuit (`Alg. 2`) + single-site $K=1$ `best_response_saturating` (`p = 1/C`) + `Alg. 4` | Exact local $r_{kc}$ | `VerdictBuffer` + `FedAvg` |
 | `P2` | `p2_random_share` | Pursuit (`Alg. 2`) + uniform patrol `bbar = m_cov / n_rem` + `Alg. 4B` | Uniform `bbar` | `VerdictBuffer` + `FedAvg` |
 | `B1` | `b1_mohr_weinshall` | Pursuit (`Alg. 2`) + one-time cell weights `1 / (1 + server_cell_visits)` + floor `0.05 * bbar` + `Alg. 4` | Empirical cell mean (floor `0.05 * bbar`) | `VerdictBuffer` + `FedAvg` |

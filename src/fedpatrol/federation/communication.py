@@ -36,6 +36,7 @@ class RunTraffic(FrozenRecord):
 def has_shared_hot_cells(request: RunRequest) -> bool:
     return request.options.sharing is HotCellSharing.SHARED and request.method in {
         Method.FEDPATROL,
+        Method.UNCOORDINATED_PATROL,
         Method.LOCAL_PATROL,
         Method.RANDOM_PATROL,
         Method.CELL_COVERAGE,
@@ -44,9 +45,9 @@ def has_shared_hot_cells(request: RunRequest) -> bool:
 
 def _patrol_planning(request: RunRequest, cells: CellCount) -> ByteCount:
     numbers = np.dtype(np.float32).itemsize
-    if request.method is not Method.FEDPATROL or not request.options.patrol_share:
+    if request.coordination is None or not request.options.patrol_share:
         return ByteCount(0)
-    match request.options.coordination:
+    match request.coordination:
         case CoordinationRule.UNCOORDINATED:
             return ByteCount(0)
         case CoordinationRule.LINEAR:

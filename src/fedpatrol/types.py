@@ -425,6 +425,7 @@ class Dataset(StrEnum):
 
 class Method(StrEnum):
     FEDPATROL = "fedpatrol"
+    UNCOORDINATED_PATROL = "uncoordinated_patrol"
     LOCAL_PATROL = "local_patrol"
     RANDOM_PATROL = "random_patrol"
     CELL_COVERAGE = "cell_coverage"
