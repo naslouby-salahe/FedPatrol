@@ -372,6 +372,59 @@ findings:
       seed 1), TON-IoT gives 7 sites instead of 8, because one has too few benign flows.
     limits: The smallest device site has 57 calibration flows, too few for a 1% false positive threshold.
 
+  - id: components_development
+    date: 2026-12-24
+    commit: 684aacb
+    status: preliminary
+    evidence: development
+    setup: >-
+      FedPatrol with one part removed or swapped, on TON-IoT and Gotham, opportunistic and camouflage attacks,
+      3 seeds. 132 runs.
+    result:
+      - >-
+        Sharing hot cells is the part that matters most. Without it, missed malware rises in all 12 paired runs,
+        on TON-IoT opportunistic from 0.078 to 0.158 and on Gotham from 0.006 to 0.050 and 0.058.
+      - >-
+        Coordinating the patrol shows no clear benefit. Without it, missed malware is equal or slightly lower
+        (TON-IoT 0.074 against 0.078, and 0.113 against 0.124). Gotham detection is lower only in seed 2.
+      - >-
+        Both halves of the budget are needed. Patrol only misses more in all 12 paired runs. Pursuit only
+        lowers Gotham detection from 0.990 to 0.875.
+      - Linear credit lowers detection in 11 of 12 paired runs.
+      - >-
+        The mixture objective cuts missed malware on TON-IoT under camouflage from 0.124 to 0.039, in all three seeds,
+        but lowers detection in all 12 paired runs.
+      - >-
+        Weighting verdicts by inspection probability is level or slightly better (TON-IoT camouflage: missed 0.098
+        against 0.124, detection 0.852 against 0.829). The proof of concept saw no gain.
+      - Proximal training with replay lowers detection in all 12 paired runs. The proximity penalty changes little.
+    missed_malware_and_detection:
+      columns: [ton_iot opportunistic, ton_iot camouflage, gotham opportunistic, gotham camouflage]
+      unchanged: {missed: [0.078, 0.124, 0.006, 0.006], detected: [0.862, 0.829, 0.990, 0.990]}
+      no_coordination: {missed: [0.074, 0.113, 0.006, 0.006], detected: [0.865, 0.820, 0.972, 0.972]}
+      no_sharing: {missed: [0.158, 0.145, 0.050, 0.058], detected: [0.850, 0.803, 0.979, 0.983]}
+      linear_credit: {missed: [0.121, 0.152, 0.008, 0.006], detected: [0.820, 0.818, 0.937, 0.935]}
+      mixture_coordination: {missed: [0.081, 0.039, 0.006, 0.006], detected: [0.848, 0.802, 0.929, 0.947]}
+      entropic_coordination: {missed: [0.067, 0.176, 0.006, 0.006], detected: [0.862, 0.836, 0.972, 0.972]}
+      pursuit_only: {missed: [0.125, 0.092, 0.006, 0.006], detected: [0.807, 0.819, 0.875, 0.875]}
+      patrol_only: {missed: [0.174, 0.233, 0.095, 0.094], detected: [0.850, 0.795, 0.988, 0.990]}
+      weighted_buffer: {missed: [0.083, 0.098, 0.005, 0.005], detected: [0.867, 0.852, 0.990, 0.990]}
+      proximal_replay: {missed: [0.072, 0.140, 0.006, 0.006], detected: [0.806, 0.807, 0.926, 0.912]}
+      proximity_penalty: {missed: [0.079, 0.121, 0.006, 0.006], detected: [0.861, 0.832, 0.983, 0.990]}
+    limits: >-
+      Three seeds, no significance claim. Differences on TON-IoT under camouflage vary a lot between seeds.
+      Gotham misses so little that most variants cannot be told apart there. Its detection uses each site's own
+      threshold and so inherits the false positive problem; matched thresholds give the same order for the main findings.
+      Pursuit only under camouflage is not comparable, see pursuit_only_exposure.
+
+  - id: pursuit_only_exposure
+    date: 2026-12-24
+    status: confirmed
+    result: >-
+      With pursuit only, the camouflage attacker sees zero coverage in every cell, because patrol methods expose
+      only their planned patrol rates. It then picks flows at random, so this variant never faces real camouflage.
+    limits: Checked on TON-IoT with seed 1. It follows from the exposure rule, so it holds elsewhere too.
+
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
@@ -401,6 +454,12 @@ questions:
     question: >-
       How should Gotham be reported, given its false positives? Options are matched thresholds, thresholds
       renewed during the stream, or stating the limit only.
+    status: open
+
+  - id: value_of_coordination
+    question: >-
+      Coordination, the main idea of the method, shows no clear benefit so far, while sharing hot cells does.
+      Do the heterogeneity and budgets studies show where coordination pays?
     status: open
 
   - id: main_claim
