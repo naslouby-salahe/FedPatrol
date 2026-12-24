@@ -217,6 +217,16 @@ decisions:
     choice: Development uses seeds 1-3 with validation families. Confirmation uses seeds 201-230 with test families.
     reason: Seeds 101-110 were already used to confirm the proof of concept.
 
+  - id: main_claim_of_the_paper
+    date: 2026-12-24
+    choice: >-
+      The paper is about exact inspection budgets, sharing hot cells and the patrol planner at each site.
+      Coordinating the patrol is reported as a part that was tested and added little.
+    alternative: Keep coordination as the main claim, which first needs a setting where it clearly helps.
+    evidence: [components_development, value_of_coordination_development, planner_at_each_site_development]
+    paper_must_state: >-
+      LoGo detects more than FedPatrol and misses less on average in the detection study.
+
 approaches:
   - id: patrol_objectives
     area: patrol
@@ -637,6 +647,29 @@ findings:
       Three seeds shared by all conditions, so the pairs are not independent. Coordination costs 10.3 KiB
       per site and round.
 
+  - id: planner_at_each_site_development
+    date: 2026-12-24
+    commit: 500cc9f
+    status: preliminary
+    evidence: development
+    setup: >-
+      Uncoordinated patrol, which runs the planner at each site alone, against other methods in the five studies of
+      methods, 3 seeds. Runs that appear in several studies are counted once.
+    result:
+      - >-
+        Against local patrol it misses less in 71 of 138 paired runs, the same in 42 and more in 25 (mean 0.007 less).
+        It detects more in 86, the same in 25 and less in 27 (mean 0.015 more).
+      - >-
+        Against random patrol it misses less in 83 of 138 and more in 35 (mean 0.018 less), and detects more in 90
+        and less in 29 (mean 0.017 more).
+      - >-
+        The gain over local patrol is uneven. It is clearest in the robustness study. On TON-IoT it misses more than
+        local patrol in the detection study (by 0.013) and with mixed sites (by 0.011).
+      - >-
+        Against LoGo in the detection study it detects less in 24 of 36 paired runs and more in 3 (mean 0.025 less),
+        and misses more on average (by 0.023), mostly under the boundary attack.
+    limits: Three seeds shared by all conditions, so the pairs are not independent.
+
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
@@ -673,7 +706,8 @@ questions:
       Coordination, the main idea of the method, shows no consistent benefit in any study on development seeds.
       Sharing hot cells and the planner at each site do. Should the claim move to those parts, or is there a
       setting where coordination should pay that has not been tested?
-    status: open
+    status: answered
+    answer: The claim moves to those parts, see main_claim_of_the_paper.
 
   - id: local_patrol_planner
     question: >-
@@ -686,4 +720,19 @@ questions:
     question: >-
       If the tie with local patrol and the lead of LoGo hold, should the paper be about exact budgets and
       when coordination pays, instead of superiority?
+    status: answered
+    answer: Exact budgets, sharing hot cells and the planner at each site, see main_claim_of_the_paper.
+
+  - id: coordination_in_the_proposed_method
+    question: >-
+      Should FedPatrol itself drop coordination and keep it as a tested variant? The proposed method would then match
+      the claim and send 0.3 instead of 10.5 KiB per site and round. The components study would have to run again,
+      because it measured sharing only with coordination on.
+    status: open
+
+  - id: evidence_for_exact_budgets
+    question: >-
+      Every budgeted method in the studies meets its budget exactly, so they do not show what exactness is worth.
+      Should a method that only meets its budget on average, such as conformal deferral, be added?
+      In the proof of concept it overshot a 5% budget by up to 8.7 points.
     status: open
