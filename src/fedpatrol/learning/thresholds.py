@@ -12,12 +12,16 @@ from fedpatrol.types import (
 )
 
 
+def just_above(threshold: DetectionThreshold) -> DetectionThreshold:
+    return DetectionThreshold(math.nextafter(threshold, math.inf))
+
+
 def conformal_threshold(scores: ScoreVector, rate: FalsePositiveRate) -> DetectionThreshold:
     count = len(scores)
     if not count:
         raise InvalidValueError("A detection threshold needs benign calibration scores")
     level = min(math.ceil((1 - rate) * (count + 1)) / count, 1)
-    return DetectionThreshold(np.quantile(scores, level))
+    return just_above(DetectionThreshold(np.quantile(scores, level)))
 
 
 def novelty_distance(embeddings: EmbeddingMatrix, reference: EmbeddingMatrix) -> ScoreVector:

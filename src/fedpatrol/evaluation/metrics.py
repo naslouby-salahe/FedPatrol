@@ -5,7 +5,7 @@ import numpy as np
 
 from fedpatrol.config import study_config
 from fedpatrol.evaluation.outcomes import DetectionQuality
-from fedpatrol.learning.thresholds import conformal_threshold
+from fedpatrol.learning.thresholds import conformal_threshold, just_above
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     DetectionThreshold,
@@ -38,7 +38,7 @@ def _alert_share(scores: ScoreVector, threshold: DetectionThreshold) -> Share:
 
 
 def _matched_threshold(test_scores: ScoreVector, rate: FalsePositiveRate) -> DetectionThreshold:
-    return DetectionThreshold(np.quantile(test_scores, 1 - rate))
+    return just_above(DetectionThreshold(np.quantile(test_scores, 1 - rate)))
 
 
 def _family_detection(

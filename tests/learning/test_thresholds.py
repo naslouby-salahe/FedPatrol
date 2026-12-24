@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 import pytest
 
@@ -28,7 +30,14 @@ def test_the_threshold_is_at_least_the_finite_sample_order_statistic() -> None:
 
 
 def test_few_scores_use_the_largest_one() -> None:
-    assert conformal_threshold(np.array([1.0, 3.0, 2.0]), FalsePositiveRate(0.05)) == 3
+    threshold = conformal_threshold(np.array([1.0, 3.0, 2.0]), FalsePositiveRate(0.05))
+    assert threshold == math.nextafter(3, math.inf)
+
+
+def test_benign_flows_that_share_one_score_do_not_all_raise_alerts() -> None:
+    scores = np.concatenate([np.zeros(980), np.ones(20)])
+    threshold = conformal_threshold(scores, FalsePositiveRate(0.05))
+    assert np.mean(scores >= threshold) == pytest.approx(0.02)
 
 
 def test_a_threshold_needs_scores() -> None:
