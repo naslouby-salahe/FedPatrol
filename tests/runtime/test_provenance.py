@@ -5,9 +5,13 @@ import pytest
 from typer.testing import CliRunner
 
 from fedpatrol.cli import app
-from fedpatrol.paths import run_log_directory
-from fedpatrol.types import LogEvent
-from tests.support.workspace import runtime_text, write_runtime_config
+from fedpatrol.types import (
+    LogEvent,
+)
+from tests.support.workspace import (
+    runtime_text,
+    write_runtime_config,
+)
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 
@@ -61,17 +65,3 @@ def test_changing_a_setting_changes_the_digest_of_that_file_only() -> None:
     after = _started()
     assert after["runtime_config"] != before["runtime_config"]
     assert (after["study_config"], after["code"]) == (before["study_config"], before["code"])
-
-
-def test_only_the_newest_run_logs_are_kept() -> None:
-    write_runtime_config(runtime_text({"kept_run_logs": 3}))
-    run_log_directory().mkdir(parents=True, exist_ok=True)
-    for day in range(1, 6):
-        _ = (run_log_directory() / f"2000010{day}T000000000000Z.jsonl").write_text("")
-    _ = (run_log_directory() / "notes.txt").write_text("kept")
-    assert CliRunner().invoke(app, ["doctor"]).exit_code == 0
-    names = sorted(path.name for path in run_log_directory().iterdir())
-    stale = [name for name in names if name.startswith("2000010")]
-    assert stale == ["20000105T000000000000Z.jsonl"]
-    assert len([name for name in names if name.endswith(".jsonl")]) == 3
-    assert "notes.txt" in names

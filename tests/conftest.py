@@ -1,3 +1,4 @@
+import os
 from argparse import Namespace
 from collections.abc import Iterator
 from pathlib import Path
@@ -8,6 +9,9 @@ import structlog
 
 from fedpatrol.runtime.logs import close_logging, configure_logging
 from tests.support.workspace import create_raw_sources, write_runtime_config, write_study_config
+
+for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    _ = os.environ.setdefault(_variable, "1")
 
 ARCHITECTURE_ROOT = Path(__file__).resolve().parent / "architecture"
 

@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from tests.architecture.rules import (
+from tests.architecture.analysis.rules import (
     LOG_METHODS,
     SourceUnit,
     contains_logging,
     read_units,
     record_fields,
 )
-from tests.architecture.source_index import (
+from tests.architecture.analysis.source_index import (
     REPOSITORY_ROOT,
     SOURCE_ROOT,
     TYPE_MODULE,
@@ -39,7 +39,7 @@ UNFINISHED_MARKER = re.compile(
 FILE_LITERAL = re.compile(r"\.(?:csv|gz|json|npy|npz|parquet|pt|toml|yaml|yml)$|/")
 
 FROZEN_BASE = "FrozenRecord"
-FIXED_NUMBERS = frozenset({"LogLevel", "Unit", "DeviceIndex"})
+FIXED_NUMBERS = frozenset({"LogLevel", "Unit"})
 FROZEN_DATACLASS = "frozen=True, slots=True"
 
 

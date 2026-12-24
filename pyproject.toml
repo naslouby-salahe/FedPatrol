@@ -10,7 +10,12 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { file = "LICENSE" }
 dependencies = [
-  "nvidia-ml-py>=12",
+  "torch>=2.14,<3",
+  "numpy>=2,<3",
+  "scikit-learn>=1.8,<1.9",
+  "scipy>=1.16,<2",
+  "duckdb>=1.4,<2",
+  "matplotlib>=3.10,<4",
   "psutil>=6,<8",
   "pydantic>=2.9,<3",
   "pydantic-core>=2.50.5",
@@ -80,7 +85,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C90", "PL", "PERF", "RUF",
   "TID253", "TRY002", "TRY201", "TRY203", "TRY400", "TRY401"]
 
 [tool.ruff.lint.flake8-tidy-imports]
-banned-module-level-imports = ["scipy", "sklearn", "torch"]
+banned-module-level-imports = ["duckdb", "matplotlib", "scipy", "sklearn", "torch"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -130,3 +135,11 @@ layers = [
   "fedpatrol.config",
   "fedpatrol.types",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

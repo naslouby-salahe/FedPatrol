@@ -15,8 +15,17 @@ from fedpatrol.types import Dataset
 REPOSITORY_STUDY = (Path(__file__).parents[2] / "configs" / "study.yaml").read_text("utf-8")
 
 
-def runtime_text(changes: Mapping[str, float] | None = None) -> str:
-    settings = {"report_every_seconds": 3600, "calls_logged_in_full": 20, "kept_run_logs": 100}
+def runtime_text(changes: Mapping[str, float | str] | None = None) -> str:
+    settings = {
+        "report_every_seconds": 3600,
+        "calls_logged_in_full": 20,
+        "kept_run_logs": 100,
+        "workers": 2,
+        "worker_memory_gib": 1,
+        "models_per_batch": 4,
+        "query_threads": 1,
+        "query_memory_gib": 1,
+    }
     return yaml.safe_dump({**settings, **(changes or {})}, sort_keys=False)
 
 

@@ -1,6 +1,8 @@
 SEMGREP = semgrep@1.188.0
 
-.PHONY: setup check fast format test build doctor
+STUDIES = detection components heterogeneity budgets robustness learners scaling experiments
+
+.PHONY: setup check fast format test build doctor prepare $(STUDIES) results
 
 setup:
 	uv sync --locked
@@ -36,3 +38,12 @@ RUN = uv run --locked fedpatrol
 
 doctor:
 	$(RUN) doctor
+
+prepare:
+	$(RUN) prepare $(if $(DATASET),--dataset $(DATASET))
+
+$(STUDIES):
+	$(RUN) $@ $(if $(DATASET),--dataset $(DATASET)) $(if $(ATTACK),--attack $(ATTACK)) $(if $(FAMILIES),--families $(FAMILIES))
+
+results:
+	$(RUN) results $(if $(FAMILIES),--families $(FAMILIES))

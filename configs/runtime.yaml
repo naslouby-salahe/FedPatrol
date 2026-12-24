@@ -1,3 +1,8 @@
 report_every_seconds: 5
 calls_logged_in_full: 20
 kept_run_logs: 100
+workers: 6
+worker_memory_gib: 2
+models_per_batch: 12
+query_threads: 2
+query_memory_gib: 3

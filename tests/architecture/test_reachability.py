@@ -3,7 +3,7 @@ from functools import cache
 
 import pytest
 
-from tests.architecture.call_graph import (
+from tests.architecture.analysis.call_graph import (
     CallGraph,
     Reachability,
     SymbolKind,
@@ -14,7 +14,7 @@ from tests.architecture.call_graph import (
     orphans,
     reachability,
 )
-from tests.architecture.source_index import COMMANDS, SOURCE_ROOT, production_files
+from tests.architecture.analysis.source_index import COMMANDS, SOURCE_ROOT, production_files
 
 PRODUCTION_ENTRY_POINTS = ("fedpatrol.cli.main",)
 

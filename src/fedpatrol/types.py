@@ -3,15 +3,27 @@ from collections.abc import Mapping
 from enum import IntEnum, StrEnum
 from typing import ClassVar, NewType, Self
 
+import numpy as np
+from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, GetCoreSchemaHandler
 from pydantic_core import CoreSchema, core_schema
 
 CommitId = NewType("CommitId", str)
 FailureDetail = NewType("FailureDetail", str)
+FamilyName = NewType("FamilyName", str)
+FeatureName = NewType("FeatureName", str)
 FailureType = NewType("FailureType", str)
 FileDigest = NewType("FileDigest", str)
 FileName = NewType("FileName", str)
 OperationName = NewType("OperationName", str)
+ArrayName = NewType("ArrayName", str)
+DisplayText = NewType("DisplayText", str)
+FigureBytes = NewType("FigureBytes", bytes)
+StudyName = NewType("StudyName", str)
+TableText = NewType("TableText", str)
+SiteName = NewType("SiteName", str)
+CategoryName = NewType("CategoryName", str)
+ProtocolName = NewType("ProtocolName", str)
 
 
 class FedPatrolError(Exception):
@@ -27,6 +39,14 @@ class ConfigurationError(FedPatrolError):
 
 
 class DataIntegrityError(FedPatrolError):
+    pass
+
+
+class WorkerLostError(FedPatrolError):
+    pass
+
+
+class PlanningError(FedPatrolError):
     pass
 
 
@@ -101,6 +121,283 @@ class Percent(NonNegativeFloat):
     highest: ClassVar[float] = 100
 
 
+class Share(NonNegativeFloat):
+    highest: ClassVar[float] = 1
+
+
+class BudgetShare(Share):
+    pass
+
+
+class FalsePositiveRate(Share):
+    pass
+
+
+class DetectionStrength(Share):
+    pass
+
+
+class Seed(NonNegativeInt):
+    pass
+
+
+class SiteCount(PositiveInt):
+    pass
+
+
+class SiteIndex(NonNegativeInt):
+    pass
+
+
+class CampaignIndex(NonNegativeInt):
+    pass
+
+
+class RunIndex(NonNegativeInt):
+    pass
+
+
+class RoundCount(PositiveInt):
+    pass
+
+
+class RoundIndex(NonNegativeInt):
+    pass
+
+
+class FlowCount(NonNegativeInt):
+    pass
+
+
+class FeatureCount(PositiveInt):
+    pass
+
+
+class CellCount(PositiveInt):
+    pass
+
+
+class CentroidCount(PositiveInt):
+    pass
+
+
+class Quota(NonNegativeInt):
+    pass
+
+
+class StepCount(PositiveInt):
+    pass
+
+
+class EpochCount(PositiveInt):
+    pass
+
+
+class BatchSize(PositiveInt):
+    pass
+
+
+class LayerWidth(PositiveInt):
+    pass
+
+
+class StepIndex(NonNegativeInt):
+    pass
+
+
+class VerdictCapacity(PositiveInt):
+    lowest: ClassVar[int] = 2
+
+
+class LearningRate(PositiveFloat):
+    pass
+
+
+class Proximity(NonNegativeFloat):
+    pass
+
+
+class PenaltyStrength(NonNegativeFloat):
+    pass
+
+
+class NormLimit(PositiveFloat):
+    pass
+
+
+class WeightLimit(PositiveFloat):
+    pass
+
+
+class Tolerance(PositiveFloat):
+    pass
+
+
+class ClusterCount(PositiveInt):
+    pass
+
+
+class DishonestCount(NonNegativeInt):
+    pass
+
+
+class VerdictDelay(NonNegativeInt):
+    pass
+
+
+class SeedCount(PositiveInt):
+    pass
+
+
+class DividendRatio(PositiveFloat):
+    pass
+
+
+class TreeCount(PositiveInt):
+    pass
+
+
+class ScoreMargin(NonNegativeFloat):
+    pass
+
+
+class SuspicionSlope(PositiveFloat):
+    pass
+
+
+class DetectionThreshold(FiniteFloat):
+    pass
+
+
+class ScaledLimit(PositiveFloat):
+    pass
+
+
+class FeatureSpread(PositiveFloat):
+    pass
+
+
+class CellRadius(NonNegativeFloat):
+    pass
+
+
+class RestartCount(PositiveInt):
+    pass
+
+
+class VerdictCount(NonNegativeFloat):
+    pass
+
+
+class StandingLimit(PositiveFloat):
+    pass
+
+
+class PriorityWeight(NonNegativeFloat):
+    pass
+
+
+class DeviationScale(PositiveFloat):
+    pass
+
+
+class CampaignHorizon(PositiveFloat):
+    pass
+
+
+class VictimCount(PositiveFloat):
+    pass
+
+
+class RiskAversion(PositiveFloat):
+    pass
+
+
+class OverclaimFactor(PositiveFloat):
+    pass
+
+
+class LogRange(PositiveFloat):
+    pass
+
+
+class RoundingError(PositiveFloat):
+    pass
+
+
+class MissedShareEstimate(NonNegativeFloat):
+    pass
+
+
+class Objective(FiniteFloat):
+    pass
+
+
+class RoundDelay(NonNegativeFloat):
+    pass
+
+
+class Kibibytes(NonNegativeFloat):
+    pass
+
+
+class ItemCount(NonNegativeInt):
+    pass
+
+
+class WorkerCount(PositiveInt):
+    pass
+
+
+class MemoryLimitGibibytes(PositiveFloat):
+    pass
+
+
+class ResampleCount(PositiveInt):
+    pass
+
+
+class ConfidenceLevel(Share):
+    pass
+
+
+class Probability(Share):
+    pass
+
+
+class Measurement(FiniteFloat):
+    pass
+
+
+class EffectSize(FiniteFloat):
+    lowest: ClassVar[float] = -1
+    highest: ClassVar[float] = 1
+
+
+class FigureLength(PositiveFloat):
+    pass
+
+
+class FigureResolution(PositiveInt):
+    pass
+
+
+class FontFormat(PositiveInt):
+    pass
+
+
+class DecimalPlaces(NonNegativeInt):
+    pass
+
+
+class FileMoment(NonNegativeInt):
+    pass
+
+
+class Concentration(PositiveFloat):
+    pass
+
+
 class FrozenRecord(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(frozen=True, extra="forbid")
 
@@ -108,16 +405,15 @@ class FrozenRecord(BaseModel):
 class LogLevel(IntEnum):
     DEBUG = 10
     INFO = 20
+    WARNING = 30
     ERROR = 40
 
 
 class Unit(IntEnum):
+    BYTES_PER_KIBIBYTE = 1024
     BYTES_PER_GIBIBYTE = 1073741824
+    MICROSECONDS_PER_SECOND = 1000000
     DECADE = 10
-
-
-class DeviceIndex(IntEnum):
-    PRIMARY = 0
 
 
 class Dataset(StrEnum):
@@ -127,9 +423,282 @@ class Dataset(StrEnum):
     GOTHAM = "gotham"
 
 
+class Method(StrEnum):
+    FEDPATROL = "fedpatrol"
+    LOCAL_PATROL = "local_patrol"
+    RANDOM_PATROL = "random_patrol"
+    CELL_COVERAGE = "cell_coverage"
+    LOGO = "logo"
+    KAFAL = "kafal"
+    NOVELTY_SAMPLING = "novelty_sampling"
+    SCORE_AND_RANDOM = "score_and_random"
+    SCORE_RANKING = "score_ranking"
+    STATIC_MODEL = "static_model"
+    FULL_INSPECTION = "full_inspection"
+    CENTRALIZED_NETWORK = "centralized_network"
+    CENTRALIZED_TREES = "centralized_trees"
+
+
+class Attack(StrEnum):
+    OPPORTUNISTIC = "opportunistic"
+    CAMOUFLAGE = "camouflage"
+    BOUNDARY = "boundary"
+
+
+class FamilySplit(StrEnum):
+    VALIDATION = "validation"
+    CONFIRMATION = "confirmation"
+
+
+class CoordinationRule(StrEnum):
+    LOG_ESCAPE = "log_escape"
+    ENTROPIC = "entropic"
+    MIXTURE = "mixture"
+    LINEAR = "linear"
+    UNCOORDINATED = "uncoordinated"
+
+
+class LearnerRule(StrEnum):
+    BUFFERED = "buffered"
+    WEIGHTED_BUFFER = "weighted_buffer"
+    PROXIMAL = "proximal"
+    PROXIMAL_REPLAY = "proximal_replay"
+
+
+class CachedStage(StrEnum):
+    OUTCOMES = "outcomes"
+    CAPTURES = "captures"
+    STARTING_POINTS = "starting_points"
+
+
+class StartingArray(StrEnum):
+    CENTRE = "centre"
+    SPREAD = "spread"
+    WEIGHTS = "weights"
+    CENTROIDS = "centroids"
+    CORE_RADIUS = "core_radius"
+
+
+class HotCellSharing(StrEnum):
+    SHARED = "shared"
+    WITHHELD = "withheld"
+
+
+class ArrivalPattern(StrEnum):
+    STEADY = "steady"
+    BURSTS = "bursts"
+
+
+class RunOption(StrEnum):
+    BUDGET = "budget"
+    BUDGET_SPREAD = "budget_spread"
+    COORDINATION = "coordination"
+    SHARING = "sharing"
+    PATROL_SHARE = "patrol_share"
+    LEARNER = "learner"
+    PROXIMITY = "proximity"
+    ARRIVALS = "arrivals"
+    VERDICT_DELAY = "verdict_delay"
+    WRONG_VERDICTS = "wrong_verdicts"
+    DROPOUT = "dropout"
+    DISHONEST_SITES = "dishonest_sites"
+
+
+class Study(StrEnum):
+    DETECTION = "detection"
+    COMPONENTS = "components"
+    HETEROGENEITY = "heterogeneity"
+    BUDGETS = "budgets"
+    ROBUSTNESS = "robustness"
+    LEARNERS = "learners"
+    SCALING = "scaling"
+
+
+class TrafficLabel(StrEnum):
+    BENIGN = "benign"
+
+
+class HostField(StrEnum):
+    HOST = "host"
+    FAMILY = "family"
+    PROTOCOL = "protocol"
+    SERVICE = "service"
+    STATE = "state"
+
+
+class CaptureField(StrEnum):
+    ROWS = "rows"
+    FIRST_STARTED = "first_started"
+    FAMILY = "family"
+    PROTOCOL_BITS = "protocol_bits"
+    COUNTED_FAMILY = "counted_family"
+    OBSERVED = "observed"
+    DISTINCT_FLOWS = "distinct_flows"
+
+
+class FlowPart(StrEnum):
+    BOOTSTRAP = "bootstrap"
+    THRESHOLD = "threshold"
+    STREAM = "stream"
+    TEST = "test"
+    ATTACK = "attack"
+    ORIGIN = "origin"
+
+
+class FlowMeasure(StrEnum):
+    SPAN = "span"
+    PACKETS = "packets"
+    FORWARD_PACKETS = "forward_packets"
+    BACKWARD_PACKETS = "backward_packets"
+    BYTES = "bytes"
+    FORWARD_BYTES = "forward_bytes"
+    BACKWARD_BYTES = "backward_bytes"
+    SMALLEST_PACKET = "smallest_packet"
+    LARGEST_PACKET = "largest_packet"
+    MEAN_SIZE = "mean_size"
+    SIZE_DISPERSION = "size_dispersion"
+    SIZE_DEVIATION = "size_deviation"
+    PACKET_RATIO = "packet_ratio"
+    BYTE_RATIO = "byte_ratio"
+    DURATION = "duration"
+    MEAN_GAP = "mean_gap"
+    WIDEST_GAP = "widest_gap"
+    LONGEST_GAP = "longest_gap"
+    GAP_DISPERSION = "gap_dispersion"
+    GAP_DEVIATION = "gap_deviation"
+    SYN_PACKETS = "syn_packets"
+    ACK_PACKETS = "ack_packets"
+    FIN_PACKETS = "fin_packets"
+    RST_PACKETS = "rst_packets"
+    PSH_PACKETS = "psh_packets"
+    URG_PACKETS = "urg_packets"
+    HOP_LIMITS = "hop_limits"
+    MEAN_HOP_LIMIT = "mean_hop_limit"
+    RECEIVE_WINDOWS = "receive_windows"
+    MEAN_RECEIVE_WINDOW = "mean_receive_window"
+
+
+class ThreadLimit(StrEnum):
+    OPENMP = "OMP_NUM_THREADS"
+    OPENBLAS = "OPENBLAS_NUM_THREADS"
+    MKL = "MKL_NUM_THREADS"
+
+
+class Measure(StrEnum):
+    FALSE_POSITIVE_RATE = "false_positive_rate"
+    STRICT_FALSE_POSITIVE_RATE = "strict_false_positive_rate"
+    NOVEL_DETECTION = "novel_detection"
+    STRICT_NOVEL_DETECTION = "strict_novel_detection"
+    MATCHED_DETECTION = "matched_detection"
+    STRICT_MATCHED_DETECTION = "strict_matched_detection"
+    WEAKEST_FAMILY_DETECTION = "weakest_family_detection"
+    RANKING_QUALITY = "ranking_quality"
+    PRECISION_QUALITY = "precision_quality"
+    KNOWN_DETECTION = "known_detection"
+    EVADER_DETECTION = "evader_detection"
+    POOLED_MATCHED_DETECTION = "pooled_matched_detection"
+    NOVEL_FLOWS = "novel_flows"
+    MISSED_MALWARE = "missed_malware"
+    INSPECTED_MALWARE = "inspected_malware"
+    DISCOVERY_DELAY = "discovery_delay"
+    UNDISCOVERED_FAMILIES = "undiscovered_families"
+    MEAN_INSPECTED_SHARE = "mean_inspected_share"
+    MEAN_BUDGET_VIOLATION = "mean_budget_violation"
+    LARGEST_BUDGET_VIOLATION = "largest_budget_violation"
+    COORDINATION_KIBIBYTES = "coordination_kibibytes"
+    MODEL_KIBIBYTES = "model_kibibytes"
+    SECONDS = "seconds"
+
+
+class Setting(StrEnum):
+    UNCHANGED = "unchanged"
+    NO_COORDINATION = "no_coordination"
+    NO_SHARING = "no_sharing"
+    LINEAR_CREDIT = "linear_credit"
+    MIXTURE_COORDINATION = "mixture_coordination"
+    ENTROPIC_COORDINATION = "entropic_coordination"
+    PURSUIT_ONLY = "pursuit_only"
+    PATROL_ONLY = "patrol_only"
+    PROXIMAL_LEARNER = "proximal_learner"
+    PROXIMAL_REPLAY = "proximal_replay"
+    WEIGHTED_BUFFER = "weighted_buffer"
+    PROXIMITY_PENALTY = "proximity_penalty"
+    MIXED_BUDGETS = "mixed_budgets"
+    BURSTS = "bursts"
+    DROPOUT = "dropout"
+    CONCENTRATION = "concentration"
+    BUDGET = "budget"
+    VERDICT_DELAY = "verdict_delay"
+    WRONG_VERDICTS = "wrong_verdicts"
+    DISHONEST_SITES = "dishonest_sites"
+    SITE_COUNT = "site_count"
+
+
+class ComparisonRule(StrEnum):
+    METHODS = "methods"
+    VARIANTS = "variants"
+
+
+class ComparisonDirection(StrEnum):
+    REFERENCE_BETTER = "reference_better"
+    REFERENCE_WORSE = "reference_worse"
+    EQUAL = "equal"
+
+
+class TableEntry(StrEnum):
+    MISSING = "missing"
+    NOT_MEASURED = "not measured"
+    NOT_AVAILABLE = "not available"
+    NO_LEVEL = "none"
+
+
+class TableMark(StrEnum):
+    NEW_LINE = "\n"
+    LATEX_COLUMN = " & "
+    LATEX_ROW_END = " \\\\"
+
+
+class PublishedTable(StrEnum):
+    RUNS = "runs.csv"
+    SUMMARY = "summary.csv"
+    COMPARISONS = "comparisons.csv"
+    MISSING_RUNS = "missing_runs.csv"
+    SUMMARY_LATEX = "summary.tex"
+    COMPARISONS_LATEX = "comparisons.tex"
+
+
+class FigureKind(StrEnum):
+    SUMMARY = "summary"
+    COMPARISON = "comparison"
+
+
+class FigureFormat(StrEnum):
+    PDF = "pdf"
+    PNG = "png"
+
+
+class PdfMetadata(StrEnum):
+    CREATION_DATE = "CreationDate"
+    CREATOR = "Creator"
+    PRODUCER = "Producer"
+
+
+class PngMetadata(StrEnum):
+    SOFTWARE = "Software"
+
+
+class FigureColor(StrEnum):
+    REFERENCE = "#257de0"
+    COMPARATOR = "#666666"
+    TEXT = "#191919"
+    GRID = "#e7e7e7"
+    SURFACE = "#ffffff"
+
+
 class SourcePattern(StrEnum):
     PYTHON = "*.py"
     RUN_LOG = "*.jsonl"
+    TRAFFIC_TABLE = "*.csv"
 
 
 class GitRecord(StrEnum):
@@ -162,6 +731,17 @@ class LogEvent(StrEnum):
     RESOURCE_SAMPLE = "resource_sample"
     RESOURCE_SUMMARY = "resource_summary"
     RESOURCE_UNREADABLE = "resource_unreadable"
+    PROGRESS = "progress"
+    RESULT_REUSED = "result_reused"
+    RESULT_UNREADABLE = "result_unreadable"
+    RUNS_MISSING = "runs_missing"
+    SITE_DROPPED = "site_dropped"
+    FAMILY_DROPPED = "family_dropped"
+    SHARED_FLOWS_DROPPED = "shared_flows_dropped"
+    TEST_FLOWS_SEEN_ELSEWHERE = "test_flows_seen_elsewhere"
+    DATASET_PREPARED = "dataset_prepared"
+    QUIET_MALWARE_ESTIMATED = "quiet_malware_estimated"
+    GATE_FAILED = "gate_failed"
 
 
 class LogField(StrEnum):
@@ -178,8 +758,18 @@ class LogField(StrEnum):
     CPU_PERCENT = "cpu_percent"
     MEMORY_GIB = "memory_gib"
     SYSTEM_MEMORY_PERCENT = "system_memory_percent"
-    GPU_PERCENT = "gpu_percent"
-    GPU_MEMORY_GIB = "gpu_memory_gib"
+    KEY = "key"
+    DONE = "done"
+    PLANNED = "planned"
+    STUDY = "study"
+    MISSING = "missing"
+    SITE = "site"
+    SITES = "sites"
+    FAMILY = "family"
+    FLOWS = "flows"
+    METHOD = "method"
+    ESTIMATED = "estimated"
+    ACTUAL = "actual"
 
 
 class LogTimestampFormat(StrEnum):
@@ -194,13 +784,24 @@ class DirectoryName(StrEnum):
     LOGS = "logs"
     REPORTS = "reports"
     GIT = ".git"
+    CACHE = "cache"
+    RESULTS = "results"
+    PREPARED = "prepared"
+    DATASETS = "datasets"
+    SPILL = "spill"
+    EDGE_NORMAL_TRAFFIC = "Normal traffic"
+    EDGE_ATTACK_TRAFFIC = "Attack traffic"
 
 
 class ArtifactName(StrEnum):
     STUDY_CONFIG = "study.yaml"
     RUNTIME_CONFIG = "runtime.yaml"
     DOCTOR_REPORT = "doctor.json"
+    GATE_REPORT = "gates.json"
     PARTIAL_SUFFIX = ".partial"
+    RECORD_SUFFIX = ".json"
+    ARRAYS_SUFFIX = ".npz"
+    BENIGN_TRAFFIC = "benign_traffic.csv"
 
 
 class TextEncoding(StrEnum):
@@ -222,6 +823,49 @@ type LogFields = Mapping[
     | Gibibytes
     | FileDigest
     | CommitId
-    | Dataset,
+    | ItemCount
+    | FlowCount
+    | SiteCount
+    | StudyName
+    | SiteName
+    | FamilyName
+    | Dataset
+    | Method
+    | Share
+    | MissedShareEstimate,
 ]
 type ResourceReading = dict[LogField, Percent | Gibibytes]
+
+type StoredArray = NDArray[np.generic]
+type FeatureMatrix = NDArray[np.float64]
+type LabelTexts = NDArray[np.str_]
+type MomentVector = NDArray[np.int64]
+type FlowCounts = NDArray[np.int64]
+type MeasureVector = NDArray[np.float64]
+type ResampleWeights = NDArray[np.float64]
+type FlowMatrix = NDArray[np.float32]
+type FeatureVector = NDArray[np.float32]
+type EmbeddingMatrix = NDArray[np.float32]
+type ModelWeights = NDArray[np.float32]
+type DropoutScales = NDArray[np.float32]
+type LayerShape = tuple[LayerWidth, LayerWidth]
+type ModelBatch = NDArray[np.float32]
+type RowWeights = NDArray[np.float32]
+type RowSchedule = NDArray[np.int64]
+type DesignMatrix = NDArray[np.float64]
+type WeightSchedule = NDArray[np.float32]
+type ScoreVector = NDArray[np.float64]
+type LabelVector = NDArray[np.bool_]
+type SelectionMask = NDArray[np.bool_]
+type CellMask = NDArray[np.bool_]
+type SiteMask = NDArray[np.bool_]
+type CellVector = NDArray[np.int64]
+type RowIndices = NDArray[np.int64]
+type InclusionVector = NDArray[np.float64]
+type CellRates = NDArray[np.float64]
+type CellCounts = NDArray[np.float64]
+type SiteCellMatrix = NDArray[np.float64]
+type SiteVector = NDArray[np.float64]
+type CampaignLabels = NDArray[np.int64]
+type GroupSizes = NDArray[np.int64]
+type BlendVector = NDArray[np.float32]

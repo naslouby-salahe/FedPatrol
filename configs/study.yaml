@@ -3,3 +3,373 @@ raw_sources:
   nbaiot: N-BaIoT
   edge_iiot: Edge-IIoTset/Edge-IIoTset dataset
   gotham: Gotham2025/extracted/processed
+datasets:
+  partition_seed: 41
+  splits:
+    bootstrap: 0.20
+    threshold: 0.15
+    stream: 0.45
+    test: 0.20
+  fewest_benign_flows: 200
+  fewest_attack_flows: 20
+  most_benign_flows:
+    ton_iot: 3500
+    nbaiot: 4000
+    edge_iiot: 3500
+    gotham: 4000
+  families:
+    ton_iot:
+      known: [ddos, dos, scanning, xss]
+      validation: [backdoor, injection]
+      test: [ransomware, password, mitm]
+    nbaiot:
+      known: [gafgyt_junk, gafgyt_tcp, mirai_ack, mirai_syn]
+      validation: [gafgyt_scan, mirai_udpplain]
+      test: [gafgyt_combo, gafgyt_udp, mirai_scan, mirai_udp]
+    edge_iiot:
+      known: [DDoS_UDP_Flood, DDoS_ICMP_Flood, DDoS_TCP_SYN_Flood, DDoS_HTTP_Flood, Port_Scanning]
+      validation: [SQL_injection, Uploading, Vulnerability_scanner]
+      test: [Ransomware, Backdoor, Password, XSS, MITM]
+    gotham:
+      known: [TCP Scan, Mirai UDP Flooding]
+      validation: [Mirai TCP Flooding, Reporting]
+      test: [Telnet Brute Force, Ingress Tool Transfer, C&C Communication]
+  network_flows:
+    edge_iiot:
+      window_seconds: 10
+      midnight_jump_seconds: 43200
+      most_attacks_per_capture: 4000
+      features: [duration, packets, forward_packets, backward_packets, bytes, forward_bytes, backward_bytes,
+        mean_size, size_deviation, smallest_packet, largest_packet, packet_ratio, byte_ratio,
+        mean_gap, gap_deviation, longest_gap,
+        syn_packets, ack_packets, fin_packets, rst_packets, psh_packets, urg_packets]
+      protocols: [tcp, udp, icmp, arp, dns, mqtt]
+    gotham:
+      window_seconds: 10
+      midnight_jump_seconds: 43200
+      most_attacks_per_capture: 1200
+      features: [duration, packets, forward_packets, backward_packets, bytes, forward_bytes, backward_bytes,
+        mean_size, size_deviation, smallest_packet, largest_packet, packet_ratio, byte_ratio,
+        mean_gap, gap_deviation, longest_gap,
+        syn_packets, ack_packets, fin_packets, rst_packets, psh_packets, urg_packets,
+        mean_hop_limit, mean_receive_window]
+      protocols: [tcp, udp, icmp, dns, ntp, mqtt, coap, tls, dtls, rtp, rtcp, rtsp]
+  hosts:
+    hosts: 8
+    most_attacks_per_family: 6000
+    measures: [duration, src_bytes, dst_bytes, missed_bytes, src_pkts, src_ip_bytes, dst_pkts, dst_ip_bytes,
+      dns_qclass, dns_qtype, dns_rcode, http_trans_depth, http_request_body_len, http_response_body_len,
+      http_status_code]
+    protocols: [tcp, udp, icmp]
+    services: [dns, http, ssl, ftp, smb, gssapi, dce_rpc]
+    connection_states: [S0, S1, SF, REJ, S2, S3, RSTO, RSTR, RSTOS0, RSTRH, SH, SHR, OTH]
+  mixture:
+    modes: 16
+    restarts: 3
+    batch_size: 1024
+  devices:
+    most_attacks_per_file: 1200
+    rows_read_per_kept_flow: 2
+attacks:
+  campaigns:
+    earliest_start: 2
+    latest_start: 5
+    most_victims: 4
+    most_victims_in_small_federation: 2
+    small_federation_below: 8
+  arrivals:
+    window_flows: 300
+    flows_per_campaign: 3
+    burst_starts: 4
+    burst_ends: 7
+    burst_known_share: 0.30
+    burst_flows_per_campaign: 15
+    burst_fewest_benign: 40
+  camouflage:
+    kept_share: 0.15
+    fewest_kept: 25
+    credit_memory: 0.5
+  boundary:
+    margin: 0.15
+    largest_blend: 0.90
+    search_steps: 8
+  false_malicious_flows: 5
+baselines:
+  top_score_share: 0.70
+  coverage_floor_share: 0.05
+  clustering:
+    fewest_clusters: 2
+    most_clusters: 16
+    flows_per_cluster: 10
+    restarts: 2
+    batch_size: 256
+  disagreement:
+    entropy_weight: 0.5
+    probability_floor: 0.00001
+  novelty:
+    boundary_weight: 0.50
+    distance_weight: 0.35
+    score_weight: 0.15
+    steepness: 2.0
+  centralized:
+    novel_share: 0.08
+    known_share: 0.12
+    epochs: 6
+    learning_rate: 0.0015
+    trees: 120
+    tree_learning_rate: 0.08
+statistics:
+  resamples: 10000
+  confidence: 0.95
+  resampling_seed: 0
+  tie_decimals: 12
+  comparators:
+    - local_patrol
+    - random_patrol
+    - cell_coverage
+    - logo
+    - kafal
+    - novelty_sampling
+    - score_and_random
+    - score_ranking
+  compared_measures: [missed_malware, novel_detection]
+reporting:
+  paper_measures:
+    missed_malware: Missed malware
+    novel_detection: Detection at 5% false positives
+    false_positive_rate: False positive rate
+    largest_budget_violation: Largest budget violation
+  dataset_labels:
+    ton_iot: TON-IoT
+    nbaiot: N-BaIoT
+    edge_iiot: Edge-IIoTset
+    gotham: Gotham 2025
+  method_labels:
+    fedpatrol: FedPatrol
+    local_patrol: Local patrol
+    random_patrol: Random patrol
+    cell_coverage: Cell coverage
+    logo: LoGo
+    kafal: KAFAL
+    novelty_sampling: Novelty sampling
+    score_and_random: Score and random
+    score_ranking: Score ranking
+    static_model: Static model
+    full_inspection: Full inspection
+    centralized_network: Centralized network
+    centralized_trees: Centralized trees
+  attack_labels:
+    opportunistic: Opportunistic
+    camouflage: Camouflage
+    boundary: Boundary
+  condition_labels:
+    unchanged: Unchanged
+    no_coordination: No coordination
+    no_sharing: No sharing
+    linear_credit: Linear credit
+    mixture_coordination: Mixture coordination
+    entropic_coordination: Entropic coordination
+    pursuit_only: Pursuit only
+    patrol_only: Patrol only
+    proximal_learner: Proximal training
+    proximal_replay: Proximal training with replay
+    weighted_buffer: Weighted buffer
+    proximity_penalty: Proximity penalty
+    mixed_budgets: Different budget per site
+    bursts: Bursts
+    dropout: Site dropout
+    concentration: Concentration
+    budget: Budget
+    verdict_delay: Verdict delay
+    wrong_verdicts: Wrong verdicts
+    dishonest_sites: Dishonest sites
+    site_count: Sites
+  figures:
+    panel_width: 2.3
+    row_height: 0.19
+    margin_height: 0.75
+    label_width: 1.5
+    font_size: 8
+    marker_size: 5
+    line_width: 1.5
+    resolution: 300
+    font_format: 42
+scaling:
+  lower_quartile: 0.25
+  upper_quartile: 0.75
+  smallest_spread: 1.0e-6
+  largest_scaled_value: 10
+cells:
+  centroids: 32
+  site_centroids: 24
+  flows_per_site_centroid: 5
+  fewest_site_flows: 4
+  site_restarts: 3
+  server_restarts: 5
+  batch_size: 256
+  core_share: 0.95
+  profile_smoothing: 0.5
+hot_cells:
+  kept_share: 0.95
+  fewest_malicious: 1
+  least_malicious_share: 0
+  largest_site_count: 5
+pursuit:
+  hot_share: 0.5
+  boundary_weight: 0.6
+  novelty_weight: 0.4
+  normal_consistency: 1.4826
+  deviation_floor: 1.0e-4
+  largest_standing: 5
+patrol:
+  patrol_share: 0.5
+  floor_share: 0.3
+  campaign_horizon: 10
+  expected_victims: 2
+  largest_strength: 0.5
+  strength_alone: 0.2
+  steps: 20
+  log_escape_aversion: 4
+  entropic_sharpness: 6
+  worst_cell_share: 0.5
+  largest_growth_exponent: 20
+  overclaim_factor: 10
+  multiplier_range: 80
+  bisection_steps: 50
+  smallest_share: 1.0e-12
+  largest_quota_error: 1.0e-6
+learning:
+  network:
+    hidden_width: 128
+    embedding_width: 32
+    dropout: 0.1
+  optimizer:
+    weight_decay: 1.0e-4
+    gradient_memory: 0.9
+    variance_memory: 0.999
+    stability: 1.0e-8
+    largest_gradient_norm: 5
+  verdicts:
+    capacity: 5000
+    smallest_inclusion: 1.0e-4
+    fewest_to_train: 4
+    batch_size: 128
+    largest_class_weight: 2
+    smallest_inclusion_weight: 0.1
+    largest_inclusion_weight: 50
+  proximal:
+    batch_size: 256
+    anchor_strength: 0.25
+    fewest_to_replay: 16
+    replay_batch_size: 128
+    replay_share: 0.25
+    imputer:
+      fewest_verdicts: 50
+      fewest_per_class: 5
+      fewest_for_embeddings: 200
+      smallest_inclusion: 1.0e-3
+      largest_weight: 50
+      penalty: 1
+      steps: 10
+      tolerance: 1.0e-4
+      fewest_inspected: 5
+      prior_flows: 5
+      update_share: 0.4
+  aggregation:
+    clip_multiplier: 2
+    smallest_norm_limit: 1.0e-6
+    fewest_to_clip: 3
+    fewest_to_trim: 5
+  novelty:
+    fewest_reference_flows: 5
+    variance_floor_share: 0.05
+    variance_floor: 1.0e-3
+detection:
+  false_positive_rate: 0.05
+  strict_false_positive_rate: 0.01
+federation:
+  rounds: 20
+  budget: 0.05
+  smallest_budget: 0.005
+  largest_budget: 0.5
+  novel_stream_share: 0.5
+  evader_flows: 300
+  first_model:
+    epochs: 3
+    learning_rate: 0.0015
+    known_share: 0.4
+    known_flows_per_benign: 0.5
+    fewest_known_flows: 40
+  buffer_start:
+    benign_flows: 120
+    known_flows: 40
+  training:
+    epochs: 2
+    proximal_epochs: 3
+    learning_rate: 0.001
+    smallest_proximity: 0.01
+    inclusion_power: 0.5
+experiments:
+  development_seeds: [1, 2, 3]
+  confirmation_seeds: [201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
+    211, 212, 213, 214, 215, 216, 217, 218, 219, 220,
+    221, 222, 223, 224, 225, 226, 227, 228, 229, 230]
+  seeds_per_cohort: 5
+  matrices:
+    detection:
+      datasets: [ton_iot, nbaiot, edge_iiot, gotham]
+      attacks: [opportunistic, camouflage, boundary]
+      methods: [fedpatrol, local_patrol, random_patrol, cell_coverage, logo, kafal, novelty_sampling,
+        score_and_random, score_ranking, static_model, full_inspection,
+        centralized_network, centralized_trees]
+      confirmation_seeds: 30
+    components:
+      datasets: [ton_iot, gotham]
+      attacks: [opportunistic, camouflage]
+      methods: [fedpatrol]
+      confirmation_seeds: 10
+    heterogeneity:
+      datasets: [ton_iot]
+      attacks: [camouflage]
+      methods: [fedpatrol, local_patrol, random_patrol]
+      confirmation_seeds: 10
+    budgets:
+      datasets: [ton_iot, gotham]
+      attacks: [camouflage]
+      methods: [fedpatrol, local_patrol, random_patrol]
+      confirmation_seeds: 15
+    robustness:
+      datasets: [ton_iot, gotham]
+      attacks: [camouflage]
+      methods: [fedpatrol, local_patrol, random_patrol, score_ranking]
+      confirmation_seeds: 10
+    learners:
+      datasets: [ton_iot, gotham]
+      attacks: [opportunistic, camouflage, boundary]
+      methods: [fedpatrol]
+      confirmation_seeds: 10
+    scaling:
+      datasets: [gotham]
+      attacks: [camouflage]
+      methods: [fedpatrol, local_patrol, random_patrol]
+      confirmation_seeds: 10
+  conditions:
+    concentrations: [0.1, 0.5, 2, 50]
+    mixed_sites: 8
+    budgets: [0.02, 0.03, 0.05, 0.10]
+    budget_spread: 0.3
+    verdict_delays: [1, 3]
+    wrong_verdicts: [0.05, 0.10]
+    dropout: 0.3
+    dishonest_sites: [0, 1, 2, 3]
+    site_counts: [8, 12, 40, 65]
+    proximity: 0.02
+gates:
+  largest_single_feature_ranking: 0.995
+  flows_per_class: 2000
+  budget: 0.05
+  resamples: 100
+  confidence: 0.95
+  largest_steps: 2000
+  largest_gap: 0.01
+  attacker_pace: 4

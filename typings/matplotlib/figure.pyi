@@ -1,0 +1,16 @@
+from collections.abc import Mapping
+from io import BytesIO
+
+from .axes import Axes
+
+class AxesGrid:
+    flat: list[Axes]
+
+class Figure:
+    def __init__(self, *, figsize: tuple[float, float], layout: str, facecolor: str) -> None: ...
+    def subplots(
+        self, nrows: int, ncols: int, *, sharex: bool, sharey: bool, squeeze: bool
+    ) -> AxesGrid: ...
+    def suptitle(self, t: str, *, fontsize: float) -> None: ...
+    def supxlabel(self, t: str, *, fontsize: float) -> None: ...
+    def savefig(self, fname: BytesIO, **settings: str | int | Mapping[str, None]) -> None: ...

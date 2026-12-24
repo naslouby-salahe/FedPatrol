@@ -2,12 +2,17 @@ import itertools
 import logging
 import sys
 import time
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache, wraps
+from logging.handlers import QueueHandler, QueueListener
+from multiprocessing.context import SpawnContext
+from multiprocessing.queues import Queue
 from threading import Lock
+from typing import override
 
 import structlog
 from structlog.stdlib import BoundLogger
@@ -19,6 +24,7 @@ from fedpatrol.types import (
     DurationSeconds,
     FailureDetail,
     FailureType,
+    ItemCount,
     LogEvent,
     LogField,
     LogFields,
@@ -39,6 +45,17 @@ class _Timing:
     seconds: DurationSeconds
 
 
+@dataclass(frozen=True, slots=True)
+class _OperationTime:
+    name: OperationName
+    spent: _Timing
+
+
+_worker_messages: ContextVar[Queue[logging.LogRecord | _OperationTime]] = ContextVar(
+    "worker_messages"
+)
+
+
 @cache
 def _timings() -> dict[OperationName, _Timing]:
     return {}
@@ -49,11 +66,12 @@ def _timing_lock() -> Lock:
     return Lock()
 
 
-def _add_time(name: OperationName, seconds: DurationSeconds) -> None:
+def _add_time(name: OperationName, added: _Timing) -> None:
     with _timing_lock():
         spent = _timings().get(name, _Timing(CallCount(0), DurationSeconds(0)))
-        total = DurationSeconds(spent.seconds + seconds)
-        _timings()[name] = _Timing(CallCount(spent.calls + 1), total)
+        _timings()[name] = _Timing(
+            CallCount(spent.calls + added.calls), DurationSeconds(spent.seconds + added.seconds)
+        )
 
 
 def _seconds_spent(name: OperationName) -> DurationSeconds:
@@ -85,9 +103,13 @@ def configure_logging(verbosity: LogVerbosity = LogVerbosity.INFO) -> None:
     console.setLevel(LogLevel.DEBUG if verbosity is LogVerbosity.DEBUG else LogLevel.INFO)
     close_logging()
     _timings().clear()
+    _render_through(console, logging.FileHandler(target, encoding=TextEncoding.UTF8))
+
+
+def _render_through(*handlers: logging.Handler) -> None:
     logger = logging.getLogger(LoggerName.APPLICATION)
-    logger.addHandler(console)
-    logger.addHandler(logging.FileHandler(target, encoding=TextEncoding.UTF8))
+    for handler in handlers:
+        logger.addHandler(handler)
     logger.setLevel(LogLevel.DEBUG)
     logger.propagate = False
     structlog.configure(
@@ -107,6 +129,64 @@ def close_logging() -> None:
     for handler in tuple(logger.handlers):
         logger.removeHandler(handler)
         handler.close()
+
+
+class _WorkerListener(QueueListener):
+    @override
+    def handle(self, record: logging.LogRecord | _OperationTime) -> None:
+        if isinstance(record, _OperationTime):
+            _add_time(record.name, record.spent)
+        else:
+            super().handle(record)
+
+
+@contextmanager
+def collected_worker_logs(
+    context: SpawnContext,
+) -> Generator[Queue[logging.LogRecord | _OperationTime]]:
+    messages: Queue[logging.LogRecord | _OperationTime] = context.Queue()
+    handlers = logging.getLogger(LoggerName.APPLICATION).handlers
+    listener = _WorkerListener(messages, *handlers, respect_handler_level=True)
+    listener.start()
+    try:
+        yield messages
+    finally:
+        listener.stop()
+        messages.close()
+        messages.join_thread()
+
+
+def send_logs_to_parent(messages: Queue[logging.LogRecord | _OperationTime]) -> None:
+    _ = _worker_messages.set(messages)
+    _render_through(QueueHandler(messages))
+
+
+@contextmanager
+def timings_sent_to_parent() -> Generator[None]:
+    _timings().clear()
+    try:
+        yield
+    finally:
+        for name, spent in _timings().items():
+            _worker_messages.get().put(_OperationTime(name, spent))
+
+
+def tracked[Item](
+    items: Iterable[Item], planned: ItemCount, label: OperationName
+) -> Iterator[Item]:
+    started = reported = time.perf_counter()
+    for done, item in enumerate(items, start=1):
+        yield item
+        now = time.perf_counter()
+        if done == planned or now - reported >= runtime_settings().report_every_seconds:
+            reported = now
+            fields: LogFields = {
+                LogField.OPERATION: label,
+                LogField.DONE: ItemCount(done),
+                LogField.PLANNED: planned,
+                LogField.SECONDS: DurationSeconds(now - started),
+            }
+            emit(LogLevel.INFO, LogEvent.PROGRESS, fields)
 
 
 def emit(level: LogLevel, event: LogEvent, fields: LogFields) -> None:
@@ -154,7 +234,7 @@ def _observed[**Parameters, Result](
             succeeded = True
         finally:
             elapsed = DurationSeconds(time.perf_counter() - started)
-            _add_time(name, elapsed)
+            _add_time(name, _Timing(CallCount(1), elapsed))
             fields: LogFields = {
                 LogField.OPERATION: name,
                 LogField.CALLS: call,

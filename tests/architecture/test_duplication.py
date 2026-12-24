@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import pytest
 
-from tests.architecture.duplication import (
+from tests.architecture.analysis.duplication import (
     block_clones,
     duplicate_enums,
     function_clones,
@@ -11,11 +11,11 @@ from tests.architecture.duplication import (
     wrapper_only_classes,
     wrapper_only_functions,
 )
-from tests.architecture.rules import (
+from tests.architecture.analysis.rules import (
     SourceUnit,
     read_units,
 )
-from tests.architecture.source_index import (
+from tests.architecture.analysis.source_index import (
     REPOSITORY_ROOT,
     TYPE_MODULE,
     production_files,

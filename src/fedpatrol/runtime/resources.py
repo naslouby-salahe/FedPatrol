@@ -3,13 +3,11 @@ from contextlib import contextmanager
 from threading import Event, Thread
 
 import psutil
-import pynvml
 
 from fedpatrol.config import runtime_settings
 from fedpatrol.runtime.logs import emit
 from fedpatrol.types import (
     ByteCount,
-    DeviceIndex,
     FailureDetail,
     Gibibytes,
     LogEvent,
@@ -41,27 +39,8 @@ def _host_reading() -> ResourceReading:
     }
 
 
-def _gpu_reading() -> ResourceReading:
-    try:
-        pynvml.nvmlInit()
-        try:
-            handle = pynvml.nvmlDeviceGetHandleByIndex(DeviceIndex.PRIMARY)
-            usage = pynvml.nvmlDeviceGetUtilizationRates(handle)
-            memory = pynvml.nvmlDeviceGetMemoryInfo(handle)
-        finally:
-            pynvml.nvmlShutdown()
-    except pynvml.NVMLError as error:
-        detail = {LogField.DETAIL: FailureDetail(f"nvml: {error}")}
-        emit(LogLevel.DEBUG, LogEvent.RESOURCE_UNREADABLE, detail)
-        return {}
-    return {
-        LogField.GPU_PERCENT: Percent(usage.gpu),
-        LogField.GPU_MEMORY_GIB: _gibibytes(ByteCount(memory.used)),
-    }
-
-
 def _sample(peaks: ResourceReading) -> None:
-    reading = _host_reading() | _gpu_reading()
+    reading = _host_reading()
     emit(LogLevel.DEBUG, LogEvent.RESOURCE_SAMPLE, reading)
     for field, value in reading.items():
         peaks[field] = max(peaks.get(field, value), value)

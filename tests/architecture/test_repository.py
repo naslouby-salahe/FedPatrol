@@ -2,12 +2,14 @@ import ast
 import hashlib
 import re
 import subprocess
+from pathlib import Path
 
 import pytest
 
-from tests.architecture.rules import SourceUnit, read_units
-from tests.architecture.source_index import (
+from tests.architecture.analysis.rules import SourceUnit, read_units
+from tests.architecture.analysis.source_index import (
     REPOSITORY_ROOT,
+    SOURCE_ROOT,
     TYPE_MODULE,
     production_files,
     project_table,
@@ -119,3 +121,58 @@ def test_the_results_rule_depends_on_the_folder(label: str, *, rejected: bool) -
 def test_the_import_contract_lists_the_layers_in_order() -> None:
     contracts = project_table("tool", "importlinter")["contracts"]
     assert tuple(re.findall(r"fedpatrol\.(\w+)", str(contracts))) == LAYER_ORDER
+
+
+TESTS_ROOT = REPOSITORY_ROOT / "tests"
+UNMIRRORED_FOLDERS = frozenset({"architecture", "support"})
+
+
+def misplaced_tests(tests: Path, source: Path) -> list[str]:
+    found: list[str] = []
+    for path in sorted(tests.rglob("*.py")):
+        place = path.relative_to(tests)
+        if place.parts[0] in UNMIRRORED_FOLDERS or place.name == "conftest.py":
+            continue
+        module = place.with_name(place.name.removeprefix("test_"))
+        if not (source / module).is_file():
+            found.append(str(place))
+    return found
+
+
+def untested_modules(tests: Path, source: Path) -> list[str]:
+    modules = [path.relative_to(source) for path in sorted(source.rglob("*.py"))]
+    return [
+        str(module)
+        for module in modules
+        if module.name != "__init__.py"
+        and not (tests / module.with_name(f"test_{module.name}")).is_file()
+    ]
+
+
+def test_the_tests_mirror_the_source_tree() -> None:
+    assert not misplaced_tests(TESTS_ROOT, SOURCE_ROOT)
+
+
+def test_every_source_module_has_its_own_test_file() -> None:
+    assert not untested_modules(TESTS_ROOT, SOURCE_ROOT)
+
+
+def test_a_module_without_a_test_file_is_reported(tmp_path: Path) -> None:
+    for name in ("src/core/__init__.py", "src/core/game.py", "src/core/cells.py"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).touch()
+    (tmp_path / "tests/core").mkdir(parents=True)
+    (tmp_path / "tests/core/test_game.py").touch()
+    assert untested_modules(tmp_path / "tests", tmp_path / "src") == ["core/cells.py"]
+
+
+def test_the_source_tree_holds_only_python() -> None:
+    files = [path for path in SOURCE_ROOT.rglob("*") if path.is_file()]
+    assert not [path for path in files if path.suffix not in {".py", ".pyc"}]
+
+
+def test_a_test_without_a_source_module_is_misplaced(tmp_path: Path) -> None:
+    for name in ("src/core/game.py", "tests/core/test_game.py", "tests/test_core.py"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).touch()
+    assert misplaced_tests(tmp_path / "tests", tmp_path / "src") == ["test_core.py"]
