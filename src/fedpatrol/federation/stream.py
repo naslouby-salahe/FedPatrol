@@ -13,6 +13,7 @@ from fedpatrol.attacks.campaigns import (
 from fedpatrol.attacks.dishonesty import dishonest_sites
 from fedpatrol.config import study_config
 from fedpatrol.federation.setup import FederationSetup, FlowPool, RunRequest
+from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     ArrivalPattern,
     Attack,
@@ -132,6 +133,7 @@ def _mixed(
     )
 
 
+@step
 def draw_windows(
     stream: RunStream, moment: StreamMoment, generator: np.random.Generator
 ) -> tuple[Window, ...]:

@@ -1,8 +1,16 @@
+import re
+from unittest.mock import patch
+
 import pytest
 
 from fedpatrol.evaluation.statistics import compare_treatments, summarize
-from fedpatrol.reporting.figures import comparison_chart, render_chart, summary_chart
-from fedpatrol.types import FigureFormat, Measure, Method, TableEntry
+from fedpatrol.reporting.figures import (
+    IntervalChart,
+    comparison_chart,
+    render_chart,
+    summary_chart,
+)
+from fedpatrol.types import FigureColor, FigureFormat, Measure, Method, TableEntry
 from tests.support.outcomes import planned_outcomes, small_plan
 
 MISSED = Measure.MISSED_MALWARE
@@ -43,14 +51,38 @@ def test_a_mean_over_fewer_seeds_than_planned_says_so() -> None:
 @pytest.mark.parametrize(
     ("extension", "start"), [(FigureFormat.PDF, b"%PDF"), (FigureFormat.PNG, b"\x89PNG")]
 )
-def test_the_same_chart_gives_the_same_file_without_tool_names(
-    extension: FigureFormat, start: bytes
-) -> None:
+def test_the_same_chart_gives_the_same_undated_file(extension: FigureFormat, start: bytes) -> None:
     plan = small_plan()
     runs = tuple(planned_outcomes(plan))
     chart = summary_chart(plan, summarize(plan, runs[3:]), MISSED)
     image = render_chart(chart, extension)
     assert image.startswith(start)
     assert render_chart(chart, extension) == image
-    assert b"matplotlib" not in image.lower()
     assert b"CreationDate" not in image
+
+
+def _drawn_text(chart: IntervalChart) -> str:
+    with patch("vl_convert.svg_to_pdf", side_effect=str.encode):
+        return render_chart(chart, FigureFormat.PDF).decode()
+
+
+def test_ticks_are_round_numbers_that_cover_every_value() -> None:
+    plan = small_plan()
+    drawn = _drawn_text(summary_chart(plan, summarize(plan, [*planned_outcomes(plan)]), MISSED))
+    ticks = [float(found.group(1)) for found in re.finditer(r">(-?\d+\.\d+)<", drawn)]
+    assert ticks == [0.10, 0.12, 0.14, 0.16, 0.18]
+
+
+def test_differences_are_drawn_against_a_zero_line() -> None:
+    plan = small_plan()
+    compared = compare_treatments(plan, tuple(planned_outcomes(plan)), MISSED, ())
+    drawn = _drawn_text(comparison_chart(plan, compared, MISSED))
+    assert drawn.count(f'stroke="{FigureColor.TEXT}"') == 1
+    assert ">0.00<" in drawn
+    assert "-0.00" not in drawn
+
+
+def test_a_chart_without_any_run_can_still_be_drawn() -> None:
+    plan = small_plan()
+    drawn = _drawn_text(summary_chart(plan, summarize(plan, []), MISSED))
+    assert drawn.count(f">{TableEntry.MISSING}<") == len(plan.treatments)

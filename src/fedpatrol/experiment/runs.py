@@ -1,4 +1,3 @@
-import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -42,7 +41,6 @@ from fedpatrol.types import (
     Attack,
     CachedStage,
     DataIntegrityError,
-    DurationSeconds,
     FamilySplit,
     FileDigest,
     FrozenRecord,
@@ -122,7 +120,6 @@ def unit_inputs(unit: WorkUnit, data: FileDigest) -> UnitInputs:
 class _Assessment:
     detection: DetectionQuality
     inspection: InspectionQuality | None
-    seconds: DurationSeconds
 
 
 def _run_federated(
@@ -130,7 +127,6 @@ def _run_federated(
 ) -> dict[Method, _Assessment]:
     if not requests:
         return {}
-    started = time.perf_counter()
     runs = [FederatedRun(request, setup) for request in requests]
     complete_rounds(runs)
     detections = assess_models(
@@ -139,17 +135,14 @@ def _run_federated(
             for run in runs
         ]
     )
-    seconds = DurationSeconds((time.perf_counter() - started) / len(runs))
     return {
-        run.request.method: _Assessment(detection, run.finish(), seconds)
+        run.request.method: _Assessment(detection, run.finish())
         for run, detection in zip(runs, detections, strict=True)
     }
 
 
 def _run_centralized(request: RunRequest, setup: FederationSetup) -> _Assessment:
-    started = time.perf_counter()
-    detection = assess_centralized(request, setup)
-    return _Assessment(detection, None, DurationSeconds(time.perf_counter() - started))
+    return _Assessment(assess_centralized(request, setup), None)
 
 
 @stage
@@ -188,7 +181,6 @@ def compute_unit(inputs: UnitInputs) -> UnitResult:
                 seed=unit.seed,
                 detection=found[method].detection,
                 inspection=found[method].inspection,
-                seconds=found[method].seconds,
             )
             for method in unit.methods
         ),

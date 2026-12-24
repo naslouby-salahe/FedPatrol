@@ -83,43 +83,78 @@ def _require_scores(sites: Sequence[SiteScores]) -> None:
             raise InvalidValueError("Every site needs test, known and novel family scores")
 
 
+@dataclass(frozen=True, slots=True)
+class _SiteAlerts:
+    sites: tuple[SiteScores, ...]
+    thresholds: tuple[DetectionThreshold, ...]
+
+    @property
+    def false_positives(self) -> Share:
+        return _average(
+            _alert_share(site.test_scores, threshold)
+            for site, threshold in zip(self.sites, self.thresholds, strict=True)
+        )
+
+    @property
+    def known_detection(self) -> Share:
+        return _average(
+            _alert_share(site.known_scores, threshold)
+            for site, threshold in zip(self.sites, self.thresholds, strict=True)
+        )
+
+    @property
+    def novel_by_site(self) -> list[MeasureVector]:
+        return [
+            _family_detection(site.family_scores, threshold)
+            for site, threshold in zip(self.sites, self.thresholds, strict=True)
+        ]
+
+    @property
+    def novel_detection(self) -> Share:
+        return _average(shares.mean() for shares in self.novel_by_site)
+
+    @property
+    def evader_detection(self) -> Share | None:
+        evaders = [
+            _family_detection(site.evader_scores, threshold).mean()
+            for site, threshold in zip(self.sites, self.thresholds, strict=True)
+            if site.evader_scores
+        ]
+        return _average(evaders) if evaders else None
+
+
+def _at_own_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate) -> _SiteAlerts:
+    thresholds = (conformal_threshold(site.threshold_scores, rate) for site in sites)
+    return _SiteAlerts(tuple(sites), tuple(thresholds))
+
+
+def _at_matched_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate) -> _SiteAlerts:
+    thresholds = (_matched_threshold(site.test_scores, rate) for site in sites)
+    return _SiteAlerts(tuple(sites), tuple(thresholds))
+
+
 @step
 def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
     _require_scores(sites)
     rates = study_config().detection
     usual, strict = rates.false_positive_rate, rates.strict_false_positive_rate
-    own = [conformal_threshold(site.threshold_scores, usual) for site in sites]
-    own_strict = [conformal_threshold(site.threshold_scores, strict) for site in sites]
-    matched = [_matched_threshold(site.test_scores, usual) for site in sites]
-    matched_strict = [_matched_threshold(site.test_scores, strict) for site in sites]
-
-    def false_positives(thresholds: Sequence[DetectionThreshold]) -> Share:
-        return _average(map(_alert_share, [site.test_scores for site in sites], thresholds))
-
-    def by_site(thresholds: Sequence[DetectionThreshold]) -> list[MeasureVector]:
-        return list(map(_family_detection, [site.family_scores for site in sites], thresholds))
-
-    matched_by_site = by_site(matched)
+    own, own_strict = _at_own_thresholds(sites, usual), _at_own_thresholds(sites, strict)
+    matched = _at_matched_thresholds(sites, usual)
     rankings = [
         [_family_ranking(site.test_scores, scores) for scores in site.family_scores.values()]
         for site in sites
     ]
-    evaders = [
-        _family_detection(site.evader_scores, threshold).mean()
-        for site, threshold in zip(sites, matched, strict=True)
-        if site.evader_scores
-    ]
     return DetectionQuality(
-        false_positive_rate=false_positives(own),
-        strict_false_positive_rate=false_positives(own_strict),
-        novel_detection=_average(shares.mean() for shares in by_site(own)),
-        strict_novel_detection=_average(shares.mean() for shares in by_site(own_strict)),
-        matched_detection=_average(shares.mean() for shares in matched_by_site),
-        strict_matched_detection=_average(shares.mean() for shares in by_site(matched_strict)),
-        weakest_family_detection=_average(shares.min() for shares in matched_by_site),
+        false_positive_rate=own.false_positives,
+        strict_false_positive_rate=own_strict.false_positives,
+        novel_detection=own.novel_detection,
+        strict_novel_detection=own_strict.novel_detection,
+        matched_detection=matched.novel_detection,
+        strict_matched_detection=_at_matched_thresholds(sites, strict).novel_detection,
+        weakest_family_detection=_average(shares.min() for shares in matched.novel_by_site),
         ranking_quality=_average(_average(each.ranking for each in site) for site in rankings),
         precision_quality=_average(_average(each.precision for each in site) for site in rankings),
-        known_detection=_average(map(_alert_share, [site.known_scores for site in sites], matched)),
-        evader_detection=_average(evaders) if evaders else None,
+        known_detection=matched.known_detection,
+        evader_detection=matched.evader_detection,
         pooled_matched_detection=_pooled_matched_detection(sites, usual),
     )

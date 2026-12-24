@@ -15,13 +15,13 @@ dependencies = [
   "scikit-learn>=1.8,<1.9",
   "scipy>=1.16,<2",
   "duckdb>=1.4,<2",
-  "matplotlib>=3.10,<4",
   "psutil>=6,<8",
   "pydantic>=2.9,<3",
   "pydantic-core>=2.50.5",
   "pyyaml>=6,<7",
   "structlog>=24.4,<26",
   "typer>=0.16",
+  "vl-convert-python>=1.9,<2",
 ]
 
 [project.scripts]
@@ -85,7 +85,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C90", "PL", "PERF", "RUF",
   "TID253", "TRY002", "TRY201", "TRY203", "TRY400", "TRY401"]
 
 [tool.ruff.lint.flake8-tidy-imports]
-banned-module-level-imports = ["duckdb", "matplotlib", "scipy", "sklearn", "torch"]
+banned-module-level-imports = ["duckdb", "scipy", "sklearn", "torch", "vl_convert"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

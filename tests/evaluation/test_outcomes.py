@@ -1,8 +1,17 @@
 import pytest
 from pydantic import ValidationError
 
-from fedpatrol.evaluation.outcomes import InspectionQuality
-from fedpatrol.types import FlowCount, Kibibytes, RoundDelay, Share
+from fedpatrol.evaluation.outcomes import InspectionQuality, RunCondition
+from fedpatrol.types import FlowCount, Kibibytes, Measurement, RoundDelay, Setting, Share
+
+SWEPT = (
+    Setting.CONCENTRATION,
+    Setting.BUDGET,
+    Setting.VERDICT_DELAY,
+    Setting.WRONG_VERDICTS,
+    Setting.DISHONEST_SITES,
+    Setting.SITE_COUNT,
+)
 
 
 def _inspection() -> InspectionQuality:
@@ -32,3 +41,11 @@ def test_a_stored_outcome_with_a_bad_value_or_field_is_rejected(damage: tuple[st
     text = _inspection().model_dump_json().replace(*damage)
     with pytest.raises(ValidationError):
         _ = InspectionQuality.model_validate_json(text)
+
+
+@pytest.mark.parametrize("setting", list(Setting))
+def test_only_swept_settings_take_a_level(setting: Setting) -> None:
+    level = Measurement(0) if setting in SWEPT else None
+    assert RunCondition(setting=setting, level=level).level == level
+    with pytest.raises(ValidationError, match="cannot have the level"):
+        _ = RunCondition(setting=setting, level=None if setting in SWEPT else Measurement(0))

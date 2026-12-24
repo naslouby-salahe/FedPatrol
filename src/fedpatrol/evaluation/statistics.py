@@ -34,8 +34,6 @@ from fedpatrol.types import (
     StudyName,
 )
 
-UNCHANGED = RunCondition(setting=Setting.UNCHANGED, level=None)
-
 
 class Scenario(FrozenRecord):
     dataset: Dataset
@@ -82,7 +80,7 @@ class StudyPlan(FrozenRecord):
                 if absent and self.compared_pairs:
                     raise ConfigurationError(f"Every comparison must include {sorted(absent)}")
             case ComparisonRule.VARIANTS:
-                if UNCHANGED not in self.conditions:
+                if Setting.UNCHANGED not in {item.setting for item in self.conditions}:
                     raise ConfigurationError(f"The {self.name} study lacks the unchanged method")
         return self
 
@@ -116,11 +114,12 @@ class StudyPlan(FrozenRecord):
                     if method in self.methods and method is not self.reference
                 )
             case ComparisonRule.VARIANTS:
-                unchanged = Treatment(method=self.reference, condition=UNCHANGED)
+                nothing = RunCondition(setting=Setting.UNCHANGED, level=None)
+                unchanged = Treatment(method=self.reference, condition=nothing)
                 return tuple(
                     (unchanged, Treatment(method=self.reference, condition=condition))
                     for condition in self.conditions
-                    if condition != UNCHANGED
+                    if condition != nothing
                 )
 
     @property
@@ -188,7 +187,6 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
         Measure.KNOWN_DETECTION: detection.known_detection,
         Measure.EVADER_DETECTION: detection.evader_detection,
         Measure.POOLED_MATCHED_DETECTION: detection.pooled_matched_detection,
-        Measure.SECONDS: outcome.seconds,
     }
     if inspection is not None:
         found |= {

@@ -5,7 +5,7 @@ import numpy as np
 
 from fedpatrol.learning.buffer import Verdicts
 from fedpatrol.learning.network import initial_weights
-from fedpatrol.learning.training import TrainingPlan
+from fedpatrol.learning.training import TrainingJob, TrainingPlan, train_batch
 from fedpatrol.types import (
     EpochCount,
     FeatureCount,
@@ -79,3 +79,9 @@ def forward(network: "Callable[[Tensor], Tensor]", flows: "Tensor") -> "Tensor":
 
 def advance(optimizer: Optimizer) -> None:
     optimizer.step()
+
+
+def train_alone(
+    weights: ModelWeights, verdicts: Verdicts, plan: TrainingPlan, seed: Seed
+) -> ModelWeights:
+    return train_batch(weights[np.newaxis], [TrainingJob(verdicts, seed)], plan).reshape(-1)

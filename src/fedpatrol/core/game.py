@@ -1,10 +1,10 @@
 import math
-from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from fedpatrol.config import study_config
+from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     BudgetShare,
     CellRates,
@@ -225,43 +225,20 @@ def _plan_linear(problem: PatrolProblem) -> PatrolPlan:
     )
 
 
-def _join(problems: Sequence[PatrolProblem], rule: CoordinationRule) -> PatrolProblem:
-    strengths = {problem.strength for problem in problems}
-    if len(strengths) != 1:
-        raise PlanningError(f"Plans made together need one detection strength, got {strengths}")
-    overclaiming = np.concatenate([problem.overclaiming for problem in problems])
-    return PatrolProblem(
-        profiles=np.concatenate([problem.profiles for problem in problems]),
-        budgets=np.concatenate([problem.budgets for problem in problems]),
-        strength=strengths.pop(),
-        overclaiming=overclaiming & (rule is not CoordinationRule.UNCOORDINATED),
-    )
-
-
-def plan_patrols(
-    problems: Sequence[PatrolProblem], rule: CoordinationRule
-) -> tuple[PatrolPlan, ...]:
+@step
+def plan_patrol(problem: PatrolProblem, rule: CoordinationRule) -> PatrolPlan:
     if rule is CoordinationRule.LINEAR:
-        return tuple(_plan_linear(problem) for problem in problems)
-    joined = _join(problems, rule)
-    is_shared = rule is not CoordinationRule.UNCOORDINATED
-    federations = np.array([len(problem.profiles) for problem in problems])
-    groups = federations if is_shared else np.ones_like(federations, shape=len(joined.budgets))
-    found = _iterate(joined, rule, groups)
-    reply = found.reply
-    if not is_shared:
-        credit = coverage_credit(found.rates, joined.strength)
-        reply = _reply_to_log_escape(_sum_groups(credit, federations))
-    runs = len(problems)
-    return tuple(
-        PatrolPlan(rates, mix.ravel(), Objective(np.max(objective)))
-        for rates, mix, objective in zip(
-            np.split(found.rates, np.cumsum(federations)[:-1]),
-            np.split(reply.mixes, runs),
-            np.split(reply.objectives, runs),
-            strict=True,
-        )
-    )
+        return _plan_linear(problem)
+    federation = np.array([len(problem.profiles)])
+    if rule is CoordinationRule.UNCOORDINATED:
+        honest = replace(problem, overclaiming=np.zeros_like(problem.overclaiming))
+        found = _iterate(honest, rule, np.ones_like(federation, shape=len(problem.budgets)))
+        credit = coverage_credit(found.rates, problem.strength)
+        reply = _reply_to_log_escape(_sum_groups(credit, federation))
+    else:
+        found = _iterate(problem, rule, federation)
+        reply = found.reply
+    return PatrolPlan(found.rates, reply.mixes.ravel(), Objective(np.max(reply.objectives)))
 
 
 def plan_alone(profile: CellRates, budget: BudgetShare) -> CellRates:

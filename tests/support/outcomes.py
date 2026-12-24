@@ -1,22 +1,28 @@
 from collections.abc import Iterator
 
-from fedpatrol.evaluation.outcomes import DetectionQuality, InspectionQuality, RunOutcome
-from fedpatrol.evaluation.statistics import UNCHANGED, Scenario, StudyPlan, Treatment
+from fedpatrol.evaluation.outcomes import (
+    DetectionQuality,
+    InspectionQuality,
+    RunCondition,
+    RunOutcome,
+)
+from fedpatrol.evaluation.statistics import Scenario, StudyPlan, Treatment
 from fedpatrol.types import (
     Attack,
     ComparisonRule,
     Dataset,
-    DurationSeconds,
     FamilySplit,
     FlowCount,
     Kibibytes,
     Method,
     RoundDelay,
     Seed,
+    Setting,
     Share,
     StudyName,
 )
 
+UNCHANGED = RunCondition(setting=Setting.UNCHANGED, level=None)
 COMPARED = (Method.FEDPATROL, Method.LOCAL_PATROL, Method.RANDOM_PATROL)
 TON_CAMOUFLAGE = Scenario(dataset=Dataset.TON_IOT, attack=Attack.CAMOUFLAGE)
 
@@ -63,7 +69,6 @@ def run_outcome(
         seed=Seed(seed),
         detection=detection,
         inspection=inspection,
-        seconds=DurationSeconds(12.5),
     )
 
 

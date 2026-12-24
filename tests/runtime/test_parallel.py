@@ -1,13 +1,17 @@
+import multiprocessing
 import os
+import signal
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
+from threading import Timer
 
 import numpy as np
 import pytest
 
 from fedpatrol.config import study_config
-from fedpatrol.runtime.logs import stage, step, timed_run
+from fedpatrol.runtime.logs import emit, stage, step, timed_run
 from fedpatrol.runtime.parallel import run_in_processes
 from fedpatrol.runtime.reuse import (
     code_binding,
@@ -15,11 +19,15 @@ from fedpatrol.runtime.reuse import (
 )
 from fedpatrol.types import (
     ConfigurationError,
+    FailureDetail,
     FedPatrolError,
     FileDigest,
     LogEvent,
+    LogField,
+    LogLevel,
     OperationName,
     ThreadLimit,
+    WorkerLostError,
 )
 from tests.support.run_log import logged
 from tests.support.workspace import (
@@ -54,6 +62,22 @@ def _surroundings(_item: int) -> dict[str, str]:
     }
 
 
+def _die_working(number: int) -> int:
+    if number == 0:
+        os.kill(os.getpid(), signal.SIGKILL)
+    time.sleep(0.1)
+    return number
+
+
+def _die_logging(number: int) -> int:
+    if number == 0:
+        detail = FailureDetail("x" * 10_000_000)
+        Timer(0.3, os.kill, (os.getpid(), signal.SIGKILL)).start()
+        while True:
+            emit(LogLevel.DEBUG, LogEvent.PROGRESS, {LogField.DETAIL: detail})
+    return _die_working(number)
+
+
 def _allocate(gibibytes: int) -> int:
     return np.ones(gibibytes * 2**27).size
 
@@ -78,6 +102,16 @@ def test_a_failure_in_a_child_reaches_the_parent_with_its_traceback() -> None:
     (failed,) = [item for item in logged(LogEvent.OPERATION_FAILED) if item["operation"] == name]
     assert "in _refuse_three" in failed["exception"]
     assert [item for item in logged(LogEvent.TIMING) if item["operation"] == name]
+
+
+@pytest.mark.parametrize("operation", [_die_working, _die_logging])
+def test_a_killed_child_ends_the_run_at_once_and_leaves_nothing_behind(
+    operation: Callable[[int], int],
+) -> None:
+    with pytest.raises(WorkerLostError, match="squares"):
+        run_in_processes(operation, range(6), LABEL)
+    assert not multiprocessing.active_children()
+    assert run_in_processes(_square, range(3), LABEL) == (0, 1, 4)
 
 
 def test_children_use_one_thread_and_the_parent_environment_is_restored(

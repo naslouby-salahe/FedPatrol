@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -23,7 +25,6 @@ from fedpatrol.types import (
     LabelVector,
     LearningRate,
     ModelBatch,
-    ModelWeights,
     Proximity,
     RowSchedule,
     RowWeights,
@@ -68,21 +69,21 @@ class Workload:
 
 @dataclass(frozen=True, slots=True)
 class _JoinedWork:
-    flows: "Tensor"
-    targets: "Tensor"
-    anchors: "Tensor"
-    anchor_strengths: "Tensor"
-    schedule: "Tensor"
-    weights: "Tensor"
-    dropout_scales: "Tensor"
+    flows: Tensor
+    targets: Tensor
+    anchors: Tensor
+    anchor_strengths: Tensor
+    schedule: Tensor
+    weights: Tensor
+    dropout_scales: Tensor
     active: tuple[ItemCount, ...]
 
 
 @dataclass(frozen=True, slots=True)
 class _OptimizerState:
-    models: "Tensor"
-    gradient_mean: "Tensor"
-    gradient_variance: "Tensor"
+    models: Tensor
+    gradient_mean: Tensor
+    gradient_variance: Tensor
 
 
 def shuffled_schedule(
@@ -153,7 +154,7 @@ def _joined(loads: Sequence[Workload]) -> _JoinedWork:
     )
 
 
-def _loss_gradient(models: "Tensor", batch: _JoinedWork, index: StepIndex) -> "Tensor":
+def _loss_gradient(models: Tensor, batch: _JoinedWork, index: StepIndex) -> Tensor:
     import torch
     from torch.nn.functional import softplus
 
@@ -168,7 +169,7 @@ def _loss_gradient(models: "Tensor", batch: _JoinedWork, index: StepIndex) -> "T
 
 
 def _descend(
-    state: _OptimizerState, gradient: "Tensor", rate: LearningRate, index: StepIndex
+    state: _OptimizerState, gradient: Tensor, rate: LearningRate, index: StepIndex
 ) -> None:
     import torch
 
@@ -240,9 +241,3 @@ def train_batch(models: ModelBatch, jobs: Sequence[TrainingJob], plan: TrainingP
         loads = [_verdict_workload(jobs[index], plan) for index in ready]
         trained[ready] = fit_batch(models[ready], loads, plan)
     return trained
-
-
-def train_on_verdicts(
-    weights: ModelWeights, verdicts: Verdicts, plan: TrainingPlan, seed: Seed
-) -> ModelWeights:
-    return train_batch(weights[np.newaxis], [TrainingJob(verdicts, seed)], plan).reshape(-1)

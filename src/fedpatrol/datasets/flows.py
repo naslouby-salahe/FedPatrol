@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -94,7 +96,7 @@ def flow_features(dataset: Dataset) -> tuple[FeatureName, ...]:
     return (*(FeatureName(measure) for measure in settings.features), *protocols)
 
 
-def _read_gotham_packets(db: "DuckDBPyConnection") -> None:
+def _read_gotham_packets(db: DuckDBPyConnection) -> None:
     db.execute("""
         create temp view fields as
         select
@@ -123,7 +125,7 @@ def _read_gotham_packets(db: "DuckDBPyConnection") -> None:
     """)
 
 
-def _restore_edge_packet_times(db: "DuckDBPyConnection") -> None:
+def _restore_edge_packet_times(db: DuckDBPyConnection) -> None:
     db.execute("""
         create temp view numbered as
         select
@@ -149,7 +151,7 @@ def _restore_edge_packet_times(db: "DuckDBPyConnection") -> None:
     """)
 
 
-def _read_edge_packets(db: "DuckDBPyConnection") -> None:
+def _read_edge_packets(db: DuckDBPyConnection) -> None:
     _restore_edge_packet_times(db)
     db.execute("""
         create temp macro has_content(field) as
@@ -201,7 +203,7 @@ def _read_edge_packets(db: "DuckDBPyConnection") -> None:
     """)
 
 
-def _order_packets(db: "DuckDBPyConnection") -> None:
+def _order_packets(db: DuckDBPyConnection) -> None:
     db.execute("""
         create temp view ordered as
         select
@@ -222,7 +224,7 @@ def _order_packets(db: "DuckDBPyConnection") -> None:
     """)
 
 
-def _total_packets(db: "DuckDBPyConnection") -> None:
+def _total_packets(db: DuckDBPyConnection) -> None:
     db.execute("""
         create temp view totals as
         select
@@ -262,7 +264,8 @@ def _total_packets(db: "DuckDBPyConnection") -> None:
     """)
 
 
-def build_flows(db: "DuckDBPyConnection", capture: Capture) -> None:
+@step
+def build_flows(db: DuckDBPyConnection, capture: Capture) -> None:
     settings = study_config().datasets.network_flows[capture.dataset]
     db.execute("set variable source = ?", [capture.path.as_posix()])
     db.execute("set variable family = ?", [capture.family])
@@ -308,7 +311,7 @@ def describe_flows(
     }
 
 
-def _keep_unique_flows(db: "DuckDBPyConnection", capture: Capture) -> None:
+def _keep_unique_flows(db: DuckDBPyConnection, capture: Capture) -> None:
     settings = study_config().datasets.network_flows[capture.dataset]
     db.execute("set variable most_benign = ?", [capture.most_benign])
     db.execute("set variable most_attacks = ?", [settings.most_attacks_per_capture])
@@ -332,7 +335,7 @@ def _keep_unique_flows(db: "DuckDBPyConnection", capture: Capture) -> None:
     """)
 
 
-def _collect(db: "DuckDBPyConnection", dataset: Dataset) -> CaptureFlows:
+def _collect(db: DuckDBPyConnection, dataset: Dataset) -> CaptureFlows:
     settings = study_config().datasets.network_flows[dataset]
     kept = db.table("kept_flows").fetchnumpy()
     counts = db.sql("""
@@ -382,6 +385,7 @@ def _measure_capture(capture: Capture) -> Mapping[ArrayName, StoredArray]:
     }
 
 
+@step
 def capture_flows(capture: Capture) -> CaptureFlows:
     inputs = CaptureInputs(
         source=source_stamp(capture.path),

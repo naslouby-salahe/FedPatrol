@@ -1,4 +1,8 @@
 import json
+import os
+import signal
+import struct
+from multiprocessing import get_context
 from typing import cast
 
 import pytest
@@ -7,7 +11,14 @@ from typer.testing import CliRunner
 
 from fedpatrol.cli import app
 from fedpatrol.paths import raw_source, run_log_directory
-from fedpatrol.runtime.logs import configure_logging, stage, step, tracked
+from fedpatrol.runtime.logs import (
+    WorkerOutbox,
+    collected_worker_logs,
+    configure_logging,
+    stage,
+    step,
+    tracked,
+)
 from fedpatrol.types import (
     Dataset,
     FedPatrolError,
@@ -181,3 +192,20 @@ def test_progress_is_reported_on_an_interval_and_at_the_end() -> None:
     write_runtime_config(runtime_text({"report_every_seconds": 1e-12}))
     list(tracked(range(3), ItemCount(3), LABEL))
     assert [item["done"] for item in logged(LogEvent.PROGRESS)] == [1000, 1, 2, 3]
+
+
+def _die_during_a_message(outbox: WorkerOutbox) -> None:
+    with outbox.turn:
+        os.write(outbox.pipe.fileno(), struct.pack("!i", 1000) + b"unfinished")
+        os.kill(os.getpid(), signal.SIGKILL)
+
+
+def test_a_child_killed_while_it_sends_a_log_line_cannot_block_the_parent() -> None:
+    context = get_context("spawn")
+    with collected_worker_logs(context) as outbox:
+        child = context.Process(target=_die_during_a_message, args=(outbox,))
+        child.start()
+        child.join()
+    assert child.exitcode == -signal.SIGKILL
+    (ended,) = logged(LogEvent.WORKER_LOGS_ENDED)
+    assert "end of file during message" in ended["detail"]

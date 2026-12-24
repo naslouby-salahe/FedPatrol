@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from fedpatrol.learning.network import initial_weights, parameter_count, score_batch, score_flows
+from fedpatrol.learning.network import initial_weights, score_batch, score_flows
 from fedpatrol.types import FeatureCount, FlowMatrix, InvalidValueError, Seed
 from tests.support.models import (
     FEATURES,
@@ -18,7 +18,6 @@ def flows_of(count: int) -> FlowMatrix:
 
 
 def test_a_model_has_the_specified_number_of_parameters() -> None:
-    assert parameter_count(FeatureCount(43)) == 128 * 43 + 4609
     assert len(initial_weights(FeatureCount(43), Seed(0))) == 128 * 43 + 4609
 
 

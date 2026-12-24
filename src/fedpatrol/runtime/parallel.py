@@ -2,6 +2,7 @@ import os
 import resource
 from collections.abc import Callable, Generator, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
 from dataclasses import dataclass
 from multiprocessing import get_context
@@ -24,6 +25,7 @@ from fedpatrol.types import (
     OperationName,
     ThreadLimit,
     Unit,
+    WorkerLostError,
 )
 
 
@@ -72,17 +74,19 @@ def run_in_processes[Item, Result](
     study = fingerprint(study_config())
     tasks = [_Task(operation, item, study, code_binding()) for item in items]
     context = get_context("spawn")
-    with _single_threaded_children(), collected_worker_logs(context) as messages:
+    with _single_threaded_children(), collected_worker_logs(context) as outbox:
         pool = ProcessPoolExecutor(
             max_workers=min(runtime_settings().workers, planned),
             mp_context=context,
             initializer=send_logs_to_parent,
-            initargs=(messages,),
+            initargs=(outbox,),
         )
         try:
             running = [pool.submit(_run_task, task) for task in tasks]
             for finished in tracked(as_completed(running), planned, label):
                 _ = finished.result()
             return tuple(future.result() for future in running)
+        except BrokenProcessPool as error:
+            raise WorkerLostError(f"A worker process of {label} ended without a result") from error
         finally:
             pool.shutdown(cancel_futures=True)

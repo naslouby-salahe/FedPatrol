@@ -46,6 +46,16 @@ from fedpatrol.types import (
 )
 
 
+def _window_result(reading: SiteReading, found: SiteInspection | None) -> WindowResult:
+    nothing = np.zeros(len(reading.window.malicious), dtype=np.bool_)
+    return WindowResult(
+        campaigns=reading.window.campaigns,
+        alerted=reading.alerted,
+        confirmed=nothing if found is None else found.selection.mask & found.reported,
+        inspected=nothing if found is None else found.selection.mask,
+    )
+
+
 class FederatedRun:
     def __init__(self, request: RunRequest, setup: FederationSetup) -> None:
         self.request: RunRequest = request
@@ -172,16 +182,7 @@ class FederatedRun:
                 self.tally.add_estimate(inspection, readings[site].alerted)
         for index, reading in enumerate(readings):
             found = inspections.get(SiteIndex(index))
-            nothing = np.zeros(len(reading.window.malicious), dtype=np.bool_)
-            self.tally.add_window(
-                WindowResult(
-                    campaigns=reading.window.campaigns,
-                    alerted=reading.alerted,
-                    confirmed=nothing if found is None else found.selection.mask & found.reported,
-                    inspected=nothing if found is None else found.selection.mask,
-                ),
-                round_index,
-            )
+            self.tally.add_window(_window_result(reading, found), round_index)
 
     def finish(self) -> InspectionQuality:
         size = RunSize(

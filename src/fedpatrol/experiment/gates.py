@@ -69,13 +69,13 @@ class GateReports(FrozenRecord):
 
 
 @dataclass(frozen=True, slots=True)
-class _Dividends:
+class Dividends:
     achieved: ScoreVector
     possible: ScoreVector
 
 
 @dataclass(frozen=True, slots=True)
-class _CellMap:
+class CellMap:
     scaler: FlowScaler
     codebook: Codebook
 
@@ -113,7 +113,7 @@ def find_leaks(prepared: PreparedDataset) -> tuple[FeatureLeak, ...]:
 
 
 @step
-def coordination_dividends(profiles: SiteCellMatrix, sites: SiteCount) -> _Dividends:
+def coordination_dividends(profiles: SiteCellMatrix, sites: SiteCount) -> Dividends:
     settings = study_config().gates
     strength = detection_strength(sites)
     problem = PatrolProblem(
@@ -147,7 +147,7 @@ def coordination_dividends(profiles: SiteCellMatrix, sites: SiteCount) -> _Divid
         weights = np.exp(-pull * (expected - np.min(expected, axis=1, keepdims=True)))
         prices = weights / np.sum(weights, axis=1, keepdims=True)
     alone = -np.expm1(-np.min(total_credit(np.full_like(profiles, settings.budget)), axis=1))
-    return _Dividends(achieved=-np.expm1(-lowest) / alone, possible=-np.expm1(-highest) / alone)
+    return Dividends(achieved=-np.expm1(-lowest) / alone, possible=-np.expm1(-highest) / alone)
 
 
 @step
@@ -168,7 +168,8 @@ def measure_site_differences(
     )
     tail = (1 - settings.gates.confidence) / 2
     pairs = len(profiles) * (len(profiles) - 1)
-    distance = np.sum(np.abs(profiles[:, np.newaxis] - profiles)) / (2 * pairs)
+    gaps: SiteCellMatrix = np.abs(np.expand_dims(profiles, 1) - profiles)
+    distance = np.sum(gaps) / (2 * pairs)
     return SiteDifferences(
         mean_profile_distance=Share(min(distance, 1)),
         dividend=DividendRatio(np.mean(dividends.achieved[:1])),
@@ -188,7 +189,7 @@ def _likeness(histograms: SiteCellMatrix) -> Share | None:
 
 
 @step
-def measure_coherence(prepared: PreparedDataset, places: _CellMap) -> tuple[FamilyCoherence, ...]:
+def measure_coherence(prepared: PreparedDataset, places: CellMap) -> tuple[FamilyCoherence, ...]:
     fewest = study_config().datasets.fewest_attack_flows
     count = places.codebook.cell_count
     centroids = len(places.codebook.centroids)
@@ -219,7 +220,7 @@ def inspect_dataset(dataset: Dataset) -> GateReport:
     codebook = fit_codebook(
         [scaler.apply(pool) for pool in pools], study_config().datasets.partition_seed
     )
-    places = _CellMap(scaler, codebook)
+    places = CellMap(scaler, codebook)
     report = GateReport(
         dataset=prepared.dataset,
         leaks=find_leaks(prepared),

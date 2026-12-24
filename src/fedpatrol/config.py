@@ -37,7 +37,6 @@ from fedpatrol.types import (
     FileName,
     FlowCount,
     FlowMeasure,
-    FontFormat,
     FrozenRecord,
     IntervalSeconds,
     LayerWidth,
@@ -71,6 +70,8 @@ from fedpatrol.types import (
     Study,
     SuspicionSlope,
     TextEncoding,
+    TickCount,
+    TickMultiple,
     Tolerance,
     TreeCount,
     VerdictCapacity,
@@ -254,14 +255,16 @@ class StatisticsSettings(FrozenRecord):
 
 class FigureSettings(FrozenRecord):
     panel_width: FigureLength
-    row_height: FigureLength
-    margin_height: FigureLength
+    panel_gap: FigureLength
     label_width: FigureLength
+    row_height: FigureLength
+    font: DisplayText
     font_size: FigureLength
     marker_size: FigureLength
     line_width: FigureLength
     resolution: FigureResolution
-    font_format: FontFormat
+    tick_count: TickCount
+    tick_multiples: tuple[TickMultiple, ...]
 
 
 class ReportingSettings(FrozenRecord):

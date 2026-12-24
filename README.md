@@ -4,7 +4,7 @@ FedPatrol trains a malware detector across IoT sites that can only inspect a few
 
 ## Status
 
-The code has not been added yet.
+The method, attacks, baselines, studies and reporting are implemented and tested on synthetic data. No study has been run yet, so there are no results.
 
 ## License
 

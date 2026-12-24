@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import itertools
 import logging
 import sys
@@ -8,10 +10,12 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache, wraps
-from logging.handlers import QueueHandler, QueueListener
+from logging.handlers import QueueHandler
+from multiprocessing.connection import Connection
 from multiprocessing.context import SpawnContext
-from multiprocessing.queues import Queue
-from threading import Lock
+from multiprocessing.synchronize import Lock as ProcessLock
+from queue import SimpleQueue
+from threading import Lock, Thread
 from typing import override
 
 import structlog
@@ -51,9 +55,17 @@ class _OperationTime:
     spent: _Timing
 
 
-_worker_messages: ContextVar[Queue[logging.LogRecord | _OperationTime]] = ContextVar(
-    "worker_messages"
-)
+@dataclass(frozen=True, slots=True)
+class WorkerOutbox:
+    pipe: Connection[logging.LogRecord | _OperationTime, logging.LogRecord | _OperationTime]
+    turn: ProcessLock
+
+    def send(self, message: logging.LogRecord | _OperationTime) -> None:
+        with self.turn:
+            self.pipe.send(message)
+
+
+_worker_outbox: ContextVar[WorkerOutbox] = ContextVar("worker_outbox")
 
 
 @cache
@@ -131,34 +143,49 @@ def close_logging() -> None:
         handler.close()
 
 
-class _WorkerListener(QueueListener):
+class _OutboxHandler(QueueHandler):
+    def __init__(self, outbox: WorkerOutbox) -> None:
+        super().__init__(SimpleQueue())
+        self._outbox: WorkerOutbox = outbox
+
     @override
-    def handle(self, record: logging.LogRecord | _OperationTime) -> None:
-        if isinstance(record, _OperationTime):
-            _add_time(record.name, record.spent)
-        else:
-            super().handle(record)
+    def enqueue(self, record: logging.LogRecord) -> None:
+        self._outbox.send(record)
+
+
+def _receive_worker_messages(
+    inbox: Connection[logging.LogRecord | _OperationTime, logging.LogRecord | _OperationTime],
+) -> None:
+    logger = logging.getLogger(LoggerName.APPLICATION)
+    with inbox:
+        while True:
+            try:
+                message = inbox.recv()
+            except (EOFError, OSError) as end:
+                detail = FailureDetail(f"{type(end).__name__}: {end}")
+                emit(LogLevel.DEBUG, LogEvent.WORKER_LOGS_ENDED, {LogField.DETAIL: detail})
+                return
+            if isinstance(message, _OperationTime):
+                _add_time(message.name, message.spent)
+            else:
+                logger.handle(message)
 
 
 @contextmanager
-def collected_worker_logs(
-    context: SpawnContext,
-) -> Generator[Queue[logging.LogRecord | _OperationTime]]:
-    messages: Queue[logging.LogRecord | _OperationTime] = context.Queue()
-    handlers = logging.getLogger(LoggerName.APPLICATION).handlers
-    listener = _WorkerListener(messages, *handlers, respect_handler_level=True)
-    listener.start()
+def collected_worker_logs(context: SpawnContext) -> Generator[WorkerOutbox]:
+    inbox, pipe = context.Pipe(duplex=False)
+    receiver = Thread(target=_receive_worker_messages, args=(inbox,), daemon=True)
+    receiver.start()
     try:
-        yield messages
+        yield WorkerOutbox(pipe, context.Lock())
     finally:
-        listener.stop()
-        messages.close()
-        messages.join_thread()
+        pipe.close()
+        receiver.join()
 
 
-def send_logs_to_parent(messages: Queue[logging.LogRecord | _OperationTime]) -> None:
-    _ = _worker_messages.set(messages)
-    _render_through(QueueHandler(messages))
+def send_logs_to_parent(outbox: WorkerOutbox) -> None:
+    _ = _worker_outbox.set(outbox)
+    _render_through(_OutboxHandler(outbox))
 
 
 @contextmanager
@@ -168,7 +195,7 @@ def timings_sent_to_parent() -> Generator[None]:
         yield
     finally:
         for name, spent in _timings().items():
-            _worker_messages.get().put(_OperationTime(name, spent))
+            _worker_outbox.get().send(_OperationTime(name, spent))
 
 
 def tracked[Item](

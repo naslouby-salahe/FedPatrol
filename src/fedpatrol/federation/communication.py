@@ -33,7 +33,7 @@ class RunTraffic(FrozenRecord):
     model_kibibytes: Kibibytes
 
 
-def shares_hot_cells(request: RunRequest) -> bool:
+def has_shared_hot_cells(request: RunRequest) -> bool:
     return request.options.sharing is HotCellSharing.SHARED and request.method in {
         Method.FEDPATROL,
         Method.LOCAL_PATROL,
@@ -60,7 +60,7 @@ def _patrol_planning(request: RunRequest, cells: CellCount) -> ByteCount:
 
 
 def _cell_reports(request: RunRequest, cells: CellCount) -> ByteCount:
-    if not shares_hot_cells(request):
+    if not has_shared_hot_cells(request):
         return ByteCount(0)
     verdict_counts = 2 * cells * np.dtype(np.uint16).itemsize
     hot_mask = np.packbits(np.zeros(cells, dtype=np.bool_)).nbytes

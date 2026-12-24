@@ -153,10 +153,6 @@ class CampaignIndex(NonNegativeInt):
     pass
 
 
-class RunIndex(NonNegativeInt):
-    pass
-
-
 class RoundCount(PositiveInt):
     pass
 
@@ -382,7 +378,11 @@ class FigureResolution(PositiveInt):
     pass
 
 
-class FontFormat(PositiveInt):
+class TickCount(PositiveInt):
+    pass
+
+
+class TickMultiple(PositiveInt):
     pass
 
 
@@ -607,7 +607,6 @@ class Measure(StrEnum):
     LARGEST_BUDGET_VIOLATION = "largest_budget_violation"
     COORDINATION_KIBIBYTES = "coordination_kibibytes"
     MODEL_KIBIBYTES = "model_kibibytes"
-    SECONDS = "seconds"
 
 
 class Setting(StrEnum):
@@ -677,14 +676,23 @@ class FigureFormat(StrEnum):
     PNG = "png"
 
 
-class PdfMetadata(StrEnum):
-    CREATION_DATE = "CreationDate"
-    CREATOR = "Creator"
-    PRODUCER = "Producer"
+class DrawingElement(StrEnum):
+    DRAWING = "svg"
+    GROUP = "g"
+    TEXT = "text"
+    PATH = "path"
+    CIRCLE = "circle"
+    BACKGROUND = "rect"
 
 
-class PngMetadata(StrEnum):
-    SOFTWARE = "Software"
+class DrawingNamespace(StrEnum):
+    SVG = "http://www.w3.org/2000/svg"
+
+
+class TextAnchor(StrEnum):
+    START = "start"
+    MIDDLE = "middle"
+    END = "end"
 
 
 class FigureColor(StrEnum):
@@ -732,6 +740,7 @@ class LogEvent(StrEnum):
     RESOURCE_SUMMARY = "resource_summary"
     RESOURCE_UNREADABLE = "resource_unreadable"
     PROGRESS = "progress"
+    WORKER_LOGS_ENDED = "worker_logs_ended"
     RESULT_REUSED = "result_reused"
     RESULT_UNREADABLE = "result_unreadable"
     RUNS_MISSING = "runs_missing"
@@ -835,6 +844,10 @@ type LogFields = Mapping[
     | MissedShareEstimate,
 ]
 type ResourceReading = dict[LogField, Percent | Gibibytes]
+
+type OptionChange = Mapping[
+    RunOption, CoordinationRule | HotCellSharing | LearnerRule | ArrivalPattern | Share | Proximity
+]
 
 type StoredArray = NDArray[np.generic]
 type FeatureMatrix = NDArray[np.float64]

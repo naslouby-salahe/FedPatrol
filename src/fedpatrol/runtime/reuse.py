@@ -1,5 +1,5 @@
 import hashlib
-from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -97,25 +97,6 @@ def reuse[Record: FrozenRecord](
         record = compute()
         write_record(path, record)
     return record
-
-
-@step
-def reuse_many[Inputs: FrozenRecord, Record: FrozenRecord](
-    kind: CachedStage,
-    inputs: Sequence[Inputs],
-    model: type[Record],
-    compute: Callable[[Sequence[Inputs]], Iterable[Record]],
-) -> tuple[Record, ...]:
-    paths = [cached_record_path(kind, _cache_key(item)) for item in inputs]
-    wanted = dict(zip(paths, inputs, strict=True))
-    stored = {path: _stored_record(path, model) for path in wanted}
-    records = {path: record for path, record in stored.items() if record is not None}
-    absent = {path: item for path, item in wanted.items() if path not in records}
-    if absent:
-        for path, record in zip(absent, compute(tuple(absent.values())), strict=True):
-            write_record(path, record)
-            records[path] = record
-    return tuple(records[path] for path in paths)
 
 
 def _stored_arrays(path: Path) -> dict[ArrayName, StoredArray] | None:

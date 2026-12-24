@@ -12,7 +12,6 @@ from fedpatrol.learning.training import (
     schedule_weights,
     shuffled_schedule,
     train_batch,
-    train_on_verdicts,
 )
 from fedpatrol.types import BatchSize, EpochCount, FlowCount, InvalidValueError, ModelWeights, Seed
 from tests.support.models import (
@@ -23,6 +22,7 @@ from tests.support.models import (
     fresh_models,
     labelled_flows,
     reference_network,
+    train_alone,
     training_plan,
 )
 from tests.support.workspace import write_study_config
@@ -78,7 +78,7 @@ def test_training_matches_an_ordinary_training_loop(proximity: float, power: flo
     plan = training_plan(epochs=3, proximity=proximity, inclusion_power=power)
     start, verdicts = fresh_model(), labelled_flows(300, 1)
     expected = train_with_the_library(start, verdicts, plan, 5)
-    trained = train_on_verdicts(start, verdicts, plan, Seed(5))
+    trained = train_alone(start, verdicts, plan, Seed(5))
     np.testing.assert_allclose(trained, expected, atol=2e-5)
     assert not np.allclose(expected, start, atol=1e-3)
 
@@ -87,7 +87,7 @@ def test_training_together_matches_training_alone() -> None:
     models, jobs, plan = fresh_models(len(SIZES)), jobs_of(SIZES), training_plan()
     together = train_batch(models, jobs, plan)
     alone = [
-        train_on_verdicts(fresh_model(index), job.verdicts, plan, job.seed)
+        train_alone(fresh_model(index), job.verdicts, plan, job.seed)
         for index, job in enumerate(jobs)
     ]
     np.testing.assert_allclose(together, np.stack(alone), atol=5e-5)
@@ -104,20 +104,20 @@ def test_repeated_training_is_identical_whatever_the_global_random_state() -> No
 
 def test_the_seed_changes_the_result() -> None:
     weights, verdicts, plan = fresh_model(), labelled_flows(100, 0), training_plan()
-    first = train_on_verdicts(weights, verdicts, plan, Seed(0))
-    assert not np.array_equal(first, train_on_verdicts(weights, verdicts, plan, Seed(1)))
+    first = train_alone(weights, verdicts, plan, Seed(0))
+    assert not np.array_equal(first, train_alone(weights, verdicts, plan, Seed(1)))
 
 
 def test_dropout_is_active_in_training() -> None:
     weights, verdicts, plan = fresh_model(), labelled_flows(100, 0), training_plan()
-    dropped = train_on_verdicts(weights, verdicts, plan, Seed(0))
+    dropped = train_alone(weights, verdicts, plan, Seed(0))
     write_study_config(WITHOUT_DROPOUT)
-    assert not np.array_equal(dropped, train_on_verdicts(weights, verdicts, plan, Seed(0)))
+    assert not np.array_equal(dropped, train_alone(weights, verdicts, plan, Seed(0)))
 
 
 def test_training_lowers_the_loss_and_learns_the_rule() -> None:
     weights, verdicts = fresh_model(), labelled_flows(600, 0)
-    trained = train_on_verdicts(weights, verdicts, training_plan(epochs=10, rate=5e-3), Seed(0))
+    trained = train_alone(weights, verdicts, training_plan(epochs=10, rate=5e-3), Seed(0))
     assert loss_of(trained, verdicts) < loss_of(weights, verdicts) / 3
     held_out = labelled_flows(500, 1)
     alerts = score_flows(trained, held_out.flows).logits > 0
@@ -141,7 +141,7 @@ def test_a_stronger_pull_keeps_the_model_closer_to_its_start() -> None:
 
     def distance(proximity: float) -> float:
         plan = training_plan(epochs=5, proximity=proximity)
-        moved = train_on_verdicts(weights, verdicts, plan, Seed(0)) - weights
+        moved = train_alone(weights, verdicts, plan, Seed(0)) - weights
         return float(np.linalg.norm(moved))
 
     assert distance(10) < distance(0) / 2

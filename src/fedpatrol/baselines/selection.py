@@ -7,6 +7,7 @@ from fedpatrol.core.cells import cell_profile
 from fedpatrol.core.game import plan_alone
 from fedpatrol.core.pursuit import PursuitView, robust_standing, select_pursuit
 from fedpatrol.core.rounding import draw_exact, exact_quota
+from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     BudgetShare,
     CellCount,
@@ -56,6 +57,7 @@ class WindowSplit:
     profile: CellRates
 
 
+@step
 def select_flows(
     method: Method, view: WindowView, quota: Quota, generator: np.random.Generator
 ) -> Selection:

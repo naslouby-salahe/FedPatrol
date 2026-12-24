@@ -5,7 +5,6 @@ from pydantic import model_validator
 from fedpatrol.types import (
     Attack,
     Dataset,
-    DurationSeconds,
     FamilySplit,
     FlowCount,
     FrozenRecord,
@@ -75,4 +74,3 @@ class RunOutcome(FrozenRecord):
     seed: Seed
     detection: DetectionQuality
     inspection: InspectionQuality | None
-    seconds: DurationSeconds

@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -6,17 +6,14 @@ import pytest
 
 from fedpatrol.paths import cached_arrays_path, cached_record_path
 from fedpatrol.runtime.reuse import (
-    cached_records,
     results_bound_to_code,
     reuse,
     reuse_arrays,
-    reuse_many,
 )
 from fedpatrol.runtime.storage import fingerprint
 from fedpatrol.types import (
     ArrayName,
     CachedStage,
-    FedPatrolError,
     FileDigest,
     FrozenRecord,
     LogEvent,
@@ -49,11 +46,6 @@ class _Counter:
     def one(self) -> _Result:
         self.computed.append(1)
         return _Result(score=Share(0.25))
-
-    def many(self, inputs: Sequence[_Inputs]) -> Iterator[_Result]:
-        for item in inputs:
-            self.computed.append(item.seed)
-            yield _Result(score=Share(item.seed / 10))
 
     def arrays(self) -> dict[ArrayName, StoredArray]:
         self.computed.append(1)
@@ -101,37 +93,6 @@ def test_published_results_depend_on_the_code_and_drafts_do_not() -> None:
     reuse(STAGE, _inputs(), _Result, counter.one)
     reuse(STAGE, _inputs(), _Result, counter.one)
     assert len(counter.computed) == 3
-
-
-def test_only_the_absent_records_of_a_batch_are_computed() -> None:
-    counter = _Counter()
-    reuse_many(STAGE, [_inputs(2)], _Result, counter.many)
-    results = reuse_many(STAGE, [_inputs(3), _inputs(2), _inputs(1)], _Result, counter.many)
-    assert counter.computed == [2, 3, 1]
-    assert [result.score for result in results] == [0.3, 0.2, 0.1]
-    reuse_many(STAGE, [_inputs(1), _inputs(3)], _Result, counter.many)
-    assert counter.computed == [2, 3, 1]
-
-
-def test_a_stopped_batch_continues_where_it_stopped() -> None:
-    counter = _Counter()
-
-    def interrupted(inputs: Sequence[_Inputs]) -> Iterator[_Result]:
-        yield from counter.many(inputs[:2])
-        raise FedPatrolError("stopped")
-
-    wanted = [_inputs(seed) for seed in range(1, 5)]
-    with pytest.raises(FedPatrolError, match="stopped"):
-        reuse_many(STAGE, wanted, _Result, interrupted)
-    assert [item.score for item in cached_records(STAGE, wanted, _Result)] == [0.1, 0.2]
-    reuse_many(STAGE, wanted, _Result, counter.many)
-    assert counter.computed == [1, 2, 3, 4]
-
-
-def test_a_batch_that_returns_too_few_records_is_an_error() -> None:
-    counter = _Counter()
-    with pytest.raises(ValueError, match="shorter"):
-        reuse_many(STAGE, [_inputs(1), _inputs(2)], _Result, lambda items: counter.many(items[:1]))
 
 
 def test_arrays_keep_their_names_types_and_values() -> None:

@@ -14,7 +14,7 @@ from fedpatrol.baselines.selection import (
 )
 from fedpatrol.config import study_config
 from fedpatrol.core.cells import Codebook
-from fedpatrol.core.game import PatrolProblem, detection_strength, plan_patrols
+from fedpatrol.core.game import PatrolProblem, detection_strength, plan_patrol
 from fedpatrol.federation.setup import RunRequest
 from fedpatrol.federation.stream import Window
 from fedpatrol.learning.network import FlowScores, score_batch
@@ -145,7 +145,7 @@ def _inspect_with_plan(current: InspectionRound) -> tuple[Selection, ...]:
         strength=detection_strength(current.federation),
         overclaiming=current.dishonest,
     )
-    (plan,) = plan_patrols([problem], options.coordination)
+    plan = plan_patrol(problem, options.coordination)
     return tuple(
         patrol_window(split, plan.rates[[site]].ravel(), settings.floor_share, current.generator)
         for site, split in enumerate(splits)

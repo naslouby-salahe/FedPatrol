@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -12,7 +14,6 @@ from fedpatrol.types import (
     FeatureCount,
     FlowMatrix,
     InvalidValueError,
-    ItemCount,
     LayerShape,
     LayerWidth,
     ModelBatch,
@@ -33,8 +34,8 @@ class FlowScores:
 
 @dataclass(frozen=True, slots=True)
 class Activations:
-    logits: "Tensor"
-    embeddings: "Tensor"
+    logits: Tensor
+    embeddings: Tensor
 
 
 def _layer_shapes(features: FeatureCount) -> tuple[LayerShape, ...]:
@@ -50,16 +51,12 @@ def _layer_shapes(features: FeatureCount) -> tuple[LayerShape, ...]:
     )
 
 
-def parameter_count(features: FeatureCount) -> ItemCount:
-    return ItemCount(sum(math.prod(shape) for shape in _layer_shapes(features)))
-
-
 def initial_weights(features: FeatureCount, seed: Seed) -> ModelWeights:
     import torch
 
     generator = torch.Generator().manual_seed(seed)
 
-    def linear(inputs: LayerWidth, outputs: LayerWidth) -> tuple["Tensor", "Tensor"]:
+    def linear(inputs: LayerWidth, outputs: LayerWidth) -> tuple[Tensor, Tensor]:
         bound = 1 / math.sqrt(inputs)
         weights = torch.empty(outputs, inputs).uniform_(-bound, bound, generator=generator)
         bias = torch.empty(outputs).uniform_(-bound, bound, generator=generator)
@@ -77,7 +74,7 @@ def initial_weights(features: FeatureCount, seed: Seed) -> ModelWeights:
     return torch.cat(parts).numpy()
 
 
-def activate(models: "Tensor", flows: "Tensor", dropout_scales: "Tensor | None") -> Activations:
+def activate(models: Tensor, flows: Tensor, dropout_scales: Tensor | None) -> Activations:
     import torch
     from torch.nn import functional
 

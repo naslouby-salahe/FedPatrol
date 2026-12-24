@@ -6,7 +6,7 @@ import numpy as np
 from fedpatrol.attacks.dishonesty import add_false_counts
 from fedpatrol.baselines.selection import Selection
 from fedpatrol.core.cells import HotCells
-from fedpatrol.federation.communication import shares_hot_cells
+from fedpatrol.federation.communication import has_shared_hot_cells
 from fedpatrol.federation.setup import RunRequest
 from fedpatrol.federation.stream import Window
 from fedpatrol.learning.buffer import VerdictBuffer, Verdicts
@@ -61,7 +61,7 @@ class VerdictDesk:
 
     def hot_cells(self) -> CellMask:
         hot = self._hot.mask()
-        return hot if shares_hot_cells(self._request) else np.zeros_like(hot)
+        return hot if has_shared_hot_cells(self._request) else np.zeros_like(hot)
 
     def submit(self, round_index: RoundIndex, inspections: Sequence[SiteInspection]) -> None:
         due = RoundIndex(round_index + self._request.options.verdict_delay)

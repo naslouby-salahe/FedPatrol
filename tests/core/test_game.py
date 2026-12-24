@@ -5,13 +5,12 @@ import numpy as np
 import pytest
 
 from fedpatrol.core.game import (
-    PatrolPlan,
     PatrolProblem,
     best_response,
     coverage_credit,
     detection_strength,
     plan_alone,
-    plan_patrols,
+    plan_patrol,
 )
 from fedpatrol.types import (
     BudgetShare,
@@ -47,10 +46,6 @@ def change_patrol_settings(changes: Mapping[str, float]) -> None:
         position = names.index(name, names.index("patrol"))
         lines[position] = f"  {name}: {number}"
     write_study_config("\n".join(lines))
-
-
-def plan(problem: PatrolProblem, rule: CoordinationRule) -> PatrolPlan:
-    return plan_patrols([problem], rule)[0]
 
 
 def log_escape(credit: CellRates, aversion: float = 4) -> float:
@@ -182,7 +177,7 @@ def test_plans_are_feasible_with_a_proper_attacker_mix(
     rule: CoordinationRule, sites: int, cells: int
 ) -> None:
     problem = federation(sites, cells)
-    found = plan(problem, rule)
+    found = plan_patrol(problem, rule)
     assert found.rates.shape == (sites, cells)
     assert found.attacker_mix.shape == (cells,)
     assert found.attacker_mix.min() >= 0
@@ -196,7 +191,7 @@ def test_plans_are_feasible_with_a_proper_attacker_mix(
 @pytest.mark.parametrize("seed", range(4))
 def test_objective_never_falls_below_uniform_patrol(rule: CoordinationRule, seed: int) -> None:
     problem = federation(6, 20, seed)
-    planned = plan(problem, rule).objective
+    planned = plan_patrol(problem, rule).objective
     uniform = np.repeat(problem.budgets[:, None], 20, axis=1)
     credit = coverage_credit(uniform, problem.strength).sum(axis=0)
     caught = 1 - np.exp(-credit)
@@ -207,9 +202,9 @@ def test_objective_never_falls_below_uniform_patrol(rule: CoordinationRule, seed
         expected = math.fsum([np.mean(caught), np.min(caught)]) / 2
     assert planned >= expected
     change_patrol_settings({"steps": 1})
-    assert plan(problem, rule).objective >= expected
+    assert plan_patrol(problem, rule).objective >= expected
     assert rule is CoordinationRule.UNCOORDINATED or (
-        plan(problem, rule).objective <= planned + 1e-12
+        plan_patrol(problem, rule).objective <= planned + 1e-12
     )
 
 
@@ -220,7 +215,7 @@ def test_log_escape_plan_is_within_a_thousandth_of_the_optimum(
     problem = federation(sites, cells, seed)
     reference = optimum(problem, None, sites, cells)
     best = log_escape(coverage_credit(reference, problem.strength).sum(axis=0))
-    planned = plan(problem, CoordinationRule.LOG_ESCAPE).objective
+    planned = plan_patrol(problem, CoordinationRule.LOG_ESCAPE).objective
     assert best - 1e-3 <= planned <= best + 1e-8
 
 
@@ -228,11 +223,11 @@ def test_reported_mix_and_objective_belong_to_the_returned_rates() -> None:
     problem = federation(8, 64)
     credit_of = coverage_credit
     for rule in (CoordinationRule.LOG_ESCAPE, CoordinationRule.UNCOORDINATED):
-        found = plan(problem, rule)
+        found = plan_patrol(problem, rule)
         credit = credit_of(found.rates, problem.strength).sum(axis=0)
         np.testing.assert_allclose(found.attacker_mix, attacker_mix(credit), atol=1e-14)
         assert found.objective == pytest.approx(log_escape(credit), abs=1e-12)
-    found = plan(problem, CoordinationRule.ENTROPIC)
+    found = plan_patrol(problem, CoordinationRule.ENTROPIC)
     escapes = np.exp(-credit_of(found.rates, problem.strength).sum(axis=0))
     weights = np.exp(6 * escapes)
     np.testing.assert_allclose(found.attacker_mix, weights / weights.sum(keepdims=True), rtol=1e-12)
@@ -240,14 +235,14 @@ def test_reported_mix_and_objective_belong_to_the_returned_rates() -> None:
 
 def test_coordination_beats_sites_planning_on_their_own() -> None:
     problem = federation(8, 64)
-    together = plan(problem, CoordinationRule.LOG_ESCAPE).objective
-    apart = plan(problem, CoordinationRule.UNCOORDINATED).objective
+    together = plan_patrol(problem, CoordinationRule.LOG_ESCAPE).objective
+    apart = plan_patrol(problem, CoordinationRule.UNCOORDINATED).objective
     assert together > apart + 0.01
 
 
 def test_uncoordinated_plan_equals_separate_plans() -> None:
     problem = federation(5, 16)
-    found = plan(problem, CoordinationRule.UNCOORDINATED)
+    found = plan_patrol(problem, CoordinationRule.UNCOORDINATED)
     for site in range(5):
         chosen = slice(site, site + 1)
         single = PatrolProblem(
@@ -256,34 +251,8 @@ def test_uncoordinated_plan_equals_separate_plans() -> None:
             problem.strength,
             problem.overclaiming[chosen],
         )
-        rates = plan(single, CoordinationRule.LOG_ESCAPE).rates
+        rates = plan_patrol(single, CoordinationRule.LOG_ESCAPE).rates
         np.testing.assert_allclose(found.rates[chosen], rates, atol=1e-14)
-
-
-@pytest.mark.parametrize("rule", list(CoordinationRule))
-def test_planning_runs_together_equals_planning_them_one_by_one(rule: CoordinationRule) -> None:
-    whole = [federation(8, 16, seed, overclaimers=seed % 3) for seed in range(4)]
-    problems = [
-        PatrolProblem(
-            problem.profiles[absent:],
-            problem.budgets[absent:],
-            problem.strength,
-            problem.overclaiming[absent:],
-        )
-        for absent, problem in enumerate(whole)
-    ]
-    together = plan_patrols(problems, rule)
-    assert len(together) == len(problems)
-    for found, problem in zip(together, problems, strict=True):
-        alone = plan(problem, rule)
-        np.testing.assert_array_equal(found.rates, alone.rates)
-        np.testing.assert_array_equal(found.attacker_mix, alone.attacker_mix)
-        assert found.objective == alone.objective
-
-
-def test_runs_with_different_strengths_cannot_be_planned_together() -> None:
-    with pytest.raises(PlanningError):
-        plan_patrols([federation(5, 4), federation(8, 4)], CoordinationRule.LOG_ESCAPE)
 
 
 def test_uniform_patrol_is_best_only_when_all_profiles_agree() -> None:
@@ -296,13 +265,13 @@ def test_uniform_patrol_is_best_only_when_all_profiles_agree() -> None:
     )
     different = PatrolProblem(varied.profiles, budgets, varied.strength, varied.overclaiming)
     rule = CoordinationRule.LOG_ESCAPE
-    assert plan(same, rule).objective == pytest.approx(uniform, abs=3e-4)
-    assert plan(different, rule).objective > uniform + 0.02
+    assert plan_patrol(same, rule).objective == pytest.approx(uniform, abs=3e-4)
+    assert plan_patrol(different, rule).objective > uniform + 0.02
 
 
 def test_linear_plan_reaches_its_dual_bound() -> None:
     problem = federation(4, 8)
-    found = plan(problem, CoordinationRule.LINEAR)
+    found = plan_patrol(problem, CoordinationRule.LINEAR)
     assert found.rates.sum(axis=0).min() == pytest.approx(found.objective, abs=1e-9)
     gains = found.attacker_mix[None, :] / problem.profiles
     order = np.argsort(-gains, axis=1)
@@ -318,7 +287,7 @@ def test_linear_plan_reaches_its_dual_bound() -> None:
 @pytest.mark.parametrize("overclaimers", [1, 3])
 def test_overclaiming_sites_gain_at_most_the_credit_cap(overclaimers: int) -> None:
     problem = federation(8, 32, overclaimers=overclaimers)
-    found = plan(problem, CoordinationRule.LOG_ESCAPE)
+    found = plan_patrol(problem, CoordinationRule.LOG_ESCAPE)
     cap = -math.log(1 - problem.strength)
     credit = coverage_credit(found.rates, problem.strength)
     believed: CellRates = credit[overclaimers:].sum(axis=0) + overclaimers * cap
@@ -332,7 +301,7 @@ def test_overclaiming_sites_gain_at_most_the_credit_cap(overclaimers: int) -> No
 def test_overclaims_do_not_matter_when_no_credit_is_shared() -> None:
     honest, dishonest = federation(6, 12), federation(6, 12, overclaimers=2)
     for rule in (CoordinationRule.LINEAR, CoordinationRule.UNCOORDINATED):
-        first, second = plan(honest, rule), plan(dishonest, rule)
+        first, second = plan_patrol(honest, rule), plan_patrol(dishonest, rule)
         np.testing.assert_array_equal(first.rates, second.rates)
 
 
@@ -350,4 +319,4 @@ def test_a_linear_plan_without_a_solution_is_reported() -> None:
         10 * problem.profiles, problem.budgets, problem.strength, problem.overclaiming
     )
     with pytest.raises(PlanningError):
-        plan(impossible, CoordinationRule.LINEAR)
+        plan_patrol(impossible, CoordinationRule.LINEAR)

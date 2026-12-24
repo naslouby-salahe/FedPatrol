@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import islice
 
 import numpy as np
 
@@ -25,6 +26,7 @@ from fedpatrol.types import (
     FlowCount,
     FlowMatrix,
     Method,
+    ModelBatch,
     ModelWeights,
     ScoreVector,
 )
@@ -85,18 +87,21 @@ def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[Ble
     ]
 
 
+def _score_blends(owners: ModelBatch, jobs: Sequence[BlendingJob]) -> list[ScoreVector]:
+    if not jobs:
+        return []
+    blended = hug_boundary(owners, jobs)
+    return [scores.logits for scores in score_batch(owners, [found.flows for found in blended])]
+
+
 def _score_evaders(
     models: Sequence[TrainedModel], scores: Sequence[Sequence[ScoreVector]]
 ) -> list[list[ScoreVector]]:
     jobs = [_evader_jobs(model, found) for model, found in zip(models, scores, strict=True)]
-    pooled = [job for own in jobs for job in own]
-    if not pooled:
-        return [[] for _ in models]
     sizes = [len(own) for own in jobs]
     owners = np.repeat(np.stack([model.weights for model in models]), sizes, axis=0)
-    blended = hug_boundary(owners, pooled)
-    scored = iter(score_batch(owners, [found.flows for found in blended]))
-    return [[next(scored).logits for _ in own] for own in jobs]
+    scored = iter(_score_blends(owners, [job for own in jobs for job in own]))
+    return [list(islice(scored, size)) for size in sizes]
 
 
 @step

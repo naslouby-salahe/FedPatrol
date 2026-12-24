@@ -22,7 +22,7 @@ from fedpatrol.types import (
     LearnerRule,
     Measurement,
     Method,
-    Proximity,
+    OptionChange,
     RunOption,
     Seed,
     Setting,
@@ -32,10 +32,6 @@ from fedpatrol.types import (
     StudyName,
     VerdictDelay,
 )
-
-type OptionChange = Mapping[
-    RunOption, CoordinationRule | HotCellSharing | LearnerRule | ArrivalPattern | Share | Proximity
-]
 
 
 class StudyChoice(FrozenRecord):

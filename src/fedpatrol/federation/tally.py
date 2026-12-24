@@ -53,11 +53,10 @@ class InspectionTally:
         novel = result.campaigns >= 0
         confirmed = novel & result.confirmed
         missed = novel & ~result.alerted & ~confirmed
-        self._novel = FlowCount(self._novel + int(np.count_nonzero(novel)))
-        self._missed = FlowCount(self._missed + int(np.count_nonzero(missed)))
-        self._inspected = FlowCount(
-            self._inspected + int(np.count_nonzero(novel & result.inspected))
-        )
+        self._novel = FlowCount(self._novel + len(np.flatnonzero(novel)))
+        self._missed = FlowCount(self._missed + len(np.flatnonzero(missed)))
+        inspected = novel & result.inspected
+        self._inspected = FlowCount(self._inspected + len(np.flatnonzero(inspected)))
         known_from = RoundIndex(round_index + self._delay)
         if known_from >= study_config().federation.rounds:
             return
