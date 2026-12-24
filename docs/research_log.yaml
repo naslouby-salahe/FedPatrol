@@ -227,6 +227,15 @@ decisions:
     paper_must_state: >-
       LoGo detects more than FedPatrol and misses less on average in the detection study.
 
+  - id: coordination_stays
+    date: 2026-12-24
+    choice: FedPatrol keeps coordinating the patrol. Uncoordinated patrol stays as a comparison.
+    alternative: Drop coordination from the proposed method and keep it as a tested variant.
+    reason: It keeps a small gain in detection, at most 0.019 on average in the studies so far.
+    known_cost: 10.5 instead of 0.3 KiB per site and round, and no reduction in missed malware.
+    paper_must_state: >-
+      What coordination adds and what it costs, next to uncoordinated patrol, and that it is not the main claim.
+
 approaches:
   - id: patrol_objectives
     area: patrol
@@ -728,7 +737,8 @@ questions:
       Should FedPatrol itself drop coordination and keep it as a tested variant? The proposed method would then match
       the claim and send 0.3 instead of 10.5 KiB per site and round. The components study would have to run again,
       because it measured sharing only with coordination on.
-    status: open
+    status: answered
+    answer: No, see coordination_stays.
 
   - id: evidence_for_exact_budgets
     question: >-
