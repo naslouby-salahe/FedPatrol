@@ -430,7 +430,7 @@ Exact contents of `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) plus 
 | `theta` | $\theta$ | `0.50` | float | `[0, 1]` | Ablation | Used only if `coord_mode='mixture'` |
 | `coord_steps` | $I$ | `20` | int | `10–60` | Frozen | 10.25 KiB total coord payload |
 | `h_cap` | $h_{\text{cap}}$ | `0.50` | float | `[0, 1]` | Frozen | Max hot-cell share of Pursuit |
-| `hot_discount` | $\gamma_{\text{hot}}$ | `0.95` | float | `(0, 1]` | Frozen | Half-life ≈ 13.5 rounds |
+| `hot_discount` | $\gamma_{\text{hot}}$ | `0.95` | float | `(0, 1]` | Frozen | Counts halve in ≈ 13.5 rounds, but with `h_min = 1.0` a cell with a single malicious verdict stays hot for one round only (`0.95 < 1.0`). `n` verdicts keep it hot for about `1 + ln(n)/0.0513` rounds |
 | `hot_min` | $h_{\min}$ | `1.0` | float | `>= 0.5` | Frozen | Min discounted mal count |
 | `hot_mode` | — | `"count"` | str | `count \| lift` | Frozen (dev) | `lift` hurt `ton_net` E2 (`0.240`) |
 | `hot_lift_thr` | — | `0.25` | float | `(0, 1)` | Ablation | Used only if `hot_mode='lift'` |
@@ -535,7 +535,7 @@ All methods share identical `Stage1Net`, Round-0 $\theta_0$, `RobustScaler`, `Ve
 | `P1` | `p1_local_rare_share` | Pursuit (`Alg. 2`) + single-site $K=1$ `best_response_saturating` (`p = 1/C`) + `Alg. 4` | Exact local $r_{kc}$ | `VerdictBuffer` + `FedAvg` |
 | `P2` | `p2_random_share` | Pursuit (`Alg. 2`) + uniform patrol `bbar = m_cov / n_rem` + `Alg. 4B` | Uniform `bbar` | `VerdictBuffer` + `FedAvg` |
 | `B1` | `b1_mohr_weinshall` | Pursuit (`Alg. 2`) + one-time cell weights `1 / (1 + server_cell_visits)` + floor `0.05 * bbar` + `Alg. 4` | Empirical cell mean (floor `0.05 * bbar`) | `VerdictBuffer` + `FedAvg` |
-| `B2` | `b2_logo_stream` | Local `MiniBatchKMeans` on `h_x` (`nc = min(B_k, max(2, min(16, n//10)))`), round-robin by uncertainty `1 - |2*sigmoid(s) - 1|` | Empirical cell mean (empty floor `0.0`) | `VerdictBuffer` + `FedAvg` |
+| `B2` | `b2_logo_stream` | PoC: local `MiniBatchKMeans` on `h_x` of the shared model (`nc = min(B_k, max(2, min(16, n//10)))`), round-robin by uncertainty. **Study code follows the paper:** `KMeans` with one cluster per inspection on the gradient embedding `h_x * (1 - p_ŷ)` of a model trained only at the site, then the flow the shared model is least certain about in each cluster | Empirical cell mean (empty floor `0.0`) | `VerdictBuffer` + `FedAvg` |
 | `B3` | `b3_kafal_stream` | Top-$B_k$ by `KL(p_loc || p_glb) + 0.5 * H(p_glb)` (`p` clipped `[1e-5, 1-1e-5]`) | Empirical cell mean (empty floor `0.0`) | `VerdictBuffer` + `FedAvg` |
 | `B4` | `b4_nood_local` | Score `u = 0.50*bz + 0.35*oz + 0.15*sz`, `p_raw = sigmoid(2*u)`, floor `rho*bbar` + `Alg. 4` | Empirical cell mean (floor `rho*bbar`) | `VerdictBuffer` + `FedAvg` |
 | `B5` | `b5_condefer_v31` | Legacy Stream-CRC: `pi = pi_min + (1-pi_min)*sigmoid(6*(s - lam))`, `pi_min = 0.30 * b_k`, 240-point grid; Bernoulli draw (expected budget only!) | Empirical cell mean (floor `pi_min`) | Exact legacy `OCV-FedDR` on `Stage1Net`, `lr=0.004`, `ipw_clip=50.0`, $\hat\mu=0.9p+0.05$, HT $\beta_k^*$ |
