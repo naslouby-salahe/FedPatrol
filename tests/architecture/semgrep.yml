@@ -1,0 +1,81 @@
+rules:
+  - id: no-production-any
+    languages: [python]
+    severity: ERROR
+    message: Production Python must not use Any.
+    paths:
+      include: [/src/**]
+    pattern: Any
+  - id: no-print-in-production
+    languages: [python]
+    severity: ERROR
+    message: Use structured logging or CLI rendering instead of print.
+    paths:
+      include: [/src/**]
+    pattern: print(...)
+  - id: no-catch-all
+    languages: [python]
+    severity: ERROR
+    message: Catch typed failures at the layer that can handle them.
+    paths:
+      include: [/src/**]
+    pattern: |
+      try:
+        ...
+      except Exception as $ERROR:
+        ...
+  - id: no-production-cast
+    languages: [python]
+    severity: ERROR
+    message: Narrow types at the adapter boundary instead of casting.
+    paths:
+      include: [/src/**]
+    pattern-either:
+      - pattern: cast(...)
+      - pattern: typing.cast(...)
+  - id: no-production-reflection
+    languages: [python]
+    severity: ERROR
+    message: Reflection bypasses typing; use typed attributes.
+    paths:
+      include: [/src/**]
+    pattern-either:
+      - pattern: getattr(...)
+      - pattern: setattr(...)
+      - pattern: hasattr(...)
+  - id: no-enum-value-access
+    languages: [python]
+    severity: ERROR
+    message: Use enum members or typed attributes instead of reading .value.
+    paths:
+      include: [/src/**]
+    pattern: $X.value
+  - id: no-yaml-parsing-outside-config
+    languages: [python]
+    severity: ERROR
+    message: Only the config module may parse YAML.
+    paths:
+      include: [/src/**]
+      exclude: [/src/fedpatrol/config.py]
+    pattern-either:
+      - pattern: yaml.safe_load(...)
+      - pattern: yaml.load(...)
+  - id: no-environment-configuration
+    languages: [python]
+    severity: ERROR
+    message: Scientific configuration may not come from environment variables.
+    paths:
+      include: [/src/**]
+    pattern-either:
+      - pattern: os.getenv(...)
+      - pattern: os.environ[$KEY]
+      - pattern: os.environ.get(...)
+  - id: no-compatibility-shims
+    languages: [python]
+    severity: ERROR
+    message: Backwards-compatibility aliases and deprecation shims are forbidden.
+    paths:
+      include: [/src/**]
+    pattern-either:
+      - pattern: warnings.warn(..., DeprecationWarning, ...)
+      - pattern-regex: '(?m)^(Old[A-Za-z0-9_]*\s*=|\s*def\s+old_)'

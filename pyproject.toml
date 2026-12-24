@@ -1,0 +1,132 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fedpatrol"
+version = "0.1.0"
+description = "Malware detection across IoT sites that share a patrol plan for limited inspection"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { file = "LICENSE" }
+dependencies = [
+  "nvidia-ml-py>=12",
+  "psutil>=6,<8",
+  "pydantic>=2.9,<3",
+  "pydantic-core>=2.50.5",
+  "pyyaml>=6,<7",
+  "structlog>=24.4,<26",
+  "typer>=0.16",
+]
+
+[project.scripts]
+fedpatrol = "fedpatrol.cli:main"
+
+[dependency-groups]
+dev = [
+  "basedpyright>=1.37,<2",
+  "complexipy>=5,<6",
+  "deptry>=0.23,<1",
+  "import-linter>=2.1,<3",
+  "pip-audit>=2.10,<3",
+  "pre-commit>=4,<5",
+  "pytest>=8.3,<10",
+  "pytest-cov>=6,<8",
+  "pytest-randomly>=3.16,<5",
+  "pytest-timeout>=2.4,<3",
+  "pytest-xdist>=3.6,<4",
+  "ruff>=0.14,<1",
+  "types-psutil>=7.2.2.20261216",
+  "types-pyyaml",
+  "vulture>=2.14,<3",
+]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+  "src", "tests", "typings", "configs", "results",
+  "README.md", "LICENSE", "CITATION.cff", "Makefile", "pyproject.toml", "uv.lock",
+  ".python-version", ".pre-commit-config.yaml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fedpatrol"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+cache_dir = ".cache/pytest"
+pythonpath = ["."]
+timeout = 20
+session_timeout = 240
+addopts = "--strict-config --strict-markers --cov=fedpatrol --cov-report=term-missing --cov-fail-under=90 -n auto"
+
+[tool.coverage.run]
+data_file = ".cache/coverage"
+branch = true
+source = ["fedpatrol"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+cache-dir = ".cache/ruff"
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C90", "PL", "PERF", "RUF", "ARG", "PTH", "ANN", "ERA",
+  "A", "BLE", "C4", "DTZ", "FBT", "FURB", "LOG", "PIE", "PT", "RET", "S", "SLF", "T10",
+  "TID253", "TRY002", "TRY201", "TRY203", "TRY400", "TRY401"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+banned-module-level-imports = ["scipy", "sklearn", "torch"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["C901", "PLR0911", "PLR0912", "PLR0915", "PLR2004", "S101", "S603", "S607"]
+"typings/**" = ["N801", "N802"]
+
+[tool.complexipy]
+paths = ["src/fedpatrol"]
+max_complexity = 10
+
+[tool.basedpyright]
+pythonPlatform = "Linux"
+include = ["src", "tests"]
+typeCheckingMode = "all"
+failOnWarnings = true
+pythonVersion = "3.12"
+reportUnusedCallResult = false
+strictListInference = true
+strictDictionaryInference = true
+strictSetInference = true
+
+[tool.deptry]
+known_first_party = ["fedpatrol"]
+per_rule_ignores = { DEP002 = ["basedpyright", "complexipy", "deptry", "import-linter", "pip-audit", "pre-commit", "pytest", "pytest-cov", "pytest-randomly", "pytest-timeout", "pytest-xdist", "ruff", "types-pyyaml", "vulture"] }
+
+[tool.importlinter]
+root_package = "fedpatrol"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Application layers only depend inward"
+type = "layers"
+layers = [
+  "fedpatrol.cli",
+  "(fedpatrol.reporting)",
+  "fedpatrol.experiment",
+  "(fedpatrol.federation)",
+  "(fedpatrol.attacks) | (fedpatrol.baselines)",
+  "(fedpatrol.core) : fedpatrol.datasets : (fedpatrol.learning) : (fedpatrol.evaluation)",
+  "fedpatrol.runtime",
+  "fedpatrol.paths",
+  "fedpatrol.config",
+  "fedpatrol.types",
+]

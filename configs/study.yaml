@@ -1,0 +1,5 @@
+raw_sources:
+  ton_iot: TON-IoT/Train_Test_datasets/Train_Test_Network_dataset/train_test_network.csv
+  nbaiot: N-BaIoT
+  edge_iiot: Edge-IIoTset/Edge-IIoTset dataset
+  gotham: Gotham2025/extracted/processed

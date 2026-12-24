@@ -503,6 +503,7 @@ Artifact: `poc/results/data_audit_g0.json`. **Zero single-feature leaks (`AUC >=
    - **Partition Modes:** `K = 12` device-type federation (primary) and `K = 40–78` individual device-CSV federation (scale-up).
    - **Acceptance Check:** Pass G0 (`max single-feature AUC < 0.995`), verify `dup_rate_mean < 0.15` (down from `0.9898`), and confirm full family preservation (`Mirai UDP Flooding`, `Reporting`, `C&C Communication`).
 2. **`IoT-PRISM 1.3` (`arXiv:2612.10484`):**
+   - **Status (2026-12-24): blocked.** The data is not in `data/raw`, and it cannot be rebuilt from what is there: `CICIoT2023` and `CICIoMT2024` are present only as CSV files, and `CIC IIoT 2025` is absent. No loader is implemented and no result covers this dataset. The studies use the other four datasets until it is available.
    - Rebuilt packet-capture flows from `CICIoT2023`, `CICIoMT2024`, and `CIC IIoT 2025` eliminating known `CICFlowMeter` extraction defects.
    - Strip all IPs/MACs/timestamps/ports/flow IDs; deduplicate before splitting; partition by natural device/segment role; define disjoint `known / val_novel / test_novel` family splits; run full Gate G0/G1/G2 audit before running any simulation.
 
