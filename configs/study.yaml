@@ -106,6 +106,12 @@ baselines:
     distance_weight: 0.35
     score_weight: 0.15
     steepness: 2.0
+  conformal_deferral:
+    calibration_flows: 250
+    steepness: 6.0
+    margin_below: 3.0
+    margin_above: 5.0
+    steps: 240
   centralized:
     novel_share: 0.08
     known_share: 0.12
@@ -126,6 +132,7 @@ statistics:
     - logo
     - kafal
     - novelty_sampling
+    - conformal_deferral
     - score_and_random
     - score_ranking
   compared_measures: [missed_malware, novel_detection]
@@ -151,6 +158,7 @@ reporting:
     logo: LoGo
     kafal: KAFAL
     novelty_sampling: Novelty sampling
+    conformal_deferral: Conformal deferral
     score_and_random: Score and random
     score_ranking: Score ranking
     static_model: Static model
@@ -321,7 +329,7 @@ experiments:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]
       attacks: [opportunistic, camouflage, boundary]
       methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
-        novelty_sampling, score_and_random, score_ranking, static_model, full_inspection,
+        novelty_sampling, conformal_deferral, score_and_random, score_ranking, static_model, full_inspection,
         centralized_network, centralized_trees]
       confirmation_seeds: 30
     components:
@@ -342,7 +350,7 @@ experiments:
     robustness:
       datasets: [ton_iot, gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, score_ranking]
+      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, conformal_deferral, score_ranking]
       confirmation_seeds: 10
     learners:
       datasets: [ton_iot, gotham]

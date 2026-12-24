@@ -222,3 +222,25 @@ def test_local_patrol_favours_rare_cells() -> None:
     cells = np.repeat(np.arange(2), [280, 20])
     chosen = _select(Method.LOCAL_PATROL, replace(_window(300), cells=cells), 20)
     assert np.diff(chosen.cell_rates[:2]).item() > 0
+
+
+def test_conformal_deferral_meets_the_budget_only_on_average() -> None:
+    view = _window(600)
+    chosen = [_select(Method.CONFORMAL_DEFERRAL, view, 30, seed) for seed in range(400)]
+    used = [np.count_nonzero(selection.mask) for selection in chosen]
+    assert max(used) > 30 > min(used)
+    assert np.mean(used) == pytest.approx(chosen[0].inclusion.sum(), abs=1)
+    calibration = study_config().baselines.conformal_deferral.calibration_flows
+    assert chosen[0].inclusion[:calibration].mean() <= 0.05
+
+
+def test_conformal_deferral_prefers_high_scores_and_keeps_a_floor() -> None:
+    view = _window(600)
+    inclusion = _select(Method.CONFORMAL_DEFERRAL, view, 30).inclusion
+    assert np.all(np.diff(inclusion[np.argsort(view.scores)]) >= 0)
+    assert inclusion.min() == pytest.approx(study_config().patrol.floor_share * 0.05)
+
+
+def test_conformal_deferral_keeps_only_the_floor_when_it_sees_too_few_flows() -> None:
+    chosen = _select(Method.CONFORMAL_DEFERRAL, _window(10), 1)
+    np.testing.assert_allclose(chosen.inclusion, 0.03, atol=1e-6)

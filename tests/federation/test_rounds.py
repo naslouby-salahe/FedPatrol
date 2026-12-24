@@ -32,7 +32,9 @@ FEDERATED = [
     if method not in {Method.CENTRALIZED_NETWORK, Method.CENTRALIZED_TREES}
 ]
 BUDGETED = [
-    method for method in FEDERATED if method not in {Method.STATIC_MODEL, Method.FULL_INSPECTION}
+    method
+    for method in FEDERATED
+    if method not in {Method.STATIC_MODEL, Method.FULL_INSPECTION, Method.CONFORMAL_DEFERRAL}
 ]
 
 
@@ -58,6 +60,14 @@ def test_every_method_spends_its_budget_exactly_and_never_more(method: Method) -
     assert quality.largest_budget_violation == 0
     assert 0.045 <= quality.mean_inspected_share <= 0.05
     assert quality.novel_flows > 0
+
+
+def test_conformal_deferral_can_exceed_its_budget_in_a_window() -> None:
+    shorten_study(rounds=6)
+    quality = finished_run(run_request(Method.CONFORMAL_DEFERRAL), small_setup()).finish()
+    assert quality.largest_budget_violation > 0
+    assert 0 < quality.mean_budget_violation < quality.largest_budget_violation
+    assert quality.mean_inspected_share < 0.1
 
 
 def test_the_reference_methods_inspect_nothing_or_everything() -> None:

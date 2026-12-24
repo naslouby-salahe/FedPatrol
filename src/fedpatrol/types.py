@@ -432,6 +432,7 @@ class Method(StrEnum):
     LOGO = "logo"
     KAFAL = "kafal"
     NOVELTY_SAMPLING = "novelty_sampling"
+    CONFORMAL_DEFERRAL = "conformal_deferral"
     SCORE_AND_RANDOM = "score_and_random"
     SCORE_RANKING = "score_ranking"
     STATIC_MODEL = "static_model"

@@ -64,15 +64,16 @@ def select_flows(
         return _treat_all_alike(view, Share(0))
     if method is Method.FULL_INSPECTION or quota >= len(view.scores):
         return _treat_all_alike(view, Share(1))
-    match method:
-        case Method.LOCAL_PATROL | Method.RANDOM_PATROL | Method.CELL_COVERAGE:
-            return _pursue_and_patrol(method, view, quota, generator)
-        case Method.NOVELTY_SAMPLING:
-            return _sample_novelty(view, quota, generator)
-        case Method.SCORE_AND_RANDOM:
-            return _take_top_and_random(view, quota, generator)
-        case _:
-            return _inspect_exactly(view, _ranked_rows(method, view, quota, generator))
+    samplers = {
+        Method.NOVELTY_SAMPLING: _sample_novelty,
+        Method.CONFORMAL_DEFERRAL: _defer_conformally,
+        Method.SCORE_AND_RANDOM: _take_top_and_random,
+    }
+    if method in samplers:
+        return samplers[method](view, quota, generator)
+    if method in {Method.LOCAL_PATROL, Method.RANDOM_PATROL, Method.CELL_COVERAGE}:
+        return _pursue_and_patrol(method, view, quota, generator)
+    return _inspect_exactly(view, _ranked_rows(method, view, quota, generator))
 
 
 def _ranked_rows(
@@ -213,6 +214,29 @@ def _sample_novelty(view: WindowView, quota: Quota, generator: np.random.Generat
     inclusion = exact_quota(1 / (1 + np.exp(-settings.steepness * suspicion)), quota, floor)
     return Selection(
         mask=draw_exact(inclusion, generator),
+        inclusion=inclusion,
+        cell_rates=_mean_by_cell(view, inclusion, floor),
+    )
+
+
+def _deferral_rates(scores: ScoreVector, cutoffs: ScoreVector, floor: Share) -> InclusionVector:
+    steepness = study_config().baselines.conformal_deferral.steepness
+    return floor + (1 - floor) * np.exp(-np.logaddexp(0, steepness * (cutoffs - scores)))
+
+
+def _defer_conformally(view: WindowView, quota: Quota, generator: np.random.Generator) -> Selection:
+    settings = study_config().baselines.conformal_deferral
+    budget = BudgetShare(quota / len(view.scores))
+    floor = Share(study_config().patrol.floor_share * budget)
+    seen = view.scores[: settings.calibration_flows]
+    lowest, highest = seen.min() - settings.margin_below, seen.max() + settings.margin_above
+    cutoffs = np.linspace(lowest, highest, settings.steps)
+    expected = _deferral_rates(seen[:, None], cutoffs, floor).sum(axis=0)
+    is_affordable = (expected + 1) / (len(seen) + 1) <= budget
+    cutoff = np.append(cutoffs[is_affordable], highest)[:1]
+    inclusion = _deferral_rates(view.scores, cutoff, floor)
+    return Selection(
+        mask=generator.random(len(inclusion)) < inclusion,
         inclusion=inclusion,
         cell_rates=_mean_by_cell(view, inclusion, floor),
     )

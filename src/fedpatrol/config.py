@@ -211,6 +211,14 @@ class NoveltySamplingSettings(FrozenRecord):
     steepness: SuspicionSlope
 
 
+class ConformalDeferralSettings(FrozenRecord):
+    calibration_flows: FlowCount
+    steepness: SuspicionSlope
+    margin_below: ScoreMargin
+    margin_above: ScoreMargin
+    steps: StepCount
+
+
 class CentralizedSettings(FrozenRecord):
     novel_share: Share
     known_share: Share
@@ -226,6 +234,7 @@ class BaselineSettings(FrozenRecord):
     cluster_restarts: RestartCount
     disagreement: DisagreementSettings
     novelty: NoveltySamplingSettings
+    conformal_deferral: ConformalDeferralSettings
     centralized: CentralizedSettings
 
 
