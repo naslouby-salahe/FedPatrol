@@ -1,0 +1,46 @@
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Python environments and build products
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+coverage.xml
+.coverage
+htmlcov/
+build/
+dist/
+.ipynb_checkpoints/
+
+# Local telemetry, cached arrays and training outputs
+/data/*
+/outputs/
+/datasets/
+/artifacts/
+/checkpoints/
+/runs/
+*.pcap
+*.pcapng
+*.npz
+*.npy
+*.pkl
+*.joblib
+*.log
+.cache/
+.complexipy_cache/
+
+/.history/
