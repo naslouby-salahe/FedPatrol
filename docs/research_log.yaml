@@ -1,0 +1,410 @@
+# Record of changes to the design and the science, approaches tried, and what came of them.
+#
+# How to use it
+# - Add an entry when a scientific choice changes, an approach is tried or dropped, or a result changes what we believe.
+# - Never delete an entry. If it turns out wrong, set its status to replaced and name the entry that replaces it.
+# - Record failures and losses as plainly as successes.
+# - State the evidence: dataset, seeds, attack families and what was not checked.
+# - Pure refactoring and tooling belong in the commit history, not here.
+#
+# Status
+#   changes:     in_use | replaced | reverted
+#   approaches:  kept | rejected | dropped | untested
+#   findings:    preliminary | confirmed | replaced
+#   questions:   open | answered
+#
+# Evidence levels
+#   proof_of_concept: the earlier simulator, whose splits and scaling differ from the study code
+#   smoke:            one seed, enough to see that something runs, not enough for a claim
+#   development:      seeds 1-3 with validation families, used for tuning
+#   confirmation:     seeds 201-230 with test families, run once at the end
+#
+# Missed malware is better when lower, detection is better when higher.
+
+changes:
+  - id: scaler_from_site_summaries
+    date: 2026-12-24
+    area: privacy
+    before: The scaler was fitted on raw rows pooled from all sites.
+    after: The scaler is computed from the median and interquartile range of each site.
+    reason: Pooling raw rows contradicts the claim that raw traffic stays at the site.
+    status: in_use
+
+  - id: exact_dishonest_counts
+    date: 2026-12-24
+    area: robustness
+    before: Dishonest sites were given as fractions. 0.2 and 0.3 both meant 2 of 8 sites.
+    after: Exact counts of 0, 1, 2 and 3 sites.
+    reason: Two settings that looked different were the same experiment.
+    status: in_use
+
+  - id: metrics_averaged_per_site
+    date: 2026-12-24
+    area: evaluation
+    before: The proof of concept did not average detection per site.
+    after: Detection is measured at each site with its own threshold, then averaged.
+    status: in_use
+
+  - id: gotham_flows
+    date: 2026-12-24
+    area: data
+    before: Gotham was used at packet level, where about 99% of rows were duplicates.
+    after: Packets are grouped into two-way flows over 10-second windows.
+    status: in_use
+
+  - id: gotham_validation_family
+    date: 2026-12-24
+    area: data
+    before: File Download was a Gotham validation family.
+    after: Mirai TCP Flooding takes its place, chosen by flow count.
+    limits: It resembles Mirai UDP Flooding, a known family. It is used for development only, and the paper must say so.
+    status: in_use
+
+  - id: proximal_memory
+    date: 2026-12-24
+    area: learning
+    before: Proximal training could see the verdicts of the current round in its memory.
+    after: Its memory is taken before those verdicts are added.
+    reason: Pseudo-labels were slightly biased, by about 0.001.
+    status: in_use
+
+  - id: method_runtime_dropped
+    date: 2026-12-24
+    area: evaluation
+    before: Each method reported a runtime, computed as the batch time divided by the number of methods.
+    after: No runtime per method.
+    reason: Methods train in shared batches, so the number was the same for all of them and meant nothing.
+    status: in_use
+
+  - id: thresholds_above_ties
+    date: 2026-12-24
+    commit: a8eb294
+    area: detection
+    before: A flow raised an alert when its score reached the calibration quantile.
+    after: The threshold lies just above that quantile.
+    reason: >-
+      Tree scores are heavily tied. At two TON-IoT sites 97-98% of calibration flows shared one score,
+      which became the threshold, so every benign flow raised an alert.
+    effect: >-
+      TON-IoT, seed 1: false positives of the centralized trees fell from 0.286 to 0.035.
+      No other method changed.
+    evidence: smoke
+    status: in_use
+
+  - id: logo_as_published
+    date: 2026-12-24
+    commit: 6ac857a
+    area: baselines
+    before: At most 16 clusters, on embeddings of the shared model.
+    after: >-
+      One cluster per inspection, on gradient embeddings of a model trained only at the site.
+      In each cluster, the flow the shared model is least certain about is inspected.
+    reason: The earlier version was weaker than the published method, which made the comparison unfair.
+    effect: >-
+      TON-IoT, opportunistic, seed 1: missed malware fell from 0.136 to 0.079 and detection rose
+      from 0.838 to 0.944. LoGo became the strongest baseline for detection.
+    limits: >-
+      The site model starts from the shared first model and then trains only on its own verdicts.
+      The paper trains from scratch by default and also tests continued training.
+    evidence: smoke
+    status: in_use
+
+  - id: random_camouflage_ties
+    date: 2026-12-24
+    commit: 6ac857a
+    area: attacks
+    before: Among equally covered flows, the camouflage attacker always took the first ones.
+    after: It picks among them at random, with its own random generator so that benign traffic stays paired.
+    reason: Under equal coverage, as in random patrol, the attacker kept repeating the same flows.
+    effect: "TON-IoT, seed 1: missed malware of random patrol 0.131 to 0.140, of FedPatrol 0.145 to 0.148."
+    evidence: smoke
+    status: in_use
+
+  - id: boundary_partners
+    date: 2026-12-24
+    commit: 6ac857a
+    area: attacks
+    before: The boundary attack blended malicious flows with the benign flows used to set thresholds.
+    after: It blends them with benign flows from the site's stream.
+    reason: Calibration flows entered training through inspected blends.
+    effect: "TON-IoT, boundary, seed 1: missed malware of FedPatrol 0.181 to 0.257, of local patrol 0.190 to 0.219."
+    evidence: smoke
+    status: in_use
+
+  - id: targeted_forged_credit
+    date: 2026-12-24
+    commit: 6ac857a
+    area: robustness
+    before: Dishonest sites claimed the same extra coverage in every cell.
+    after: They claim it only in the cells the campaigns reach in that round.
+    reason: >-
+      An equal claim everywhere shifts all prices alike, which is the same as ignoring those sites.
+      It did not test the bound on forged credit.
+    limits: The robustness study has not been run with this change.
+    status: in_use
+
+  - id: edge_iiot_secondary
+    date: 2026-12-24
+    commit: 6ac857a
+    area: data
+    before: Edge-IIoTset counted as a main dataset.
+    after: It is reported separately and supports no main claim. Table captions say so.
+    reason: >-
+      It fails the leakage gate. The MQTT flag alone separates benign flows from known and validation
+      attacks (AUC 0.9965, limit 0.995).
+    status: in_use
+
+decisions:
+  - id: camouflage_exposure
+    date: 2026-12-24
+    choice: >-
+      Keep the current rule. Patrol methods show the camouflage attacker only their planned patrol rates.
+      Other methods show all their inspections.
+    alternative: Show all inspections of every method.
+    known_cost: >-
+      The rule favours patrol methods. TON-IoT, seeds 1-3, fixed model without retraining, missed malware
+      under the current rule and under equal exposure: FedPatrol 0.045 and 0.134, local patrol 0.036 and 0.069,
+      random patrol 0.093 and 0.151, cell coverage 0.061 and 0.096. LoGo stays at 0.129.
+    paper_must_state: The advantage this gives to patrol methods.
+
+  - id: rows_shared_between_sites
+    date: 2026-12-24
+    choice: Keep test rows that also occur in another site's training rows, and report their share per site.
+    alternative: Remove them from every test set.
+    known_cost: >-
+      The highest share at one site is 23.5% on Gotham, 5.7% on TON-IoT, 0.3% on Edge-IIoTset and 0% on N-BaIoT.
+    paper_must_state: These shares, as a limit.
+
+  - id: hot_cell_settings
+    date: 2026-12-24
+    choice: Keep the frozen settings and correct their description.
+    alternative: Lower the minimum count to 0.5, so that one verdict keeps a cell hot for about 13 rounds.
+    known_cost: A cell with a single malicious verdict stays hot for one round only.
+
+  - id: local_only_left_out
+    date: 2026-12-24
+    choice: The local-only reference is not part of the study.
+    paper_must_state: >-
+      It was left out, and it beat FedPatrol on TON-IoT in the proof of concept
+      (missed malware 0.052 against 0.163 under opportunistic attacks).
+
+  - id: other_parts_left_out
+    date: 2026-12-24
+    choice: >-
+      Conformal deferral, personalized FedPatrol, and separate scores for attacked and never-attacked sites
+      are not part of the study.
+    paper_must_state: No claim about protecting sites that never saw an attack.
+
+  - id: iot_prism_blocked
+    date: 2026-12-24
+    choice: IoT-PRISM is not used, because the data is not available here.
+
+  - id: seeds
+    date: 2026-12-24
+    choice: Development uses seeds 1-3 with validation families. Confirmation uses seeds 201-230 with test families.
+    reason: Seeds 101-110 were already used to confirm the proof of concept.
+
+approaches:
+  - id: patrol_objectives
+    area: patrol
+    tried: Log-escape, mixture, entropic, linear, uncoordinated and random patrol objectives.
+    result: >-
+      Log-escape with aversion 4 missed the least on all three datasets tried. TON-IoT: log-escape 0.150,
+      local patrol 0.158, entropic 0.167, random patrol 0.173, mixture 0.174.
+    evidence: proof_of_concept
+    status: kept
+
+  - id: novelty_in_pursuit
+    area: pursuit
+    tried: Adding the distance from known benign flows to the closeness to the decision boundary.
+    result: "TON-IoT missed malware fell from 0.150 to 0.097 (opportunistic) and from 0.171 to 0.112 (camouflage)."
+    evidence: proof_of_concept
+    status: kept
+
+  - id: half_and_half_class_weights
+    area: learning
+    tried: Weighting benign and malicious verdicts equally.
+    result: TON-IoT detection collapsed to 0.003-0.155. A mild class weight, capped at 2, fixed it.
+    evidence: proof_of_concept
+    status: rejected
+
+  - id: patrol_share
+    area: patrol
+    tried: Spending none, half or all of the budget on patrol.
+    result: >-
+      Patrol only nearly doubled missed malware. Pursuit only cut TON-IoT detection by about 0.15.
+      Half and half was kept.
+    evidence: proof_of_concept
+    status: kept
+
+  - id: proximal_training
+    area: learning
+    tried: Proximal training with pseudo-labels in place of the verdict buffer.
+    result: >-
+      Much better on TON-IoT (camouflage: missed 0.117 against 0.146, detection 0.812 against 0.362),
+      worse on Gotham under camouflage (detection 0.599 against 0.701).
+    evidence: proof_of_concept
+    next: The learners study compares both.
+    status: kept
+
+  - id: inclusion_weighting
+    area: learning
+    tried: Weighting verdicts by the inverse of their inspection probability.
+    result: No gain over the unweighted buffer.
+    evidence: proof_of_concept
+    status: rejected
+
+  - id: conformal_deferral
+    area: budget
+    tried: Controlling the expected inspection rate, as in the project's previous method.
+    result: It overshot the 5% budget by up to 0.087 in one round during bursts. Exact quotas never overshoot.
+    evidence: proof_of_concept
+    status: dropped
+
+  - id: skip_alerted_flows
+    area: patrol
+    idea: Patrol flows that already raised an alert only at the minimum rate, since they are not misses.
+    risk: It may hurt training, and the audit estimate must stay unbiased.
+    status: untested
+
+  - id: hot_cells_use_all_pursuit
+    area: pursuit
+    idea: Let hot cells use the whole pursuit budget, to catch misses after a campaign is discovered.
+    risk: False hot-cell reports would redirect more of the budget.
+    status: untested
+
+  - id: exact_cell_counts
+    area: patrol
+    idea: Plan on exact cell counts instead of smoothed profiles, which spend budget on empty cells.
+    risk: Rescaling may already correct most of it.
+    status: untested
+
+  - id: verdicts_steer_patrol
+    area: patrol
+    idea: Let the verdicts of other sites set the attacker prior in the patrol plan.
+    risk: Dishonest counts would then affect patrol, so the bound on false reports needs a new proof.
+    status: untested
+
+findings:
+  - id: detection_development
+    date: 2026-12-24
+    commit: 081f2a4
+    status: preliminary
+    evidence: development
+    setup: Four datasets, three attacks, 13 methods, 3 seeds, 5% budget. 468 runs.
+    result:
+      - The budget was never exceeded.
+      - >-
+        FedPatrol ties local patrol on missed malware. Its mean is lower in 5 of 12 settings, higher in 6
+        and equal in 1.
+      - >-
+        FedPatrol has higher detection than local patrol in 8 of 12 settings and lower in 1, but most
+        differences are small. The largest is Gotham, opportunistic: 0.990 against 0.918.
+      - >-
+        LoGo has higher detection than FedPatrol in 8 of 12 settings and lower in 1.
+        On missed malware each is better in 6.
+      - >-
+        LoGo misses less than FedPatrol under the boundary attack on TON-IoT, N-BaIoT and Gotham
+        (0.145 against 0.250, 0.147 against 0.318, 0.132 against 0.265).
+      - >-
+        FedPatrol misses less than LoGo on Gotham under the other two attacks (0.006 against 0.047 and 0.049).
+      - FedPatrol misses less than the score-based baselines in at least 11 of 12 settings, but they often detect as well or better.
+    missed_malware:
+      columns: [fedpatrol, local_patrol, random_patrol, cell_coverage, logo]
+      ton_iot:
+        opportunistic: [0.078, 0.063, 0.121, 0.079, 0.079]
+        camouflage: [0.124, 0.124, 0.126, 0.162, 0.092]
+        boundary: [0.250, 0.204, 0.283, 0.200, 0.145]
+      nbaiot:
+        opportunistic: [0.002, 0.003, 0.003, 0.004, 0.002]
+        camouflage: [0.012, 0.010, 0.002, 0.008, 0.002]
+        boundary: [0.318, 0.355, 0.373, 0.337, 0.147]
+      edge_iiot:
+        opportunistic: [0.007, 0.010, 0.014, 0.007, 0.012]
+        camouflage: [0.003, 0.004, 0.013, 0.002, 0.020]
+        boundary: [0.089, 0.085, 0.100, 0.092, 0.093]
+      gotham:
+        opportunistic: [0.006, 0.006, 0.008, 0.006, 0.047]
+        camouflage: [0.006, 0.006, 0.006, 0.006, 0.049]
+        boundary: [0.265, 0.259, 0.232, 0.247, 0.132]
+    limits: >-
+      Three seeds cannot support a significance claim. The camouflage results include the exposure advantage
+      of patrol methods.
+
+  - id: gotham_false_positives
+    date: 2026-12-24
+    status: preliminary
+    evidence: development
+    result: >-
+      Federated methods raise 10-14% false positives on Gotham against a 5% target. The static model raises 8%.
+    cause: >-
+      With the first model, the excess comes from three sites: two IP camera sites (15-35%) and the cooler
+      motor (9-17%). Splits follow time and each device contributes a limited number of flows, so at
+      five sites the test part comes mostly or only from one device's later traffic. This includes both
+      camera sites. At the cooler motor the device mix does not change, so its traffic changes over time.
+    consequence: >-
+      Detection at a site's own threshold overstates detection at 5% false positives on Gotham.
+      The matched measure sets the threshold on test traffic and does not have this problem.
+    limits: Whether online training adds to the excess at particular sites was not checked.
+
+  - id: misses_after_discovery
+    date: 2026-12-24
+    status: preliminary
+    evidence: proof_of_concept
+    result: >-
+      81-94% of FedPatrol's misses came after the campaign had been discovered. Coordination aims at the
+      first discovery, which pursuit already makes quickly. This may explain the tie with local patrol.
+    limits: Five development runs in an exploratory simulator.
+
+  - id: first_test_of_heterogeneity
+    status: preliminary
+    evidence: proof_of_concept
+    result: >-
+      On TON-IoT, FedPatrol's lead over random patrol was largest between very different sites
+      (0.050 against 0.105) and nearly gone between similar ones (0.132 against 0.139).
+    next: The heterogeneity study repeats this.
+
+  - id: site_layouts
+    date: 2026-12-24
+    status: confirmed
+    result: >-
+      Gotham supports 8, 12, 40 and 65 single-device sites. With the most uneven mixture (concentration 0.1,
+      seed 1), TON-IoT gives 7 sites instead of 8, because one has too few benign flows.
+    limits: The smallest device site has 57 calibration flows, too few for a 1% false positive threshold.
+
+theory:
+  - id: uniform_patrol_is_optimal_only_for_identical_sites
+    problem: >-
+      True for the minimax objective. False at the aversion in use (4), where identical sites still gain
+      1.30 times over uncoordinated patrol.
+    needed: Limit the "if and only if" to minimax. The hypothesis that the gain vanishes for identical sites is unsupported.
+    status: open
+
+  - id: linear_regime
+    problem: The condition limits the horizon times the budget, but planned rates can approach 1.
+    needed: Require the horizon times the largest rate to be small.
+    status: open
+
+  - id: false_reports_do_not_affect_patrol
+    problem: The proposition says patrol rates are strictly unaffected. Hot cells change pursuit, and so the profiles and rates.
+    needed: Weaken the statement.
+    status: open
+
+questions:
+  - id: correction_across_conditions
+    question: >-
+      Holm correction covers the comparisons within one dataset, attack and measure.
+      Should it also cover the conditions of a study?
+    status: open
+
+  - id: gotham_thresholds
+    question: >-
+      How should Gotham be reported, given its false positives? Options are matched thresholds, thresholds
+      renewed during the stream, or stating the limit only.
+    status: open
+
+  - id: main_claim
+    question: >-
+      If the tie with local patrol and the lead of LoGo hold, should the paper be about exact budgets and
+      when coordination pays, instead of superiority?
+    status: open
