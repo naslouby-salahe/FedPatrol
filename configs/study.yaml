@@ -97,12 +97,7 @@ attacks:
 baselines:
   top_score_share: 0.70
   coverage_floor_share: 0.05
-  clustering:
-    fewest_clusters: 2
-    most_clusters: 16
-    flows_per_cluster: 10
-    restarts: 2
-    batch_size: 256
+  cluster_restarts: 2
   disagreement:
     entropy_weight: 0.5
     probability_floor: 0.00001
@@ -144,6 +139,8 @@ reporting:
     nbaiot: N-BaIoT
     edge_iiot: Edge-IIoTset
     gotham: Gotham 2025
+  secondary_datasets:
+    edge_iiot: Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows
   method_labels:
     fedpatrol: FedPatrol
     local_patrol: Local patrol

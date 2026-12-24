@@ -78,7 +78,7 @@ def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[Ble
     return [
         BlendingJob(
             flows=flows[: settings.federation.evader_flows],
-            benign=site.threshold,
+            benign=site.stream,
             threshold=conformal_threshold(threshold_scores, rate),
             generator=model.evasion,
         )

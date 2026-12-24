@@ -1,5 +1,6 @@
 import math
 from collections.abc import Mapping
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -35,7 +36,7 @@ def federation(sites: int, cells: int, seed: int = 0, overclaimers: int = 0) -> 
         profiles=(profiles + 0.002) / (1 + 0.002 * cells),
         budgets=generator.uniform(0.02, 0.09, sites),
         strength=detection_strength(SiteCount(sites)),
-        overclaiming=np.arange(sites) < overclaimers,
+        overclaiming=np.repeat(np.arange(sites) < overclaimers, cells).reshape(sites, cells),
     )
 
 
@@ -162,7 +163,7 @@ def test_best_response_handles_extreme_budgets_and_an_unpriced_empty_cell(budget
         profiles=np.array([[0.0, 0.7, 0.3]]),
         budgets=np.array([budget]),
         strength=DetectionStrength(0.25),
-        overclaiming=np.array([False]),
+        overclaiming=np.zeros((1, 3), dtype=np.bool_),
     )
     rates = best_response(np.array([[0.5, 0.5, 0.0]]), problem)
     assert np.isfinite(rates).all()
@@ -296,6 +297,17 @@ def test_overclaiming_sites_gain_at_most_the_credit_cap(overclaimers: int) -> No
     assert 0 < overstated <= overclaimers * cap
     floors = coverage_credit(0.3 * problem.budgets[overclaimers:, None], problem.strength)
     assert np.all(credit[overclaimers:].sum(axis=0) >= floors.sum() - 1e-12)
+
+
+def test_a_claim_on_one_cell_draws_honest_patrols_away_from_it() -> None:
+    honest = federation(6, 12)
+    claims = np.zeros((6, 12), dtype=np.bool_)
+    claims[0, 5] = True
+    misled = plan_patrol(replace(honest, overclaiming=claims), CoordinationRule.LOG_ESCAPE)
+    planned = plan_patrol(honest, CoordinationRule.LOG_ESCAPE)
+    changes = np.sum(misled.rates[1:] - planned.rates[1:], axis=0)
+    assert np.argmin(changes) == 5
+    assert changes.min() < 0
 
 
 def test_overclaims_do_not_matter_when_no_credit_is_shared() -> None:

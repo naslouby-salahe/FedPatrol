@@ -30,17 +30,18 @@ from fedpatrol.types import (
     Quota,
     ScoreVector,
     SelectionMask,
+    SiteCellMask,
     SiteCount,
     SiteIndex,
-    SiteMask,
 )
 
 
 @dataclass(frozen=True, slots=True)
 class SiteInput:
     held: ModelWeights
-    latest: ModelWeights | None
+    local: ModelWeights | None
     calibration: FlowMatrix
+    observed: FlowMatrix
     window: Window
     codebook: Codebook
     evasion: np.random.Generator | None
@@ -52,7 +53,7 @@ class SiteReading:
     scores: FlowScores
     threshold: DetectionThreshold
     novelty: ScoreVector
-    local_scores: ScoreVector | None
+    local: FlowScores | None
 
     @property
     def alerted(self) -> SelectionMask:
@@ -65,7 +66,7 @@ class InspectionRound:
     federation: SiteCount
     views: tuple[WindowView, ...]
     quotas: tuple[Quota, ...]
-    dishonest: SiteMask
+    overclaimed: SiteCellMask
     generator: np.random.Generator
 
 
@@ -82,7 +83,7 @@ def _evade(inputs: Sequence[SiteInput], thresholds: Sequence[DetectionThreshold]
         novel = site.window.campaigns >= 0
         if site.evasion is not None and np.any(novel):
             flows = site.window.flows[novel]
-            jobs[SiteIndex(index)] = BlendingJob(flows, site.calibration, threshold, site.evasion)
+            jobs[SiteIndex(index)] = BlendingJob(flows, site.observed, threshold, site.evasion)
     if not jobs:
         return windows
     models = np.stack([inputs[index].held for index in jobs])
@@ -98,18 +99,15 @@ def _evade(inputs: Sequence[SiteInput], thresholds: Sequence[DetectionThreshold]
 
 def _score_locally(
     inputs: Sequence[SiteInput], windows: Sequence[Window]
-) -> list[ScoreVector | None]:
-    models = {SiteIndex(i): site.latest for i, site in enumerate(inputs) if site.latest is not None}
+) -> list[FlowScores | None]:
+    models = {SiteIndex(i): site.local for i, site in enumerate(inputs) if site.local is not None}
     if not models:
         return [None] * len(inputs)
     scored = score_batch(
         np.stack(list(models.values())), [windows[index].flows for index in models]
     )
     by_site = dict(zip(models, scored, strict=True))
-    return [
-        by_site[index].logits if index in by_site else None
-        for index in map(SiteIndex, range(len(inputs)))
-    ]
+    return [by_site.get(SiteIndex(index)) for index in range(len(inputs))]
 
 
 @step
@@ -127,7 +125,7 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
             scores=scored[index],
             threshold=threshold,
             novelty=novelty_distance(scored[index].embeddings, calibration[index].embeddings),
-            local_scores=local[index],
+            local=local[index],
         )
         for index, threshold in enumerate(thresholds)
     )
@@ -143,7 +141,7 @@ def _inspect_with_plan(current: InspectionRound) -> tuple[Selection, ...]:
         profiles=np.stack([split.profile for split in splits]),
         budgets=np.array([split.budget for split in splits], dtype=np.float64),
         strength=detection_strength(current.federation),
-        overclaiming=current.dishonest,
+        overclaiming=current.overclaimed,
     )
     plan = plan_patrol(problem, options.coordination)
     return tuple(

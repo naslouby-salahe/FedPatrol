@@ -1,9 +1,14 @@
+from collections.abc import Sequence
+
 import numpy as np
 
 from fedpatrol.config import study_config
 from fedpatrol.types import (
+    CellCount,
+    CellVector,
     DishonestCount,
     InvalidValueError,
+    SiteCellMask,
     SiteCellMatrix,
     SiteCount,
     SiteMask,
@@ -16,6 +21,13 @@ def dishonest_sites(
     if count > sites:
         raise InvalidValueError(f"{count} dishonest sites do not fit in {sites} sites")
     return generator.permutation(sites) < count
+
+
+def overclaimed_cells(
+    dishonest: SiteMask, attacked: Sequence[CellVector], cells: CellCount
+) -> SiteCellMask:
+    is_attacked = np.bincount(np.concatenate(attacked), minlength=cells) > 0
+    return dishonest[:, None] & is_attacked
 
 
 def add_false_counts(

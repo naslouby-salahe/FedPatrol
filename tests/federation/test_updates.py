@@ -9,12 +9,12 @@ from fedpatrol.federation.updates import (
     training_plan,
 )
 from fedpatrol.learning.buffer import Verdicts
-from fedpatrol.types import LearnerRule, Seed, SiteIndex
+from fedpatrol.types import LearnerRule, Method, Seed, SiteIndex
 from tests.support.federation import SITES, run_options, small_setup
 
 
-def _learners() -> SiteLearners:
-    return SiteLearners(small_setup(), np.random.default_rng(0))
+def _learners(method: Method = Method.FEDPATROL) -> SiteLearners:
+    return SiteLearners(small_setup(), method, np.random.default_rng(0))
 
 
 def _lesson(learners: SiteLearners, site: int, *, is_wrong: bool = False) -> SiteLesson:
@@ -71,6 +71,25 @@ def test_runs_trained_together_equal_runs_trained_alone() -> None:
         [RunLessons(alone, tuple(_lesson(alone, site) for site in range(2)))], run_options()
     )
     np.testing.assert_allclose(together[0].weights, alone.weights, atol=5e-5)
+
+
+def test_separate_models_learn_only_from_their_own_site() -> None:
+    first, second = _learners(Method.LOGO), _learners(Method.LOGO)
+    start = first.weights.copy()
+    train_sites([RunLessons(first, tuple(_lesson(first, site) for site in (0, 2)))], run_options())
+    train_sites([RunLessons(second, (_lesson(second, 0),))], run_options())
+    second.weights = second.weights + 1
+    for learners in (first, second):
+        train_sites([RunLessons(learners, (_lesson(learners, 0),))], run_options())
+    np.testing.assert_allclose(first.separate[[0]], second.separate[[0]], atol=5e-5)
+    np.testing.assert_array_equal(first.separate[[1]], start[np.newaxis])
+    assert not np.array_equal(first.separate[[2]], start[np.newaxis])
+
+
+@pytest.mark.parametrize("method", list(Method))
+def test_only_two_baselines_look_at_models_trained_at_the_site(method: Method) -> None:
+    learners = _learners(method)
+    assert (learners.local_models() is not None) == (method in {Method.KAFAL, Method.LOGO})
 
 
 def test_nothing_to_train_changes_nothing() -> None:

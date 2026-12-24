@@ -2,6 +2,7 @@ import csv
 
 import pytest
 
+from fedpatrol.config import study_config
 from fedpatrol.evaluation.statistics import compare_treatments, summarize
 from fedpatrol.reporting.tables import (
     MissingRuns,
@@ -14,7 +15,7 @@ from fedpatrol.reporting.tables import (
     summary_latex,
     summary_table,
 )
-from fedpatrol.types import FamilySplit, Measure, Method, Seed, TableText
+from fedpatrol.types import Dataset, FamilySplit, Measure, Method, Seed, TableText
 from tests.support.outcomes import (
     TON_CAMOUFLAGE,
     planned_outcomes,
@@ -95,6 +96,14 @@ def test_latex_tables_state_dataset_attack_seeds_and_kind_of_run() -> None:
     assert "FedPatrol & 3 of 3 & $0.106 \\pm 0.003$ [0.103, 0.109]" in text
     confirmed = plan.model_copy(update={"families": FamilySplit.CONFIRMATION})
     assert "confirmation runs" in summary_latex(confirmed, summaries)
+
+
+def test_captions_of_a_secondary_dataset_say_what_it_cannot_support() -> None:
+    note = study_config().reporting.secondary_datasets[Dataset.EDGE_IIOT]
+    assert note not in summary_latex(small_plan(), summarize(small_plan(), []))
+    plan = small_plan().model_copy(update={"datasets": (Dataset.EDGE_IIOT,)})
+    assert note in summary_latex(plan, summarize(plan, []))
+    assert note in comparisons_latex(plan, [], plan.contrasts)
 
 
 def test_the_latex_comparison_reports_losses_and_the_size_of_the_family() -> None:

@@ -6,6 +6,7 @@ from fedpatrol.federation.stream import (
     RunStream,
     StreamMoment,
     Window,
+    claims_in_attacked_cells,
     draw_windows,
     open_randomness,
     open_stream,
@@ -33,7 +34,7 @@ def _windows(
     request: RunRequest, round_index: int, credit: CellRates | None = None
 ) -> tuple[Window, ...]:
     moment = StreamMoment(RoundIndex(round_index), credit)
-    return draw_windows(_stream(request), moment, open_randomness(request.seed).arrivals)
+    return draw_windows(_stream(request), moment, open_randomness(request.seed))
 
 
 def test_a_window_holds_its_flows_labels_cells_and_campaigns_together() -> None:
@@ -122,3 +123,15 @@ def test_dropout_leaves_out_an_exact_number_of_sites(dropout: float, present: in
 def test_dishonest_sites_are_counted_exactly() -> None:
     request = run_request(options=run_options(dishonest_sites=3))
     assert np.count_nonzero(_stream(request).dishonest) == 3
+
+
+def test_dishonest_sites_claim_the_cells_reached_by_the_campaigns_of_the_round() -> None:
+    request = run_request(options=run_options(dishonest_sites=1))
+    stream, windows = _stream(request), _windows(request, 6)
+    present = np.ones(len(windows), dtype=np.bool_)
+    claims = claims_in_attacked_cells(stream, present, windows)
+    reached = np.unique(np.concatenate([each.cells[each.campaigns >= 0] for each in windows]))
+    assert len(reached)
+    np.testing.assert_array_equal(np.flatnonzero(claims[stream.dishonest]), reached)
+    assert not np.any(claims[~stream.dishonest])
+    assert len(claims_in_attacked_cells(stream, present & ~stream.dishonest, windows)) == 3

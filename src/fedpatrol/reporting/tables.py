@@ -61,6 +61,11 @@ def scenario_label(scenario: Scenario) -> DisplayText:
     return DisplayText(f"{dataset}, {labels.attack_labels[scenario.attack].lower()} attack")
 
 
+def _dataset_note(scenario: Scenario) -> DisplayText:
+    note = study_config().reporting.secondary_datasets.get(scenario.dataset)
+    return DisplayText("" if note is None else f" {note}.")
+
+
 def _condition_label(condition: RunCondition) -> DisplayText:
     label = study_config().reporting.condition_labels[condition.setting]
     return label if condition.level is None else DisplayText(f"{label} {condition.level:g}")
@@ -281,6 +286,7 @@ def summary_latex(plan: StudyPlan, summaries: Sequence[MeasureSummary]) -> Table
             f"{scenario_label(scenario)}, {run_purpose(plan.families)} runs, "
             + f"planned seeds {seed_ranges(plan.seeds)}. "
             + f"Mean, standard deviation and {_interval_note()} over seeds."
+            + _dataset_note(scenario)
         )
         tables.append(_latex_table(caption, header, rows))
     return TableText(TableMark.NEW_LINE.join(tables))
@@ -332,6 +338,7 @@ def _comparison_caption(plan: StudyPlan, scenario: Scenario, measure: Measure) -
         + f"Difference is {reference_label(plan)} minus the compared run, "
         + f"paired by seed, with a {_interval_note()}. Two-sided Wilcoxon signed-rank test, "
         + f"Holm-adjusted over the {len(plan.compared_pairs)} comparisons planned for this table."
+        + _dataset_note(scenario)
     )
 
 

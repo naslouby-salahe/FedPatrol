@@ -199,14 +199,6 @@ class AttackSettings(FrozenRecord):
     false_malicious_flows: FlowCount
 
 
-class ClusteringSettings(FrozenRecord):
-    fewest_clusters: ClusterCount
-    most_clusters: ClusterCount
-    flows_per_cluster: FlowCount
-    restarts: RestartCount
-    batch_size: BatchSize
-
-
 class DisagreementSettings(FrozenRecord):
     entropy_weight: PriorityWeight
     probability_floor: Share
@@ -231,7 +223,7 @@ class CentralizedSettings(FrozenRecord):
 class BaselineSettings(FrozenRecord):
     top_score_share: Share
     coverage_floor_share: Share
-    clustering: ClusteringSettings
+    cluster_restarts: RestartCount
     disagreement: DisagreementSettings
     novelty: NoveltySamplingSettings
     centralized: CentralizedSettings
@@ -273,6 +265,7 @@ class ReportingSettings(FrozenRecord):
     method_labels: Mapping[Method, DisplayText]
     attack_labels: Mapping[Attack, DisplayText]
     condition_labels: Mapping[Setting, DisplayText]
+    secondary_datasets: Mapping[Dataset, DisplayText]
     figures: FigureSettings
 
     @model_validator(mode="after")

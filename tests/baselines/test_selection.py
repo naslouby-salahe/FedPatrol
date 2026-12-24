@@ -2,10 +2,18 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from fedpatrol.baselines.selection import Selection, WindowView, select_flows
 from fedpatrol.config import study_config
-from fedpatrol.types import DetectionThreshold, InvalidValueError, Method, Quota
+from fedpatrol.learning.network import FlowScores
+from fedpatrol.types import (
+    DetectionThreshold,
+    InvalidValueError,
+    Method,
+    Quota,
+    ScoreVector,
+)
 
 CELLS = 12
 RANDOM = (
@@ -19,17 +27,20 @@ DETERMINISTIC = (Method.LOGO, Method.KAFAL, Method.SCORE_RANKING)
 BUDGETED = (*RANDOM, *DETERMINISTIC)
 
 
+def _local(logits: ScoreVector, embeddings: NDArray[np.float64]) -> FlowScores:
+    return FlowScores(logits, embeddings.astype(np.float32))
+
+
 def _window(flows: int, seed: int = 0) -> WindowView:
     generator = np.random.default_rng(seed)
     return WindowView(
         scores=generator.normal(-2, 3, flows),
-        embeddings=generator.normal(size=(flows, 8)).astype(np.float32),
         cells=generator.integers(0, CELLS - 2, flows),
         hot=generator.random(CELLS) < 0.3,
         threshold=DetectionThreshold(1.0),
         novelty=generator.gamma(2, 1, flows),
         visits=generator.integers(0, 40, CELLS).astype(np.float64),
-        local_scores=generator.normal(-2, 3, flows),
+        local=_local(generator.normal(-2, 3, flows), generator.normal(size=(flows, 8))),
     )
 
 
@@ -68,10 +79,9 @@ def test_identical_flows_still_give_the_exact_quota(method: Method) -> None:
     view = replace(
         _window(60),
         scores=np.zeros(60),
-        embeddings=np.zeros((60, 8), dtype=np.float32),
         cells=np.zeros(60, dtype=np.int64),
         novelty=np.zeros(60),
-        local_scores=np.zeros(60),
+        local=_local(np.zeros(60), np.zeros((60, 8))),
     )
     assert np.count_nonzero(_select(method, view, 7).mask) == 7
 
@@ -139,7 +149,9 @@ def test_clustering_spreads_inspections_and_prefers_uncertain_flows() -> None:
     centers = 100 * np.eye(4, dtype=np.float32)
     embeddings = centers[groups] + generator.normal(size=(100, 4)).astype(np.float32)
     scores = generator.uniform(1, 50, 100)
-    view = replace(_window(100), embeddings=embeddings, scores=scores)
+    view = replace(
+        _window(100), local=_local(np.zeros(100), embeddings.astype(np.float64)), scores=scores
+    )
     chosen = _select(Method.LOGO, view, 4)
     np.testing.assert_array_equal(np.sort(groups[chosen.mask]), np.arange(4))
     for group in range(4):
@@ -150,14 +162,33 @@ def test_clustering_spreads_inspections_and_prefers_uncertain_flows() -> None:
 def test_disagreement_between_local_and_shared_models_is_inspected() -> None:
     local = np.full(50, -8.0)
     local[[3, 17]] = 8.0
-    view = replace(_window(50), scores=np.full(50, -8.0), local_scores=local)
+    view = replace(_window(50), scores=np.full(50, -8.0), local=_local(local, np.zeros((50, 8))))
     chosen = _select(Method.KAFAL, view, 2)
     np.testing.assert_array_equal(np.flatnonzero(chosen.mask), [3, 17])
 
 
-def test_disagreement_needs_local_scores() -> None:
+@pytest.mark.parametrize("method", [Method.KAFAL, Method.LOGO])
+def test_local_models_are_required(method: Method) -> None:
     with pytest.raises(InvalidValueError, match="trained at the site"):
-        _select(Method.KAFAL, replace(_window(50), local_scores=None), 5)
+        _select(method, replace(_window(50), local=None), 5)
+
+
+def test_clustering_uses_one_cluster_for_each_inspection() -> None:
+    generator = np.random.default_rng(0)
+    groups = np.repeat(np.arange(30), 10)
+    embeddings = 100 * np.eye(30)[groups] + generator.normal(size=(300, 30))
+    view = replace(_window(300), local=_local(np.zeros(300), embeddings))
+    chosen = _select(Method.LOGO, view, 30)
+    assert len(np.unique(groups[chosen.mask])) >= 28
+
+
+def test_clustering_ignores_flows_the_local_model_is_sure_about() -> None:
+    generator = np.random.default_rng(0)
+    logits = np.where(np.arange(100) < 90, 12.0, 0.0)
+    embeddings = generator.normal(size=(100, 4))
+    view = replace(_window(100), local=_local(logits, embeddings))
+    chosen = _select(Method.LOGO, view, 5)
+    assert np.count_nonzero(chosen.mask[90:]) >= 4
 
 
 def test_novelty_sampling_prefers_distant_flows_and_keeps_a_floor() -> None:

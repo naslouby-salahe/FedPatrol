@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import islice
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from fedpatrol.types import (
     FlowCount,
     FlowMatrix,
     LearnerRule,
+    Method,
     ModelBatch,
     ModelWeights,
     Proximity,
@@ -26,10 +28,14 @@ from fedpatrol.types import (
 
 
 class SiteLearners:
-    def __init__(self, setup: FederationSetup, generator: np.random.Generator) -> None:
+    def __init__(
+        self, setup: FederationSetup, method: Method, generator: np.random.Generator
+    ) -> None:
+        self.method: Method = method
         self.weights: ModelWeights = setup.first_weights
         self.held: ModelBatch = np.repeat(self.weights[np.newaxis], setup.site_count, axis=0)
         self.latest: ModelBatch = self.held.copy()
+        self.separate: ModelBatch = self.held.copy()
         self.buffers: tuple[VerdictBuffer, ...] = tuple(
             VerdictBuffer(draw_seed(generator)) for _ in setup.sites
         )
@@ -39,6 +45,15 @@ class SiteLearners:
 
     def distribute(self, present: SiteMask) -> None:
         self.held[present] = self.weights
+
+    def local_models(self) -> ModelBatch | None:
+        match self.method:
+            case Method.KAFAL:
+                return self.latest
+            case Method.LOGO:
+                return self.separate
+            case _:
+                return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +123,19 @@ def _train_from_buffers(
     return train_batch(start, jobs, training_plan(options))
 
 
+def _train_separately(runs: Sequence[RunLessons], options: RunOptions) -> None:
+    chosen = [run for run in runs if run.learners.method is Method.LOGO]
+    if not chosen:
+        return
+    sites = [[lesson.site for lesson in run.lessons] for run in chosen]
+    start = np.concatenate(
+        [run.learners.separate[own] for run, own in zip(chosen, sites, strict=True)]
+    )
+    trained = iter(_train_from_buffers(chosen, options, start))
+    for run, own in zip(chosen, sites, strict=True):
+        run.learners.separate[own] = np.stack(list(islice(trained, len(own))))
+
+
 def _merge(run: RunLessons, trained: ModelBatch) -> None:
     learners = run.learners
     learners.latest[[lesson.site for lesson in run.lessons]] = trained
@@ -128,5 +156,6 @@ def train_sites(runs: Sequence[RunLessons], options: RunOptions) -> None:
     is_buffered = options.learner in {LearnerRule.BUFFERED, LearnerRule.WEIGHTED_BUFFER}
     train = _train_from_buffers if is_buffered else _train_proximally
     trained = train(runs, options, start)
+    _train_separately(runs, options)
     for run, models in zip(runs, np.split(trained, np.cumsum(sizes)[:-1]), strict=True):
         _merge(run, models)

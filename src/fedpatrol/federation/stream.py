@@ -10,7 +10,7 @@ from fedpatrol.attacks.campaigns import (
     schedule_campaigns,
     steady_arrivals,
 )
-from fedpatrol.attacks.dishonesty import dishonest_sites
+from fedpatrol.attacks.dishonesty import dishonest_sites, overclaimed_cells
 from fedpatrol.config import study_config
 from fedpatrol.federation.setup import FederationSetup, FlowPool, RunRequest
 from fedpatrol.runtime.logs import step
@@ -27,6 +27,7 @@ from fedpatrol.types import (
     RoundIndex,
     Seed,
     Share,
+    SiteCellMask,
     SiteCount,
     SiteMask,
     SiteVector,
@@ -96,7 +97,17 @@ def present_sites(sites: SiteCount, dropout: Share, generator: np.random.Generat
     return generator.permutation(sites) >= round(dropout * sites)
 
 
-def _campaign_pools(stream: RunStream, moment: StreamMoment) -> list[FlowPool | None]:
+def claims_in_attacked_cells(
+    stream: RunStream, present: SiteMask, windows: Sequence[Window]
+) -> SiteCellMask:
+    attacked = [window.cells[window.campaigns >= 0] for window in windows]
+    cells = stream.setup.codebook.cell_count
+    return overclaimed_cells(stream.dishonest[present], attacked, cells)
+
+
+def _campaign_pools(
+    stream: RunStream, moment: StreamMoment, generator: np.random.Generator
+) -> list[FlowPool | None]:
     credit = moment.observed_credit
     pools: list[FlowPool | None] = []
     for campaign in stream.campaigns:
@@ -104,7 +115,7 @@ def _campaign_pools(stream: RunStream, moment: StreamMoment) -> list[FlowPool | 
         if campaign.start > moment.round_index:
             pools.append(None)
         elif stream.request.attack is Attack.CAMOUFLAGE and credit is not None:
-            pools.append(pool.take(camouflaged_rows(pool.cells, credit)))
+            pools.append(pool.take(camouflaged_rows(pool.cells, credit, generator)))
         else:
             pools.append(pool)
     return pools
@@ -135,13 +146,14 @@ def _mixed(
 
 @step
 def draw_windows(
-    stream: RunStream, moment: StreamMoment, generator: np.random.Generator
+    stream: RunStream, moment: StreamMoment, randomness: Randomness
 ) -> tuple[Window, ...]:
+    generator = randomness.arrivals
     known = stream.setup.known.stream
     is_bursty = stream.request.options.arrivals is ArrivalPattern.BURSTS
     arrivals = burst_arrivals(moment.round_index, tuple(known)) if is_bursty else steady_arrivals()
     flooding = [] if arrivals.known_family is None else [known[arrivals.known_family]]
-    pools = _campaign_pools(stream, moment)
+    pools = _campaign_pools(stream, moment, randomness.evasion)
     windows: list[Window] = []
     for site, pool in enumerate(stream.setup.benign):
         benign = _pick(pool, arrivals.benign, generator)

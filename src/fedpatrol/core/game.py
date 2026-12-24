@@ -13,9 +13,9 @@ from fedpatrol.types import (
     GroupSizes,
     Objective,
     PlanningError,
+    SiteCellMask,
     SiteCellMatrix,
     SiteCount,
-    SiteMask,
     SiteVector,
     StepCount,
 )
@@ -26,7 +26,7 @@ class PatrolProblem:
     profiles: SiteCellMatrix
     budgets: SiteVector
     strength: DetectionStrength
-    overclaiming: SiteMask
+    overclaiming: SiteCellMask
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +107,7 @@ def best_response(prices: SiteCellMatrix, problem: PatrolProblem) -> SiteCellMat
 def _reported_credit(rates: SiteCellMatrix, problem: PatrolProblem) -> SiteCellMatrix:
     most = -math.log1p(-problem.strength)
     claimed = np.where(
-        problem.overclaiming[:, None],
+        problem.overclaiming,
         study_config().patrol.overclaim_factor * most,
         coverage_credit(rates, problem.strength),
     )
@@ -246,6 +246,6 @@ def plan_alone(profile: CellRates, budget: BudgetShare) -> CellRates:
         profiles=profile[None, :],
         budgets=np.array([budget], dtype=np.float64),
         strength=study_config().patrol.strength_alone,
-        overclaiming=np.zeros(1, dtype=np.bool_),
+        overclaiming=np.zeros((1, len(profile)), dtype=np.bool_),
     )
     return best_response(np.full((1, len(profile)), 1 / len(profile)), problem).ravel()

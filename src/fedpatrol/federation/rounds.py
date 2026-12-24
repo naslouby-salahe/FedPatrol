@@ -22,6 +22,7 @@ from fedpatrol.federation.stream import (
     Randomness,
     RunStream,
     StreamMoment,
+    claims_in_attacked_cells,
     draw_windows,
     open_randomness,
     open_stream,
@@ -62,7 +63,7 @@ class FederatedRun:
         self.setup: FederationSetup = setup
         self.randomness: Randomness = open_randomness(request.seed)
         self.stream: RunStream = open_stream(request, setup, self.randomness.schedule)
-        self.learners: SiteLearners = SiteLearners(setup, self.randomness.training)
+        self.learners: SiteLearners = SiteLearners(setup, request.method, self.randomness.training)
         self.desk: VerdictDesk = VerdictDesk(
             request, self.stream.dishonest, setup.codebook.cell_count
         )
@@ -79,16 +80,16 @@ class FederatedRun:
         )
         self.site_rounds = ItemCount(self.site_rounds + len(self.present_indices()))
         self.learners.distribute(self.present)
-        windows = draw_windows(
-            self.stream, StreamMoment(round_index, self.credit), self.randomness.arrivals
-        )
+        moment = StreamMoment(round_index, self.credit)
+        windows = draw_windows(self.stream, moment, self.randomness)
         is_evading = self.request.attack is Attack.BOUNDARY
-        is_compared = self.request.method is Method.KAFAL
+        local = self.learners.local_models()
         return [
             SiteInput(
                 held=self.learners.held[[site]].ravel(),
-                latest=self.learners.latest[site] if is_compared else None,
+                local=None if local is None else local[[site]].ravel(),
                 calibration=flows.threshold,
+                observed=flows.stream,
                 window=windows[site],
                 codebook=self.setup.codebook,
                 evasion=self.randomness.evasion if is_evading else None,
@@ -117,18 +118,19 @@ class FederatedRun:
             views=tuple(
                 WindowView(
                     scores=readings[site].scores.logits,
-                    embeddings=readings[site].scores.embeddings,
                     cells=readings[site].window.cells,
                     hot=hot,
                     threshold=readings[site].threshold,
                     novelty=readings[site].novelty,
                     visits=self.desk.visits,
-                    local_scores=readings[site].local_scores,
+                    local=readings[site].local,
                 )
                 for site in self.present_indices()
             ),
             quotas=self.quotas(readings),
-            dishonest=self.stream.dishonest[self.present],
+            overclaimed=claims_in_attacked_cells(
+                self.stream, self.present, [reading.window for reading in readings]
+            ),
             generator=self.randomness.selection,
         )
 

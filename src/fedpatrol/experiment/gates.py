@@ -120,7 +120,7 @@ def coordination_dividends(profiles: SiteCellMatrix, sites: SiteCount) -> Divide
         profiles=profiles,
         budgets=np.full(len(profiles), settings.budget),
         strength=strength,
-        overclaiming=np.zeros(len(profiles), dtype=np.bool_),
+        overclaiming=np.zeros_like(profiles, dtype=np.bool_),
     )
 
     def total_credit(rates: SiteCellMatrix) -> SiteCellMatrix:

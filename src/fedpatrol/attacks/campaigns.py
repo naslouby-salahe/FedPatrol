@@ -85,7 +85,9 @@ def observe_credit(
     return memory * remembered + (1 - memory) * current
 
 
-def camouflaged_rows(cells: CellVector, credit: CellRates) -> RowIndices:
+def camouflaged_rows(
+    cells: CellVector, credit: CellRates, generator: np.random.Generator
+) -> RowIndices:
     settings = study_config().attacks.camouflage
     kept = max(settings.fewest_kept, math.ceil(settings.kept_share * len(cells)))
-    return np.argsort(credit[cells], kind="stable")[:kept]
+    return np.lexsort((generator.random(len(cells)), credit[cells]))[:kept]

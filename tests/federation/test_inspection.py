@@ -75,6 +75,19 @@ def test_thresholds_use_only_the_calibration_flows_of_the_site() -> None:
         np.testing.assert_array_equal(site.calibration, flows.threshold)
 
 
+def test_evading_flows_blend_with_streamed_and_never_with_calibration_flows() -> None:
+    inputs = _inputs(Attack.BOUNDARY)
+    for site, flows in zip(inputs, small_setup().sites, strict=True):
+        np.testing.assert_array_equal(site.observed, flows.stream)
+    first = read_windows(inputs)
+    moved = [replace(site, observed=site.observed + 1) for site in inputs]
+    changed = read_windows(moved)
+    assert any(
+        not np.array_equal(one.window.flows, other.window.flows)
+        for one, other in zip(first, changed, strict=True)
+    )
+
+
 def test_only_novel_flows_evade_and_their_cells_follow() -> None:
     inputs = _inputs(Attack.BOUNDARY)
     margin = study_config().attacks.boundary.margin

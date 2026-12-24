@@ -7,6 +7,7 @@ from fedpatrol.core.cells import cell_profile
 from fedpatrol.core.game import plan_alone
 from fedpatrol.core.pursuit import PursuitView, robust_standing, select_pursuit
 from fedpatrol.core.rounding import draw_exact, exact_quota
+from fedpatrol.learning.network import FlowScores
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     BudgetShare,
@@ -17,7 +18,6 @@ from fedpatrol.types import (
     CellVector,
     ClusterCount,
     DetectionThreshold,
-    EmbeddingMatrix,
     InclusionVector,
     InvalidValueError,
     Method,
@@ -32,13 +32,12 @@ from fedpatrol.types import (
 @dataclass(frozen=True, slots=True)
 class WindowView:
     scores: ScoreVector
-    embeddings: EmbeddingMatrix
     cells: CellVector
     hot: CellMask
     threshold: DetectionThreshold
     novelty: ScoreVector
     visits: CellCounts
-    local_scores: ScoreVector | None
+    local: FlowScores | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,22 +163,24 @@ def _pursue_and_patrol(
     return replace(chosen, cell_rates=np.interp(weights, seen, applied))
 
 
+def _local_view(method: Method, view: WindowView) -> FlowScores:
+    if view.local is None:
+        raise InvalidValueError(f"{method} needs scores from the model trained at the site")
+    return view.local
+
+
 def _clustered_uncertain(
     view: WindowView, quota: Quota, generator: np.random.Generator
 ) -> RowIndices:
-    from sklearn.cluster import MiniBatchKMeans
+    from sklearn.cluster import KMeans
 
-    settings = study_config().baselines.clustering
-    wanted = max(
-        settings.fewest_clusters,
-        min(settings.most_clusters, len(view.scores) // settings.flows_per_cluster),
-    )
-    clusters = MiniBatchKMeans(
-        n_clusters=ClusterCount(min(quota, wanted)),
-        n_init=settings.restarts,
-        batch_size=settings.batch_size,
+    local = _local_view(Method.LOGO, view)
+    doubt = np.exp(-np.logaddexp(0, np.abs(local.logits)))
+    clusters = KMeans(
+        n_clusters=ClusterCount(quota),
+        n_init=study_config().baselines.cluster_restarts,
         random_state=generator.integers(np.iinfo(np.int32).max).item(),
-    ).fit_predict(view.embeddings)
+    ).fit_predict(local.embeddings.astype(np.float64) * doubt[:, None])
     certainty = np.abs(view.scores)
     by_cluster = np.lexsort((certainty, clusters))
     _, first_places, sizes = np.unique(clusters[by_cluster], return_index=True, return_counts=True)
@@ -194,9 +195,7 @@ def _probability(scores: ScoreVector) -> ScoreVector:
 
 
 def _disagreement(view: WindowView) -> ScoreVector:
-    if view.local_scores is None:
-        raise InvalidValueError(f"{Method.KAFAL} needs scores from the model trained at the site")
-    local = _probability(view.local_scores)
+    local = _probability(_local_view(Method.KAFAL, view).logits)
     shared = _probability(view.scores)
     divergence = local * np.log(local / shared) + (1 - local) * np.log((1 - local) / (1 - shared))
     entropy = -shared * np.log(shared) - (1 - shared) * np.log(1 - shared)

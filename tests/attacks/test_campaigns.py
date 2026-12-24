@@ -60,7 +60,7 @@ def test_camouflage_keeps_the_least_covered_rows() -> None:
     generator = np.random.default_rng(0)
     cells = generator.integers(0, 10, size=1000)
     credit = generator.random(10)
-    kept = camouflaged_rows(cells, credit)
+    kept = camouflaged_rows(cells, credit, generator)
     dropped = np.setdiff1d(np.arange(1000), kept)
     assert len(kept) == len(np.unique(kept)) == 150
     assert credit[cells[kept]].max() <= credit[cells[dropped]].min()
@@ -68,8 +68,19 @@ def test_camouflage_keeps_the_least_covered_rows() -> None:
 
 @pytest.mark.parametrize(("rows", "kept"), [(0, 0), (1, 1), (25, 25), (26, 25), (167, 26)])
 def test_camouflage_keeps_enough_rows_of_small_families(rows: int, kept: int) -> None:
-    chosen = camouflaged_rows(np.zeros(rows, dtype=np.int64), np.zeros(4))
-    np.testing.assert_array_equal(chosen, np.arange(kept))
+    chosen = camouflaged_rows(np.zeros(rows, dtype=np.int64), np.zeros(4), np.random.default_rng(0))
+    assert len(chosen) == len(np.unique(chosen)) == kept
+
+
+def test_camouflage_breaks_ties_between_equally_covered_rows_at_random() -> None:
+    cells = np.repeat(np.arange(4), 250)
+    credit = np.array([0.0, 0.0, 1.0, 1.0])
+    generator = np.random.default_rng(1)
+    counts = np.zeros(1000)
+    for _ in range(400):
+        counts[camouflaged_rows(cells, credit, generator)] += 1
+    assert not np.any(counts[500:])
+    assert np.all(np.abs(counts[:500] / 400 - 0.3) < 0.12)
 
 
 def test_the_attacker_averages_the_credit_seen_so_far() -> None:
