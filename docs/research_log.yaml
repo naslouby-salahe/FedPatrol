@@ -167,6 +167,21 @@ changes:
       slightly stricter. The 870 earlier runs are bit-identical.
     status: in_use
 
+  - id: conformal_deferral_compared
+    date: 2026-12-24
+    commit: 87a9627
+    area: evaluation
+    before: Conformal deferral was left out, so every budgeted method met its budget exactly.
+    after: It is a method in the detection and robustness studies and in the statistical test.
+    reason: Without a method that meets its budget only on average, the studies cannot show what exact budgets are worth.
+    difference_from_the_original: >-
+      The inspection rule is the original one and selects the same flows. Training is the same as for the other
+      methods, not the original doubly robust training, so that only inspection differs.
+    effect: >-
+      Each family of comparisons in the detection study grows from 9 to 10. The 804 earlier runs of both studies are
+      bit-identical.
+    status: in_use
+
 decisions:
   - id: camouflage_exposure
     date: 2026-12-24
@@ -206,6 +221,7 @@ decisions:
     choice: >-
       Conformal deferral, personalized FedPatrol, and separate scores for attacked and never-attacked sites
       are not part of the study.
+    update: Conformal deferral was added later, see conformal_deferral_compared.
     paper_must_state: No claim about protecting sites that never saw an attack.
 
   - id: iot_prism_blocked
@@ -291,6 +307,9 @@ approaches:
     tried: Controlling the expected inspection rate, as in the project's previous method.
     result: It overshot the 5% budget by up to 0.087 in one round during bursts. Exact quotas never overshoot.
     evidence: proof_of_concept
+    next: >-
+      Compared again in the study code, see exact_budgets_development. The overshoot is smaller there and bursts are not
+      its worst case.
     status: dropped
 
   - id: skip_alerted_flows
@@ -679,6 +698,70 @@ findings:
         and misses more on average (by 0.023), mostly under the boundary attack.
     limits: Three seeds shared by all conditions, so the pairs are not independent.
 
+  - id: exact_budgets_development
+    date: 2026-12-24
+    commit: 87a9627
+    status: preliminary
+    evidence: development
+    setup: >-
+      Conformal deferral, which meets a 5% budget only on average, against the methods with exact budgets, in the detection
+      and robustness studies, 3 seeds. 96 runs of conformal deferral.
+    result:
+      - >-
+        Conformal deferral overspends in about 1 window in 5 (18 to 23%), by 0.8 to 0.9 points when it does and by up to
+        3.6 points in one window. All other methods never overspend. The share of windows was measured in a one-off check
+        on TON-IoT and Gotham under camouflage, with steady arrivals and with bursts.
+      - >-
+        It also leaves budget unused. It inspects 4.2 to 4.5% on average, where FedPatrol inspects 4.9 to 5.0%.
+      - >-
+        Bursts do not make it worse. Its largest overshoot is 2.6 points with bursts and 3.6 with steady arrivals.
+        The proof of concept reported 8.7 points in bursts. The cut-off is set on flows of the same window,
+        so the overshoot comes from drawing each flow independently, not from a change in traffic.
+      - >-
+        FedPatrol misses less in 86 of 90 different paired runs and more in 3 (mean 0.137 less). Detection is level: higher in 35,
+        equal in 10, lower in 45. On TON-IoT in the robustness study it detects less in 20 of 30.
+      - >-
+        Most of that lead does not come from exactness. Conformal deferral picks flows by score, and score ranking with an
+        exact budget also misses far more than FedPatrol. Score ranking misses less than conformal deferral
+        by 0.047 on average in the detection study and 0.026 in the robustness study.
+    missed_malware_and_detection:
+      columns: [fedpatrol, conformal_deferral, score_ranking]
+      detection:
+        ton_iot:
+          opportunistic: {missed: [0.078, 0.188, 0.167], detected: [0.862, 0.877, 0.906]}
+          camouflage: {missed: [0.124, 0.242, 0.209], detected: [0.829, 0.867, 0.906]}
+          boundary: {missed: [0.250, 0.601, 0.499], detected: [0.821, 0.777, 0.800]}
+        nbaiot:
+          opportunistic: {missed: [0.002, 0.006, 0.004], detected: [0.997, 0.998, 0.998]}
+          camouflage: {missed: [0.012, 0.013, 0.010], detected: [0.996, 0.999, 0.999]}
+          boundary: {missed: [0.318, 0.612, 0.418], detected: [0.995, 0.991, 0.990]}
+        edge_iiot:
+          opportunistic: {missed: [0.007, 0.024, 0.021], detected: [1.000, 1.000, 1.000]}
+          camouflage: {missed: [0.003, 0.041, 0.032], detected: [1.000, 1.000, 1.000]}
+          boundary: {missed: [0.089, 0.385, 0.227], detected: [1.000, 1.000, 1.000]}
+        gotham:
+          opportunistic: {missed: [0.006, 0.141, 0.122], detected: [0.990, 0.981, 0.995]}
+          camouflage: {missed: [0.006, 0.140, 0.118], detected: [0.990, 0.984, 0.995]}
+          boundary: {missed: [0.265, 0.700, 0.707], detected: [0.912, 0.732, 0.667]}
+      robustness:
+        ton_iot:
+          bursts: {missed: [0.126, 0.320, 0.299], detected: [0.799, 0.844, 0.881]}
+          dropout: {missed: [0.118, 0.252, 0.227], detected: [0.826, 0.848, 0.875]}
+          verdict_delay 1: {missed: [0.128, 0.261, 0.219], detected: [0.845, 0.865, 0.903]}
+          verdict_delay 3: {missed: [0.136, 0.273, 0.246], detected: [0.814, 0.845, 0.885]}
+          wrong_verdicts 0.05: {missed: [0.128, 0.262, 0.227], detected: [0.806, 0.852, 0.891]}
+          wrong_verdicts 0.1: {missed: [0.119, 0.260, 0.206], detected: [0.803, 0.844, 0.888]}
+        gotham:
+          bursts: {missed: [0.152, 0.237, 0.232], detected: [0.981, 0.973, 0.984]}
+          dropout: {missed: [0.066, 0.181, 0.152], detected: [0.944, 0.949, 0.976]}
+          verdict_delay 1: {missed: [0.014, 0.156, 0.131], detected: [0.971, 0.981, 0.986]}
+          verdict_delay 3: {missed: [0.027, 0.168, 0.151], detected: [0.944, 0.921, 0.967]}
+          wrong_verdicts 0.05: {missed: [0.047, 0.154, 0.143], detected: [0.986, 0.972, 0.987]}
+          wrong_verdicts 0.1: {missed: [0.077, 0.170, 0.156], detected: [0.981, 0.972, 0.976]}
+    limits: >-
+      Three seeds shared by all conditions. No comparison changes only exactness: score ranking also picks flows
+      differently from conformal deferral.
+
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
@@ -745,4 +828,7 @@ questions:
       Every budgeted method in the studies meets its budget exactly, so they do not show what exactness is worth.
       Should a method that only meets its budget on average, such as conformal deferral, be added?
       In the proof of concept it overshot a 5% budget by up to 8.7 points.
-    status: open
+    status: answered
+    answer: >-
+      Yes, see exact_budgets_development. Exactness avoids overspending in about 1 window in 5 and uses the whole budget.
+      It does not explain most of the lead in missed malware.
