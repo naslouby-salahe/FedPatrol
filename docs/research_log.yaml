@@ -140,7 +140,6 @@ changes:
     reason: >-
       An equal claim everywhere shifts all prices alike, which is the same as ignoring those sites.
       It did not test the bound on forged credit.
-    limits: The robustness study has not been run with this change.
     status: in_use
 
   - id: edge_iiot_secondary
@@ -244,7 +243,7 @@ approaches:
       Much better on TON-IoT (camouflage: missed 0.117 against 0.146, detection 0.812 against 0.362),
       worse on Gotham under camouflage (detection 0.599 against 0.701).
     evidence: proof_of_concept
-    next: The learners study compares both.
+    next: Confirmed in direction on development seeds, see learners_development. No learner wins on both datasets.
     status: kept
 
   - id: inclusion_weighting
@@ -425,6 +424,163 @@ findings:
       only their planned patrol rates. It then picks flows at random, so this variant never faces real camouflage.
     limits: Checked on TON-IoT with seed 1. It follows from the exposure rule, so it holds elsewhere too.
 
+  - id: heterogeneity_development
+    date: 2026-12-24
+    commit: c3a159d
+    status: preliminary
+    evidence: development
+    setup: TON-IoT mixed sites, camouflage, concentrations 0.1 to 50, 3 seeds. 36 runs.
+    result:
+      - >-
+        FedPatrol shows no advantage at any level. Against local patrol it misses less malware in 4 of 12 paired runs
+        and more in 7. Detection is higher in 9 of 12, by 0.012 on average.
+      - Random patrol detects more than FedPatrol in 8 of 12 paired runs, by 0.023 on average.
+    missed_malware_and_detection:
+      columns: [fedpatrol, local_patrol, random_patrol]
+      ton_iot:
+        concentration 0.1: {missed: [0.093, 0.091, 0.133], detected: [0.828, 0.791, 0.817]}
+        concentration 0.5: {missed: [0.135, 0.111, 0.087], detected: [0.827, 0.814, 0.870]}
+        concentration 2: {missed: [0.137, 0.134, 0.104], detected: [0.897, 0.896, 0.906]}
+        concentration 50: {missed: [0.101, 0.100, 0.123], detected: [0.903, 0.904, 0.951]}
+    limits: Three seeds. Seeds differ more from each other than methods do.
+
+  - id: budgets_development
+    date: 2026-12-24
+    commit: c3a159d
+    status: preliminary
+    evidence: development
+    setup: TON-IoT and Gotham, camouflage, budgets of 2, 3, 5 and 10% and mixed budgets, 3 seeds. 90 runs.
+    result:
+      - The budget was never exceeded.
+      - >-
+        FedPatrol and local patrol miss about the same on average (TON-IoT 0.115 against 0.114). FedPatrol detects
+        slightly more, by 0.010 on TON-IoT and 0.016 on Gotham.
+      - Both beat random patrol on TON-IoT at 2 and 3%. At 10% random patrol misses the least (0.071 against 0.128).
+    missed_malware_and_detection:
+      columns: [fedpatrol, local_patrol, random_patrol]
+      ton_iot:
+        budget 0.02: {missed: [0.081, 0.096, 0.193], detected: [0.775, 0.768, 0.773]}
+        budget 0.03: {missed: [0.084, 0.072, 0.126], detected: [0.797, 0.802, 0.796]}
+        budget 0.05: {missed: [0.124, 0.124, 0.126], detected: [0.829, 0.809, 0.811]}
+        budget 0.1: {missed: [0.128, 0.146, 0.071], detected: [0.857, 0.871, 0.858]}
+        mixed_budgets: {missed: [0.157, 0.132, 0.121], detected: [0.835, 0.795, 0.798]}
+      gotham:
+        budget 0.02: {missed: [0.086, 0.089, 0.091], detected: [0.882, 0.861, 0.856]}
+        budget 0.03: {missed: [0.053, 0.065, 0.069], detected: [0.882, 0.882, 0.879]}
+        budget 0.05: {missed: [0.006, 0.006, 0.006], detected: [0.990, 0.942, 0.935]}
+        budget 0.1: {missed: [0.003, 0.004, 0.005], detected: [0.998, 1.000, 0.914]}
+        mixed_budgets: {missed: [0.006, 0.006, 0.006], detected: [0.956, 0.944, 0.944]}
+    limits: Three seeds. Gotham detection carries the false positive problem.
+
+  - id: robustness_development
+    date: 2026-12-24
+    commit: c3a159d
+    status: preliminary
+    evidence: development
+    setup: >-
+      TON-IoT and Gotham, camouflage. Bursts, 30% dropout, late or wrong verdicts, and 0 to 3 dishonest sites
+      with targeted forged credit. 3 seeds, 240 runs.
+    result:
+      - >-
+        FedPatrol detects more than local patrol in 53 of 60 paired runs (by 0.027 on TON-IoT and 0.050 on Gotham)
+        and misses less in 37, equal in 10, more in 13. The lead comes from its planner, not from coordination,
+        see coordination_in_other_conditions.
+      - >-
+        On TON-IoT, 1 or 2 dishonest sites raise missed malware from 0.124 to 0.157 and 0.166, above local patrol
+        (0.136 and 0.140). Most of the rise comes from seed 3, and it is gone with 3 dishonest sites (0.109).
+      - >-
+        Score ranking misses more than FedPatrol on average in every condition, but detects more on TON-IoT
+        in every condition (0.906 against 0.829 with honest sites).
+      - Bursts are the hardest condition on Gotham. Every method misses at least 0.147.
+    missed_malware_and_detection:
+      columns: [fedpatrol, local_patrol, random_patrol, score_ranking]
+      ton_iot:
+        bursts: {missed: [0.126, 0.160, 0.171, 0.299], detected: [0.799, 0.789, 0.808, 0.881]}
+        dropout: {missed: [0.118, 0.111, 0.138, 0.227], detected: [0.826, 0.798, 0.802, 0.875]}
+        verdict_delay 1: {missed: [0.128, 0.137, 0.138, 0.219], detected: [0.845, 0.801, 0.794, 0.903]}
+        verdict_delay 3: {missed: [0.136, 0.143, 0.160, 0.246], detected: [0.814, 0.804, 0.787, 0.885]}
+        wrong_verdicts 0.05: {missed: [0.128, 0.158, 0.187, 0.227], detected: [0.806, 0.795, 0.780, 0.891]}
+        wrong_verdicts 0.1: {missed: [0.119, 0.170, 0.192, 0.206], detected: [0.803, 0.780, 0.779, 0.888]}
+        dishonest_sites 0: {missed: [0.124, 0.124, 0.126, 0.209], detected: [0.829, 0.809, 0.811, 0.906]}
+        dishonest_sites 1: {missed: [0.157, 0.136, 0.165, 0.209], detected: [0.848, 0.810, 0.791, 0.906]}
+        dishonest_sites 2: {missed: [0.166, 0.140, 0.171, 0.209], detected: [0.842, 0.810, 0.814, 0.906]}
+        dishonest_sites 3: {missed: [0.109, 0.150, 0.178, 0.209], detected: [0.852, 0.800, 0.811, 0.906]}
+      gotham:
+        bursts: {missed: [0.152, 0.152, 0.147, 0.232], detected: [0.981, 0.928, 0.921, 0.984]}
+        dropout: {missed: [0.066, 0.071, 0.075, 0.152], detected: [0.944, 0.940, 0.889, 0.976]}
+        verdict_delay 1: {missed: [0.014, 0.016, 0.017, 0.131], detected: [0.971, 0.910, 0.896, 0.986]}
+        verdict_delay 3: {missed: [0.027, 0.035, 0.031, 0.151], detected: [0.944, 0.884, 0.866, 0.967]}
+        wrong_verdicts 0.05: {missed: [0.047, 0.091, 0.113, 0.143], detected: [0.986, 0.917, 0.930, 0.987]}
+        wrong_verdicts 0.1: {missed: [0.077, 0.097, 0.112, 0.156], detected: [0.981, 0.926, 0.898, 0.976]}
+        dishonest_sites 0: {missed: [0.006, 0.006, 0.006, 0.118], detected: [0.990, 0.942, 0.935, 0.995]}
+        dishonest_sites 1: {missed: [0.009, 0.010, 0.013, 0.118], detected: [0.974, 0.940, 0.944, 0.995]}
+        dishonest_sites 2: {missed: [0.024, 0.036, 0.040, 0.118], detected: [0.980, 0.940, 0.944, 0.995]}
+        dishonest_sites 3: {missed: [0.057, 0.090, 0.091, 0.118], detected: [0.963, 0.891, 0.926, 0.995]}
+    limits: Three seeds shared by all conditions, so the 60 pairs are not independent.
+
+  - id: learners_development
+    date: 2026-12-24
+    commit: c3a159d
+    status: preliminary
+    evidence: development
+    setup: FedPatrol with buffered and with proximal training, TON-IoT and Gotham, all three attacks, 3 seeds. 36 runs.
+    result:
+      - >-
+        Neither learner wins on both datasets. Proximal training detects more on TON-IoT (camouflage 0.931 against
+        0.829) and much less on Gotham (0.745 against 0.990).
+      - Under the boundary attack it misses more on TON-IoT (0.366 against 0.250) and catches fewer evaders on both.
+    missed_malware_and_detection:
+      columns: >-
+        ton_iot opportunistic, ton_iot camouflage, ton_iot boundary,
+        gotham opportunistic, gotham camouflage, gotham boundary
+      unchanged: {missed: [0.078, 0.124, 0.250, 0.006, 0.006, 0.265], detected: [0.862, 0.829, 0.821, 0.990, 0.990, 0.912]}
+      proximal_learner: {missed: [0.108, 0.084, 0.366, 0.044, 0.052, 0.267], detected: [0.920, 0.931, 0.842, 0.734, 0.745, 0.693]}
+    limits: Three seeds. The direction matches the proof of concept.
+
+  - id: scaling_development
+    date: 2026-12-24
+    commit: 0f7f544
+    status: preliminary
+    evidence: development
+    setup: Gotham with one site per device, camouflage, 8, 12, 40 and 65 sites, 3 seeds. 36 runs.
+    result:
+      - FedPatrol, local patrol and random patrol are level at every size. Missed malware is at most 0.021.
+      - Coordination messages stay at 10.5 KiB per site and round at every size.
+      - Detection falls from 1.000 with 8 sites to 0.928 with 65 for all three alike.
+      - False positives are 3.3 to 6.4%, against 10 to 14% with the standard Gotham sites.
+    missed_malware_and_detection:
+      columns: [fedpatrol, local_patrol, random_patrol]
+      gotham:
+        site_count 8: {missed: [0.009, 0.019, 0.021], detected: [1.000, 1.000, 1.000]}
+        site_count 12: {missed: [0.002, 0.002, 0.002], detected: [1.000, 1.000, 1.000]}
+        site_count 40: {missed: [0.002, 0.002, 0.002], detected: [0.946, 0.947, 0.946]}
+        site_count 65: {missed: [0.009, 0.008, 0.011], detected: [0.928, 0.931, 0.927]}
+    limits: >-
+      Three seeds. Too easy to separate the methods. Only 65 Gotham devices are usable, so 78 sites are not possible.
+
+  - id: coordination_in_other_conditions
+    date: 2026-12-24
+    commit: 0f7f544
+    status: preliminary
+    evidence: development
+    setup: >-
+      Every condition of the heterogeneity, budgets, robustness and scaling studies, with only the coordination of
+      FedPatrol switched off. 114 extra runs on the same seeds. A one-off check, not a study command.
+    result:
+      - >-
+        Coordination shows no consistent benefit. It lowers missed malware in 38 of 114 paired runs, raises it in 42
+        and leaves 34 equal. Mean changes in missed malware per study and dataset lie between 0.004 better
+        and 0.014 worse.
+      - >-
+        Detection gains 0.016 on TON-IoT in the robustness study (higher in 20 of 30) and 0.010 or less elsewhere.
+      - >-
+        Local patrol is not FedPatrol without coordination. It plans in one step with a fixed detection strength, while
+        FedPatrol without coordination runs the full planner at each site. Most of the lead over local patrol
+        comes from that planner.
+      - Very different sites, where coordination was expected to pay, show no benefit either.
+    limits: >-
+      Three seeds. The 5% budget and the run with no dishonest sites are the same runs, counted twice.
+
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
@@ -458,8 +614,15 @@ questions:
 
   - id: value_of_coordination
     question: >-
-      Coordination, the main idea of the method, shows no clear benefit so far, while sharing hot cells does.
-      Do the heterogeneity and budgets studies show where coordination pays?
+      Coordination, the main idea of the method, shows no consistent benefit in any study on development seeds.
+      Sharing hot cells and the planner at each site do. Should the claim move to those parts, or is there a
+      setting where coordination should pay that has not been tested?
+    status: open
+
+  - id: local_patrol_planner
+    question: >-
+      Local patrol uses a simpler planner than FedPatrol, so comparing them does not isolate coordination.
+      Should FedPatrol without coordination join the main comparison?
     status: open
 
   - id: main_claim

@@ -4,7 +4,7 @@ FedPatrol trains a malware detector across IoT sites that can only inspect a few
 
 ## Status
 
-The method, attacks, baselines, studies and reporting are implemented and tested on synthetic data. The detection study has run on development seeds only, so there are no confirmed results yet. Design changes, approaches tried and findings are recorded in [`docs/research_log.yaml`](docs/research_log.yaml).
+The method, attacks, baselines, studies and reporting are implemented and tested on synthetic data. All studies have run on development seeds only, so there are no confirmed results yet. Design changes, approaches tried and findings are recorded in [`docs/research_log.yaml`](docs/research_log.yaml).
 
 ## License
 
