@@ -1,26 +1,26 @@
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Missed malware: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
+\caption{Missed malware: TON-IoT, camouflage attack, development runs, planned seeds 31-40. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
 \midrule
-Budget 0.02: FedPatrol without coordination & 0.043 & 0.044 & $-0.001$ [$-0.006$, $+0.004$] & 0.797 & 0.863 & $-0.11$ & FedPatrol better \\
-Budget 0.02: Local patrol & 0.043 & 0.061 & $-0.017$ [$-0.031$, $-0.005$] & 0.0391 & 0.297 & $-0.15$ & FedPatrol better \\
-Budget 0.02: Random patrol & 0.043 & 0.161 & $-0.118$ [$-0.140$, $-0.095$] & 0.00195 & 0.0293 & $-0.88$ & FedPatrol better \\
-Budget 0.03: FedPatrol without coordination & 0.029 & 0.034 & $-0.005$ [$-0.011$, $-0.000$] & 0.125 & 0.625 & $-0.21$ & FedPatrol better \\
-Budget 0.03: Local patrol & 0.029 & 0.065 & $-0.036$ [$-0.070$, $-0.012$] & 0.0137 & 0.123 & $-0.39$ & FedPatrol better \\
-Budget 0.03: Random patrol & 0.029 & 0.147 & $-0.118$ [$-0.150$, $-0.083$] & 0.00195 & 0.0293 & $-0.92$ & FedPatrol better \\
-Budget 0.05: FedPatrol without coordination & 0.032 & 0.031 & $+0.001$ [$-0.005$, $+0.007$] & 0.432 & 0.863 & $+0.04$ & FedPatrol worse \\
-Budget 0.05: Local patrol & 0.032 & 0.071 & $-0.039$ [$-0.080$, $-0.005$] & 0.131 & 0.625 & $-0.37$ & FedPatrol better \\
-Budget 0.05: Random patrol & 0.032 & 0.115 & $-0.082$ [$-0.111$, $-0.052$] & 0.00195 & 0.0293 & $-0.86$ & FedPatrol better \\
-Budget 0.1: FedPatrol without coordination & 0.023 & 0.026 & $-0.003$ [$-0.006$, $-0.000$] & 0.125 & 0.625 & $-0.07$ & FedPatrol better \\
-Budget 0.1: Local patrol & 0.023 & 0.056 & $-0.033$ [$-0.058$, $-0.010$] & 0.0645 & 0.387 & $-0.24$ & FedPatrol better \\
-Budget 0.1: Random patrol & 0.023 & 0.068 & $-0.045$ [$-0.068$, $-0.026$] & 0.00195 & 0.0293 & $-0.72$ & FedPatrol better \\
-Different budget per site: FedPatrol without coordination & 0.029 & 0.040 & $-0.010$ [$-0.026$, $-0.001$] & 0.0371 & 0.297 & $-0.20$ & FedPatrol better \\
-Different budget per site: Local patrol & 0.029 & 0.055 & $-0.025$ [$-0.040$, $-0.012$] & 0.00977 & 0.0977 & $-0.46$ & FedPatrol better \\
-Different budget per site: Random patrol & 0.029 & 0.112 & $-0.083$ [$-0.107$, $-0.058$] & 0.00195 & 0.0293 & $-0.83$ & FedPatrol better \\
+Budget 0.02: FedPatrol with a coordinated plan & 0.063 & 0.030 & $+0.033$ [$+0.014$, $+0.053$] & 0.0117 & 0.0938 & $+0.56$ & FedPatrol worse \\
+Budget 0.02: Local patrol & 0.063 & 0.104 & $-0.040$ [$-0.089$, $+0.006$] & 0.164 & 0.656 & $-0.27$ & FedPatrol better \\
+Budget 0.02: Random patrol & 0.063 & 0.169 & $-0.106$ [$-0.141$, $-0.069$] & 0.00391 & 0.0391 & $-0.80$ & FedPatrol better \\
+Budget 0.03: FedPatrol with a coordinated plan & 0.046 & 0.024 & $+0.022$ [$+0.005$, $+0.040$] & 0.0547 & 0.328 & $+0.43$ & FedPatrol worse \\
+Budget 0.03: Local patrol & 0.046 & 0.067 & $-0.022$ [$-0.061$, $+0.017$] & 0.375 & 1 & $-0.20$ & FedPatrol better \\
+Budget 0.03: Random patrol & 0.046 & 0.136 & $-0.090$ [$-0.115$, $-0.065$] & 0.00195 & 0.0293 & $-0.88$ & FedPatrol better \\
+Budget 0.05: FedPatrol with a coordinated plan & 0.029 & 0.026 & $+0.002$ [$-0.007$, $+0.013$] & 0.844 & 1 & $+0.04$ & FedPatrol worse \\
+Budget 0.05: Local patrol & 0.029 & 0.103 & $-0.074$ [$-0.107$, $-0.049$] & 0.00195 & 0.0293 & $-0.80$ & FedPatrol better \\
+Budget 0.05: Random patrol & 0.029 & 0.129 & $-0.100$ [$-0.130$, $-0.074$] & 0.00195 & 0.0293 & $-0.94$ & FedPatrol better \\
+Budget 0.1: FedPatrol with a coordinated plan & 0.016 & 0.027 & $-0.012$ [$-0.025$, $-0.002$] & 0.084 & 0.42 & $-0.22$ & FedPatrol better \\
+Budget 0.1: Local patrol & 0.016 & 0.052 & $-0.036$ [$-0.057$, $-0.018$] & 0.00391 & 0.0391 & $-0.61$ & FedPatrol better \\
+Budget 0.1: Random patrol & 0.016 & 0.064 & $-0.048$ [$-0.063$, $-0.034$] & 0.00195 & 0.0293 & $-0.82$ & FedPatrol better \\
+Different budget per site: FedPatrol with a coordinated plan & 0.036 & 0.030 & $+0.006$ [$-0.009$, $+0.022$] & 0.98 & 1 & $+0.15$ & FedPatrol worse \\
+Different budget per site: Local patrol & 0.036 & 0.087 & $-0.052$ [$-0.115$, $-0.009$] & 0.0469 & 0.328 & $-0.46$ & FedPatrol better \\
+Different budget per site: Random patrol & 0.036 & 0.114 & $-0.078$ [$-0.103$, $-0.056$] & 0.00195 & 0.0293 & $-0.78$ & FedPatrol better \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -28,26 +28,26 @@ Different budget per site: Random patrol & 0.029 & 0.112 & $-0.083$ [$-0.107$, $
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Detection at 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
+\caption{Detection at 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 31-40. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
 \midrule
-Budget 0.02: FedPatrol without coordination & 0.841 & 0.839 & $+0.002$ [$-0.007$, $+0.010$] & 0.275 & 1 & $+0.04$ & FedPatrol better \\
-Budget 0.02: Local patrol & 0.841 & 0.777 & $+0.064$ [$+0.043$, $+0.085$] & 0.00195 & 0.0293 & $+0.66$ & FedPatrol better \\
-Budget 0.02: Random patrol & 0.841 & 0.808 & $+0.033$ [$+0.010$, $+0.054$] & 0.0137 & 0.137 & $+0.36$ & FedPatrol better \\
-Budget 0.03: FedPatrol without coordination & 0.858 & 0.858 & $-0.000$ [$-0.005$, $+0.004$] & 0.922 & 1 & $-0.02$ & FedPatrol worse \\
-Budget 0.03: Local patrol & 0.858 & 0.785 & $+0.072$ [$+0.050$, $+0.094$] & 0.00391 & 0.0508 & $+0.74$ & FedPatrol better \\
-Budget 0.03: Random patrol & 0.858 & 0.819 & $+0.038$ [$+0.022$, $+0.052$] & 0.00586 & 0.0703 & $+0.42$ & FedPatrol better \\
-Budget 0.05: FedPatrol without coordination & 0.884 & 0.883 & $+0.002$ [$-0.017$, $+0.021$] & 0.846 & 1 & $+0.02$ & FedPatrol better \\
-Budget 0.05: Local patrol & 0.884 & 0.838 & $+0.046$ [$+0.031$, $+0.061$] & 0.00195 & 0.0293 & $+0.54$ & FedPatrol better \\
-Budget 0.05: Random patrol & 0.884 & 0.844 & $+0.040$ [$+0.013$, $+0.064$] & 0.0273 & 0.246 & $+0.42$ & FedPatrol better \\
-Budget 0.1: FedPatrol without coordination & 0.903 & 0.899 & $+0.003$ [$-0.010$, $+0.016$] & 0.557 & 1 & $+0.14$ & FedPatrol better \\
-Budget 0.1: Local patrol & 0.903 & 0.883 & $+0.019$ [$-0.004$, $+0.041$] & 0.16 & 1 & $+0.28$ & FedPatrol better \\
-Budget 0.1: Random patrol & 0.903 & 0.895 & $+0.007$ [$-0.005$, $+0.018$] & 0.232 & 1 & $+0.26$ & FedPatrol better \\
-Different budget per site: FedPatrol without coordination & 0.866 & 0.872 & $-0.006$ [$-0.024$, $+0.005$] & 0.922 & 1 & $-0.10$ & FedPatrol worse \\
-Different budget per site: Local patrol & 0.866 & 0.829 & $+0.037$ [$+0.019$, $+0.054$] & 0.00977 & 0.107 & $+0.36$ & FedPatrol better \\
-Different budget per site: Random patrol & 0.866 & 0.848 & $+0.018$ [$-0.013$, $+0.045$] & 0.232 & 1 & $+0.16$ & FedPatrol better \\
+Budget 0.02: FedPatrol with a coordinated plan & 0.923 & 0.864 & $+0.059$ [$+0.037$, $+0.081$] & 0.00195 & 0.0293 & $+0.68$ & FedPatrol better \\
+Budget 0.02: Local patrol & 0.923 & 0.784 & $+0.139$ [$+0.119$, $+0.159$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.02: Random patrol & 0.923 & 0.787 & $+0.136$ [$+0.103$, $+0.170$] & 0.00195 & 0.0293 & $+0.96$ & FedPatrol better \\
+Budget 0.03: FedPatrol with a coordinated plan & 0.939 & 0.882 & $+0.057$ [$+0.036$, $+0.078$] & 0.00195 & 0.0293 & $+0.70$ & FedPatrol better \\
+Budget 0.03: Local patrol & 0.939 & 0.816 & $+0.124$ [$+0.088$, $+0.151$] & 0.00391 & 0.0293 & $+0.84$ & FedPatrol better \\
+Budget 0.03: Random patrol & 0.939 & 0.813 & $+0.126$ [$+0.109$, $+0.146$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.05: FedPatrol with a coordinated plan & 0.958 & 0.896 & $+0.062$ [$+0.038$, $+0.087$] & 0.00195 & 0.0293 & $+0.76$ & FedPatrol better \\
+Budget 0.05: Local patrol & 0.958 & 0.829 & $+0.129$ [$+0.103$, $+0.154$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.05: Random patrol & 0.958 & 0.821 & $+0.137$ [$+0.108$, $+0.168$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.1: FedPatrol with a coordinated plan & 0.960 & 0.903 & $+0.058$ [$+0.036$, $+0.080$] & 0.00195 & 0.0293 & $+0.86$ & FedPatrol better \\
+Budget 0.1: Local patrol & 0.960 & 0.866 & $+0.094$ [$+0.071$, $+0.117$] & 0.00195 & 0.0293 & $+0.94$ & FedPatrol better \\
+Budget 0.1: Random patrol & 0.960 & 0.873 & $+0.087$ [$+0.062$, $+0.116$] & 0.00195 & 0.0293 & $+0.88$ & FedPatrol better \\
+Different budget per site: FedPatrol with a coordinated plan & 0.954 & 0.894 & $+0.060$ [$+0.036$, $+0.085$] & 0.00195 & 0.0293 & $+0.72$ & FedPatrol better \\
+Different budget per site: Local patrol & 0.954 & 0.832 & $+0.123$ [$+0.099$, $+0.147$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Different budget per site: Random patrol & 0.954 & 0.840 & $+0.114$ [$+0.094$, $+0.134$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -55,26 +55,26 @@ Different budget per site: Random patrol & 0.866 & 0.848 & $+0.018$ [$-0.013$, $
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Detection at matched 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
+\caption{Detection at matched 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 31-40. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
 \midrule
-Budget 0.02: FedPatrol without coordination & 0.853 & 0.853 & $+0.000$ [$-0.010$, $+0.010$] & 1 & 1 & $+0.06$ & FedPatrol better \\
-Budget 0.02: Local patrol & 0.853 & 0.789 & $+0.064$ [$+0.046$, $+0.084$] & 0.00195 & 0.0293 & $+0.68$ & FedPatrol better \\
-Budget 0.02: Random patrol & 0.853 & 0.823 & $+0.030$ [$+0.007$, $+0.052$] & 0.0273 & 0.301 & $+0.40$ & FedPatrol better \\
-Budget 0.03: FedPatrol without coordination & 0.866 & 0.866 & $-0.001$ [$-0.003$, $+0.002$] & 0.922 & 1 & $+0.02$ & FedPatrol worse \\
-Budget 0.03: Local patrol & 0.866 & 0.797 & $+0.068$ [$+0.044$, $+0.091$] & 0.00391 & 0.0508 & $+0.66$ & FedPatrol better \\
-Budget 0.03: Random patrol & 0.866 & 0.837 & $+0.029$ [$+0.011$, $+0.042$] & 0.0273 & 0.301 & $+0.34$ & FedPatrol better \\
-Budget 0.05: FedPatrol without coordination & 0.895 & 0.892 & $+0.002$ [$-0.009$, $+0.016$] & 0.922 & 1 & $-0.02$ & FedPatrol better \\
-Budget 0.05: Local patrol & 0.895 & 0.856 & $+0.039$ [$+0.027$, $+0.050$] & 0.00195 & 0.0293 & $+0.54$ & FedPatrol better \\
-Budget 0.05: Random patrol & 0.895 & 0.860 & $+0.035$ [$+0.005$, $+0.063$] & 0.0645 & 0.58 & $+0.34$ & FedPatrol better \\
-Budget 0.1: FedPatrol without coordination & 0.907 & 0.904 & $+0.003$ [$-0.010$, $+0.016$] & 0.557 & 1 & $+0.14$ & FedPatrol better \\
-Budget 0.1: Local patrol & 0.907 & 0.889 & $+0.018$ [$-0.001$, $+0.035$] & 0.105 & 0.844 & $+0.32$ & FedPatrol better \\
-Budget 0.1: Random patrol & 0.907 & 0.899 & $+0.007$ [$-0.002$, $+0.017$] & 0.232 & 1 & $+0.24$ & FedPatrol better \\
-Different budget per site: FedPatrol without coordination & 0.874 & 0.879 & $-0.005$ [$-0.022$, $+0.006$] & 0.922 & 1 & $-0.08$ & FedPatrol worse \\
-Different budget per site: Local patrol & 0.874 & 0.842 & $+0.031$ [$+0.013$, $+0.046$] & 0.0195 & 0.234 & $+0.34$ & FedPatrol better \\
-Different budget per site: Random patrol & 0.874 & 0.865 & $+0.009$ [$-0.016$, $+0.032$] & 0.492 & 1 & $+0.04$ & FedPatrol better \\
+Budget 0.02: FedPatrol with a coordinated plan & 0.925 & 0.859 & $+0.066$ [$+0.042$, $+0.092$] & 0.00195 & 0.0293 & $+0.72$ & FedPatrol better \\
+Budget 0.02: Local patrol & 0.925 & 0.809 & $+0.116$ [$+0.095$, $+0.137$] & 0.00195 & 0.0293 & $+0.92$ & FedPatrol better \\
+Budget 0.02: Random patrol & 0.925 & 0.804 & $+0.121$ [$+0.090$, $+0.156$] & 0.00195 & 0.0293 & $+0.96$ & FedPatrol better \\
+Budget 0.03: FedPatrol with a coordinated plan & 0.940 & 0.884 & $+0.056$ [$+0.036$, $+0.077$] & 0.00195 & 0.0293 & $+0.64$ & FedPatrol better \\
+Budget 0.03: Local patrol & 0.940 & 0.833 & $+0.107$ [$+0.077$, $+0.131$] & 0.00391 & 0.0293 & $+0.84$ & FedPatrol better \\
+Budget 0.03: Random patrol & 0.940 & 0.842 & $+0.098$ [$+0.087$, $+0.112$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.05: FedPatrol with a coordinated plan & 0.957 & 0.895 & $+0.062$ [$+0.039$, $+0.087$] & 0.00195 & 0.0293 & $+0.76$ & FedPatrol better \\
+Budget 0.05: Local patrol & 0.957 & 0.842 & $+0.115$ [$+0.088$, $+0.142$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.05: Random patrol & 0.957 & 0.842 & $+0.116$ [$+0.090$, $+0.146$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
+Budget 0.1: FedPatrol with a coordinated plan & 0.960 & 0.903 & $+0.057$ [$+0.037$, $+0.077$] & 0.00195 & 0.0293 & $+0.82$ & FedPatrol better \\
+Budget 0.1: Local patrol & 0.960 & 0.875 & $+0.084$ [$+0.060$, $+0.107$] & 0.00195 & 0.0293 & $+0.90$ & FedPatrol better \\
+Budget 0.1: Random patrol & 0.960 & 0.894 & $+0.066$ [$+0.046$, $+0.089$] & 0.00195 & 0.0293 & $+0.82$ & FedPatrol better \\
+Different budget per site: FedPatrol with a coordinated plan & 0.954 & 0.893 & $+0.061$ [$+0.038$, $+0.085$] & 0.00195 & 0.0293 & $+0.70$ & FedPatrol better \\
+Different budget per site: Local patrol & 0.954 & 0.847 & $+0.108$ [$+0.088$, $+0.128$] & 0.00195 & 0.0293 & $+0.98$ & FedPatrol better \\
+Different budget per site: Random patrol & 0.954 & 0.858 & $+0.096$ [$+0.081$, $+0.113$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -82,26 +82,26 @@ Different budget per site: Random patrol & 0.874 & 0.865 & $+0.009$ [$-0.016$, $
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Missed malware: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
+\caption{Missed malware: Gotham 2025, camouflage attack, development runs, planned seeds 31-40. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
 \midrule
-Budget 0.02: FedPatrol without coordination & 0.029 & 0.029 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.02: Local patrol & 0.029 & 0.131 & $-0.102$ [$-0.155$, $-0.057$] & 0.00391 & 0.0586 & $-0.63$ & FedPatrol better \\
-Budget 0.02: Random patrol & 0.029 & 0.139 & $-0.110$ [$-0.160$, $-0.066$] & 0.00391 & 0.0586 & $-0.69$ & FedPatrol better \\
-Budget 0.03: FedPatrol without coordination & 0.014 & 0.014 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.03: Local patrol & 0.014 & 0.104 & $-0.091$ [$-0.130$, $-0.053$] & 0.00391 & 0.0586 & $-0.79$ & FedPatrol better \\
-Budget 0.03: Random patrol & 0.014 & 0.105 & $-0.091$ [$-0.131$, $-0.054$] & 0.00391 & 0.0586 & $-0.79$ & FedPatrol better \\
-Budget 0.05: FedPatrol without coordination & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.05: Local patrol & 0.011 & 0.047 & $-0.036$ [$-0.069$, $-0.013$] & 0.00391 & 0.0586 & $-0.49$ & FedPatrol better \\
-Budget 0.05: Random patrol & 0.011 & 0.095 & $-0.085$ [$-0.176$, $-0.019$] & 0.00391 & 0.0586 & $-0.49$ & FedPatrol better \\
-Budget 0.1: FedPatrol without coordination & 0.007 & 0.006 & $+0.001$ [$-0.001$, $+0.004$] & 1 & 1 & $+0.06$ & FedPatrol worse \\
-Budget 0.1: Local patrol & 0.007 & 0.017 & $-0.010$ [$-0.015$, $-0.005$] & 0.00391 & 0.0586 & $-0.47$ & FedPatrol better \\
-Budget 0.1: Random patrol & 0.007 & 0.029 & $-0.021$ [$-0.039$, $-0.009$] & 0.00391 & 0.0586 & $-0.50$ & FedPatrol better \\
-Different budget per site: FedPatrol without coordination & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Different budget per site: Local patrol & 0.010 & 0.032 & $-0.022$ [$-0.032$, $-0.013$] & 0.00391 & 0.0586 & $-0.56$ & FedPatrol better \\
-Different budget per site: Random patrol & 0.010 & 0.040 & $-0.030$ [$-0.045$, $-0.016$] & 0.00391 & 0.0586 & $-0.64$ & FedPatrol better \\
+Budget 0.02: FedPatrol with a coordinated plan & 0.013 & 0.012 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & FedPatrol worse \\
+Budget 0.02: Local patrol & 0.013 & 0.171 & $-0.158$ [$-0.211$, $-0.102$] & 0.00195 & 0.0293 & $-0.95$ & FedPatrol better \\
+Budget 0.02: Random patrol & 0.013 & 0.174 & $-0.161$ [$-0.216$, $-0.103$] & 0.00195 & 0.0293 & $-0.95$ & FedPatrol better \\
+Budget 0.03: FedPatrol with a coordinated plan & 0.005 & 0.006 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $-0.07$ & FedPatrol better \\
+Budget 0.03: Local patrol & 0.005 & 0.098 & $-0.092$ [$-0.128$, $-0.057$] & 0.00195 & 0.0293 & $-0.96$ & FedPatrol better \\
+Budget 0.03: Random patrol & 0.005 & 0.101 & $-0.095$ [$-0.134$, $-0.059$] & 0.00195 & 0.0293 & $-1.00$ & FedPatrol better \\
+Budget 0.05: FedPatrol with a coordinated plan & 0.003 & 0.003 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Budget 0.05: Local patrol & 0.003 & 0.073 & $-0.069$ [$-0.098$, $-0.041$] & 0.00195 & 0.0293 & $-0.96$ & FedPatrol better \\
+Budget 0.05: Random patrol & 0.003 & 0.085 & $-0.082$ [$-0.117$, $-0.048$] & 0.00195 & 0.0293 & $-0.98$ & FedPatrol better \\
+Budget 0.1: FedPatrol with a coordinated plan & 0.002 & 0.002 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Budget 0.1: Local patrol & 0.002 & 0.013 & $-0.012$ [$-0.019$, $-0.005$] & 0.0156 & 0.0938 & $-0.71$ & FedPatrol better \\
+Budget 0.1: Random patrol & 0.002 & 0.019 & $-0.017$ [$-0.026$, $-0.009$] & 0.00781 & 0.0547 & $-0.72$ & FedPatrol better \\
+Different budget per site: FedPatrol with a coordinated plan & 0.004 & 0.004 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Different budget per site: Local patrol & 0.004 & 0.043 & $-0.040$ [$-0.065$, $-0.018$] & 0.00195 & 0.0293 & $-0.84$ & FedPatrol better \\
+Different budget per site: Random patrol & 0.004 & 0.058 & $-0.055$ [$-0.090$, $-0.024$] & 0.00391 & 0.0312 & $-0.83$ & FedPatrol better \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -109,26 +109,26 @@ Different budget per site: Random patrol & 0.010 & 0.040 & $-0.030$ [$-0.045$, $
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Detection at 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
+\caption{Detection at 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 31-40. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
 \midrule
-Budget 0.02: FedPatrol without coordination & 0.998 & 0.998 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.02: Local patrol & 0.998 & 0.869 & $+0.129$ [$+0.086$, $+0.169$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.02: Random patrol & 0.998 & 0.858 & $+0.140$ [$+0.093$, $+0.186$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.03: FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.03: Local patrol & 1.000 & 0.913 & $+0.087$ [$+0.054$, $+0.121$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.03: Random patrol & 1.000 & 0.909 & $+0.091$ [$+0.058$, $+0.125$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.05: FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.05: Local patrol & 1.000 & 0.967 & $+0.032$ [$+0.010$, $+0.055$] & 0.0137 & 0.137 & $+0.71$ & FedPatrol better \\
-Budget 0.05: Random patrol & 1.000 & 0.919 & $+0.081$ [$+0.031$, $+0.142$] & 0.00977 & 0.107 & $+0.80$ & FedPatrol better \\
-Budget 0.1: FedPatrol without coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.25 & 1 & $-0.08$ & FedPatrol worse \\
-Budget 0.1: Local patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.406 & 1 & $-0.03$ & FedPatrol worse \\
-Budget 0.1: Random patrol & 1.000 & 0.965 & $+0.035$ [$+0.014$, $+0.057$] & 0.0371 & 0.26 & $+0.63$ & FedPatrol better \\
-Different budget per site: FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.01$ & FedPatrol better \\
-Different budget per site: Local patrol & 1.000 & 0.940 & $+0.060$ [$+0.026$, $+0.093$] & 0.0195 & 0.176 & $+0.71$ & FedPatrol better \\
-Different budget per site: Random patrol & 1.000 & 0.926 & $+0.074$ [$+0.035$, $+0.114$] & 0.0195 & 0.176 & $+0.72$ & FedPatrol better \\
+Budget 0.02: FedPatrol with a coordinated plan & 0.998 & 0.998 & $-0.001$ [$-0.002$, $+0.000$] & 0.875 & 1 & $-0.09$ & FedPatrol worse \\
+Budget 0.02: Local patrol & 0.998 & 0.867 & $+0.131$ [$+0.083$, $+0.180$] & 0.00391 & 0.0508 & $+0.80$ & FedPatrol better \\
+Budget 0.02: Random patrol & 0.998 & 0.859 & $+0.138$ [$+0.085$, $+0.192$] & 0.00391 & 0.0508 & $+0.80$ & FedPatrol better \\
+Budget 0.03: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.17$ & FedPatrol better \\
+Budget 0.03: Local patrol & 1.000 & 0.934 & $+0.066$ [$+0.035$, $+0.102$] & 0.00391 & 0.0508 & $+0.82$ & FedPatrol better \\
+Budget 0.03: Random patrol & 1.000 & 0.935 & $+0.065$ [$+0.033$, $+0.101$] & 0.00391 & 0.0508 & $+0.82$ & FedPatrol better \\
+Budget 0.05: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.406 & 1 & $+0.07$ & FedPatrol better \\
+Budget 0.05: Local patrol & 1.000 & 0.960 & $+0.040$ [$+0.017$, $+0.071$] & 0.0215 & 0.172 & $+0.54$ & FedPatrol better \\
+Budget 0.05: Random patrol & 1.000 & 0.957 & $+0.043$ [$+0.013$, $+0.085$] & 0.0117 & 0.105 & $+0.70$ & FedPatrol better \\
+Budget 0.1: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.05$ & FedPatrol better \\
+Budget 0.1: Local patrol & 1.000 & 0.992 & $+0.008$ [$+0.000$, $+0.020$] & 0.301 & 1 & $+0.30$ & FedPatrol better \\
+Budget 0.1: Random patrol & 1.000 & 0.983 & $+0.017$ [$+0.004$, $+0.035$] & 0.16 & 1 & $+0.26$ & FedPatrol better \\
+Different budget per site: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.312 & 1 & $+0.10$ & FedPatrol better \\
+Different budget per site: Local patrol & 1.000 & 0.959 & $+0.041$ [$+0.023$, $+0.060$] & 0.00195 & 0.0293 & $+0.78$ & FedPatrol better \\
+Different budget per site: Random patrol & 1.000 & 0.947 & $+0.053$ [$+0.026$, $+0.087$] & 0.00195 & 0.0293 & $+0.78$ & FedPatrol better \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -136,26 +136,26 @@ Different budget per site: Random patrol & 1.000 & 0.926 & $+0.074$ [$+0.035$, $
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Detection at matched 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
+\caption{Detection at matched 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 31-40. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 15 comparisons planned for this table.}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
 \midrule
-Budget 0.02: FedPatrol without coordination & 0.998 & 0.998 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.02: Local patrol & 0.998 & 0.849 & $+0.149$ [$+0.102$, $+0.193$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.02: Random patrol & 0.998 & 0.836 & $+0.163$ [$+0.111$, $+0.208$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.03: FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.03: Local patrol & 1.000 & 0.899 & $+0.101$ [$+0.061$, $+0.142$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.03: Random patrol & 1.000 & 0.898 & $+0.101$ [$+0.058$, $+0.144$] & 0.00195 & 0.0293 & $+1.00$ & FedPatrol better \\
-Budget 0.05: FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
-Budget 0.05: Local patrol & 1.000 & 0.968 & $+0.032$ [$+0.009$, $+0.057$] & 0.0195 & 0.176 & $+0.72$ & FedPatrol better \\
-Budget 0.05: Random patrol & 1.000 & 0.918 & $+0.082$ [$+0.032$, $+0.143$] & 0.00195 & 0.0293 & $+0.86$ & FedPatrol better \\
-Budget 0.1: FedPatrol without coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $-0.04$ & FedPatrol worse \\
-Budget 0.1: Local patrol & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $+0.04$ & FedPatrol better \\
-Budget 0.1: Random patrol & 1.000 & 0.966 & $+0.033$ [$+0.012$, $+0.054$] & 0.043 & 0.301 & $+0.58$ & FedPatrol better \\
-Different budget per site: FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.01$ & FedPatrol better \\
-Different budget per site: Local patrol & 1.000 & 0.941 & $+0.059$ [$+0.025$, $+0.092$] & 0.0195 & 0.176 & $+0.68$ & FedPatrol better \\
-Different budget per site: Random patrol & 1.000 & 0.931 & $+0.069$ [$+0.033$, $+0.105$] & 0.00977 & 0.0977 & $+0.82$ & FedPatrol better \\
+Budget 0.02: FedPatrol with a coordinated plan & 0.998 & 0.998 & $-0.001$ [$-0.002$, $+0.000$] & 0.875 & 1 & $-0.08$ & FedPatrol worse \\
+Budget 0.02: Local patrol & 0.998 & 0.859 & $+0.139$ [$+0.087$, $+0.190$] & 0.00391 & 0.0586 & $+0.80$ & FedPatrol better \\
+Budget 0.02: Random patrol & 0.998 & 0.857 & $+0.141$ [$+0.086$, $+0.195$] & 0.00391 & 0.0586 & $+0.80$ & FedPatrol better \\
+Budget 0.03: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.14$ & FedPatrol better \\
+Budget 0.03: Local patrol & 1.000 & 0.924 & $+0.076$ [$+0.036$, $+0.128$] & 0.00391 & 0.0586 & $+0.83$ & FedPatrol better \\
+Budget 0.03: Random patrol & 1.000 & 0.925 & $+0.075$ [$+0.035$, $+0.126$] & 0.00391 & 0.0586 & $+0.83$ & FedPatrol better \\
+Budget 0.05: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.125 & 0.68 & $+0.09$ & FedPatrol better \\
+Budget 0.05: Local patrol & 1.000 & 0.960 & $+0.040$ [$+0.017$, $+0.071$] & 0.0137 & 0.123 & $+0.64$ & FedPatrol better \\
+Budget 0.05: Random patrol & 1.000 & 0.957 & $+0.043$ [$+0.011$, $+0.089$] & 0.0195 & 0.156 & $+0.67$ & FedPatrol better \\
+Budget 0.1: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $+0.02$ & FedPatrol better \\
+Budget 0.1: Local patrol & 1.000 & 0.995 & $+0.005$ [$-0.000$, $+0.013$] & 0.383 & 1 & $+0.20$ & FedPatrol better \\
+Budget 0.1: Random patrol & 1.000 & 0.985 & $+0.015$ [$+0.004$, $+0.033$] & 0.113 & 0.68 & $+0.31$ & FedPatrol better \\
+Different budget per site: FedPatrol with a coordinated plan & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0625 & 0.438 & $+0.15$ & FedPatrol better \\
+Different budget per site: Local patrol & 1.000 & 0.957 & $+0.042$ [$+0.023$, $+0.063$] & 0.00391 & 0.0586 & $+0.79$ & FedPatrol better \\
+Different budget per site: Random patrol & 1.000 & 0.948 & $+0.052$ [$+0.025$, $+0.084$] & 0.00391 & 0.0586 & $+0.77$ & FedPatrol better \\
 \bottomrule
 \end{tabular}
 \end{table}

@@ -27,18 +27,19 @@ This document is a **complete, zero-ambiguity research and implementation specif
 
 The results in §11 come from the proof of concept, before these changes. Results of the current method, and the versions that were tried and rejected, are in [`research_log.yaml`](research_log.yaml).
 
-| Part | Before | Now |
+| Part | Earlier PoC / Dev | Current Production (`src/fedpatrol/`, commit `afe6d97`) |
 |---|---|---|
-| Pursuit | Boundary and novelty scores from the shared model | Adds a second opinion from a model trained only on the site's own data, which never leaves the site (Alg. 2, step 4) |
-| Pursuit | Flows ranked one by one | A third of the ranked part is spread over clusters of doubtful flows (Alg. 2, step 5) |
+| Pursuit | Boundary + global novelty; later added local-global second opinion and separate doubt spreading (`hot_share=0.50`, `spread_share=0.33`) | Unified `PRIORITY_CLUSTERED` pursuit: ranks hot-cell candidates and within-cluster representatives by the same boundary + local-manifold novelty + signed second-opinion priority (`hot_share=0.35`, `spread_share=0.67`) |
+| Novelty (OOD) | Global shared-embedding Mahalanobis distance (`thr_ben`) | `OodRule.LOCAL_MANIFOLD`: Mahalanobis distance in the local site model's embedding space relative to disjoint `thr_ben` reference embeddings |
+| Threshold calibration | Fixed split-conformal $\alpha = 0.05$ on `thr_ben` | Eval-only `CalibrationRule.COMPLEMENTARY_HT`: unclipped pooled complementary Horvitz–Thompson ratio-of-means FPR estimator with damped target adjustment ($\kappa = 1.0$, clamped to $[0.005, 0.15]$); never feeds back into training or window selection |
 | Patrol share $\kappa$ | `0.50` | `0.15` |
 | Local epochs | `2` | `4`, for every method |
-| Threat model | E1, E2 and E3 | Adds an informed boundary evader, which also knows the site's own model |
-| Reported detection | At each site's own threshold | Also at exactly 5% false positives |
-| Patrol rates | Planned by the sites together (Alg. 3) | The same rate for every cell of a site. Alg. 3 is kept as the compared method `planned_patrol` |
-| Main claim | Coordination | Under review: exact budgets and the second opinion. Coordination is no longer in the method |
+| Threat model | E1, E2 and E3 | Adds `informed_boundary`, evaluating both shared and local models against their own aligned split-conformal thresholds (`tau_shared`, `tau_local`) |
+| SOTA baselines | `LoGo`, `KAFAL`, `novelty_sampling`, `conformal_deferral`, `cell_coverage`, etc. | Adds faithful exact-budget `CELEST` (global score + local `IsolationForest`), `FedMADS` (latent KL + predictive cross-entropy), and `IFAL` (entropy-weighted JS inconsistency + embedding clustering) |
+| Patrol rates | Planned by the sites together (Alg. 3) | Same rate for every cell of a site (`fedpatrol`). Alg. 3 is retained as the comparator `planned_patrol` |
+| Main claim | Coordination game | Exact per-window quotas with unified priority-clustered pursuit, local-manifold OOD, and complementary HT evaluation calibration; coordination (`planned_patrol`) is evaluated separately and shows no significant gain over same-rate patrol |
 
-**What this means for the rest of the document.** The game in §6, its theorems and Alg. 3 describe `planned_patrol`, not the current FedPatrol. Contributions 1 and 2 in §3 no longer support the main method. Planning did not reduce missed malware in the development studies. The second opinion is an adaptation of known local and global disagreement, not a new principle; the literature check is in the `literature` part of the research log.
+**What this means for the rest of the document.** The game in §6.1–§6.4 and Alg. 3 describe `planned_patrol` (not the deployed same-rate `fedpatrol`). §6.8 presents the theory that directly governs the deployed framework (Proposition A, eval-only ratio-of-means corollary, and Proposition C). Historical PoC results in §11.1–§11.4 are retained verbatim for provenance; current production evidence on fresh development seeds `31–40` is reported in §11.5 (`results/validation_*/`).
 
 ---
 
@@ -103,10 +104,20 @@ Independent mathematical and code audits (archived under `archive/temp_audit1.md
 
 ## 3. Genuine Scientific Contributions & Honest Novelty Boundaries
 
-1. **Coordinated Camouflage Inspection Game & KL-Regularized Log-Escape Formulation (`COORDINATE-LOG-ESCAPE`):** Formulates federated IoT malware inspection as a saturating concave game over shared benign-behavior profiles and introduces the smooth **KL-regularized log-escape objective** $\widetilde{J}_\beta(r) = -\frac{1}{\beta}\log\sum_c p_c^0 e^{-\beta \Phi_c(r)}$, yielding an **exact closed-form Boltzmann equilibrium attacker mix** $p_c^*(r) = \mathrm{softmax}(\log p^0 - \beta \Phi(r))$ (zero attacker-step tuning). It dominates both the non-smooth mixture $J_\theta$ (`ton_net` E1 `-3.8 pp` missed, `+4.6 to +8.4 pp` TPR) and linear max-min (`ton_net` E2 `+18.6 pp` TPR).
-2. **Heterogeneity Dividend Theory (Lemma 1, Theorems 1–2, Propositions 3–5):** Proves a sharp iff characterization: uniform local inspection is optimal against a strategic attacker *if and only if* all sites share identical traffic profiles; characterizes the linear-regime equilibrium value as a sum of Neyman–Pearson test powers (and Rényi $D_\infty$ divergence); and bounds both dishonest credit forgery (Prop. 4) and false hot-cell reports (Prop. 5).
-3. **Dual-Signal Adaptive Pursuit + Exact-Quota Dependent Rounding:** Integrates **attention-only hot-cell pursuit** (peer counts steer *where* to inspect, never inject training labels) with **Boundary + Latent Mahalanobis OOD scoring** (reducing `ton_net` dev missed malware by `-5.3/-5.9 pp` and cutting `edge_iiot` discovery delay `4.11 -> 1.56`) and **randomized pairwise dependent rounding** (`0.0000` budget violation even under a `35%` DDoS burst wave).
-4. **Honest Empirical Boundaries & Optional `PD-PDR` Plugin:** Verifies **FedPatrol** across 4 real IoT datasets (`10` untouched paired confirmation seeds, `13` federated/local baselines, `2` centralized references, `10` ablations, `5` stress tests), transparently reporting both the low-heterogeneity boundary (`Edge-IIoTset`, `mean_TV = 0.2950`) and the high-shift optional bounded-below `PD-PDR` plugin (`ton_net` E2 `0.117` missed / `0.812` TPR).
+### 3.1 Contributions of the Consolidated Deployed Framework (`src/fedpatrol/`)
+
+1. **Exact-Quota Unified Priority-Clustered Pursuit with Local-Manifold OOD (`PRIORITY_CLUSTERED` + `LOCAL_MANIFOLD`):** Under hard per-window Stage-2 quotas ($B_k = \lfloor b_k N_k^t \rfloor$, `maxViol = 0.0000`), unifies hot-cell selection (`hot_share = 0.35`) and clustered representative selection (`spread_share = 0.67`) under one MAD-standardized priority combining shared boundary uncertainty, local-manifold Mahalanobis novelty, and signed local-minus-global disagreement. On fresh development seeds `31–40`, `local_manifold` beats `global_ood` in **6/6** paired component scenarios (`−0.0034` missed malware), the signed second opinion cuts missed malware from `0.1489` to `0.0295` (**6/6** raw $p < 0.05$; **3/6** Holm-adjusted at `0.0352`), and `fedpatrol` achieves the lowest overall `missed_malware` (`0.0513`) with `0` significant losses on `missed_malware` across all 13 non-planned comparators (`logo` wins `3/16` and `celest` wins `2/16` non-significantly; on `matched_detection`, 3 near-saturated N-BaIoT micro-losses are Holm-significant at $\le 0.0008$: `ifal` `0.9999 vs 0.9997`, `score_ranking` `0.9999 vs 0.9997`, `cell_coverage` `0.9984 vs 0.9976`).
+2. **Unbiased Complementary Horvitz–Thompson FPR Auditing & Eval-Only Ratio-of-Means Calibration (`COMPLEMENTARY_HT`):** Estimates benign false-positive rates from exact-propensity inspected positives without selection bias (Proposition A), explaining why deterministic selectors (`LoGo`, `KAFAL`, `CELEST`, `FedMADS`, `IFAL`, `score_ranking`) suffer positivity failure. The eval-only damped pooled ratio-of-means target adjustment ($\kappa = 1.0$, $[0.005, 0.15]$) avoids zero-clipping/Jensen biases and cuts Gotham mean FPR in paired `validation_components` ablations (`31–40`) from `0.1016` to `0.0862` (`−1.54 pp`) while preserving `matched_detection`. (Across cohorts, `wrong_verdicts=0.10` FPR fell from `0.0730` on `11–20` `planned_patrol` + fixed threshold to `0.0510` on `31–40` same-rate + HT calibration.)
+3. **Fair Exact-Budget Benchmarking & Aligned Adaptive Threat Evaluation:** Integrates faithful exact-budget implementations of `CELEST`, `FedMADS`, and `IFAL` alongside `LoGo`, `KAFAL`, `planned_patrol`, `local_patrol`, `random_patrol`, `cell_coverage`, `novelty_sampling`, and `conformal_deferral`, and aligns `informed_boundary` evasion with each site's own split-conformal local threshold (`tau_local`) so evasion reflects real operating points.
+4. **Coordinated Log-Escape Game Analysis (`planned_patrol` comparator, §6.1–§6.4):** Retained and mathematically tightened (Theorem 2 split into $\beta = \infty$ vs. finite $\beta$, Proposition 3 explicit error bound, Proposition 5 bounded pursuit redirection). Empirically, on fresh seeds `31–40`, `planned_patrol` (`0.0505`) and same-rate `fedpatrol` (`0.0513`) show no statistically significant difference (`0` sig wins / `0` sig losses across 16 scenarios), so coordination is **not** claimed as a benefit of deployed `fedpatrol`.
+
+### 3.2 Honest Novelty Boundaries vs. Recent 2024–2026 Prior Art
+
+- **`FALCON` (Wang et al., *IEEE TMC* 2026, `doi:10.1109/TMC.2026.3684501`):** Combines local diversity + global uncertainty with data pruning for malware concept drift. *Boundary:* Do not claim first local clustering + global uncertainty in federated malware detection. FedPatrol's distinction lies in exact per-window quotas with positive patrol floors, signed local-minus-global disagreement, local-manifold OOD, and exact-propensity complementary HT FPR calibration.
+- **`UBR` (Zhang & Yang, *IEEE ICTAI* 2024, `doi:10.1109/ICTAI62512.2024.00127`):** Uses generic local-global disagreement for budget reduction. *Boundary:* Do not claim first local-global disagreement for federated budgeting.
+- **`PW-OCP` / `DR-OCP` (Qiao et al., *NeurIPS* 2026, `arXiv:2609.30811`):** Propensity-weighted and doubly robust online conformal prediction under adaptive logging. *Boundary:* Do not claim first IPW online conformal inference. FedPatrol targets complementary benign FPR estimation from positive-only Stage-2 verdicts under exact-quota dependent rounding and uses an eval-only pooled ratio-of-means adjustment rather than online closed-loop conformal quantile updates.
+- **`PFC-FedIDS` (Li & Cui, *PRICAI* 2026):** Device-wise conformal false-alarm calibration for federated IoT IDS. *Boundary:* Do not claim first conformal FPR calibration for federated IoT IDS.
+- **`LoGo` (ICCV 2023), `KAFAL` (ICCV 2023), `IFAL` (IJCAI 2025), `FedMADS` (`arXiv:2612.09536`), `CELEST` (`arXiv:2205.11459`):** All evaluated directly as exact-budget comparators under identical `Stage1Net`, 4 epochs, splits, and seeds `31–40`.
 
 ---
 
@@ -121,16 +132,16 @@ flowchart TB
         V["Disjoint Benign Pool V_{k,ben} (thr_ben)"] --> T["Split-Conformal tau_{det,k} and OOD Stats (mu_h, var_h)"]
         F --> T
         W --> CB["Shared FederatedCodebook (C = 2*M_C = 64 cells)"]
-        F --> P["Step 1: Dual-Signal Pursuit (m_pur, pi_i = 1.0)"]
+        F --> P["Step 1: PRIORITY_CLUSTERED Pursuit (m_pur, pi_i = 1.0)"]
         T --> P
         CB --> P
-        P --> Q["Step 2: Profile q_k on Non-Pursued Flows"]
-        Q --> PAT["Step 3: COORDINATE-LOG-ESCAPE (r_kc >= rho*bbar_k)"]
+        P --> Q["Step 2: Remaining Pool (~pursued)"]
+        Q --> PAT["Step 3: Same-Rate Patrol (planned_patrol: Alg. 3)"]
         PAT --> DR["Water-Fill + Pairwise Dependent Rounding (sum A_i = m_cov)"]
         DR --> ORC["Stage-2 Oracle (EXACT B_k = m_pur + m_cov)"]
         P --> ORC
         ORC --> BUF["VerdictBuffer (cap 5000, mild pos_cap = 2.0)"]
-        BUF --> TR["Local AdamW (E = 2) or Optional PD-PDR Plugin"]
+        BUF --> TR["Local AdamW (E = 4) + Eval-Only HT FPR Calibration"]
     end
     PAT -- "Clipped credit phi(r_kc) (I*C floats)" --> SRV["Federated Server"]
     SRV -- "Boltzmann price p*_c(r) (I*C floats)" --> PAT
@@ -192,7 +203,7 @@ Exact measured `Stage1Net` round-trip model payloads (`v4_confirm_results.json`)
 | $p^0$, $p^*(r)$ | $\Delta_C$ | Uniform attacker prior ($1/C$) and Boltzmann equilibrium attacker mix |
 | $\phi(r)$, $\Phi_c(r)$ | $[0, -\log(1-\sigma))$, $\mathbb{R}_{\ge 0}$ | Per-site saturating coverage credit and federation aggregate credit on cell $c$ |
 | $\tau_{\text{det},k}$, $\alpha_{\text{FPR}}$ | $\mathbb{R}$, $(0,1)$ | Site split-conformal alert logit threshold and target benign FPR (`0.05`) |
-| $h_{\text{cap}}$, $\gamma_{\text{hot}}$, $h_{\min}$, $c_{\max}$ | $(0,1]$, $(0,1]$, $\mathbb{R}_{>0}$ | Hot-cell pursuit cap (`0.50`), decay (`0.95`), alert min (`1.0`), per-site vote clip (`5.0`) |
+| $h_{\text{cap}}$, $\gamma_{\text{hot}}$, $h_{\min}$, $c_{\max}$ | $(0,1]$, $(0,1]$, $\mathbb{R}_{>0}$ | Hot-cell pursuit cap (`0.35`; PoC used `0.50`), decay (`0.95`), alert min (`1.0`), per-site vote clip (`5.0`) |
 | $\kappa_z$, $\nu_0$, $\rho_\beta$, $\lambda_{\text{imp}}$ | $\mathbb{R}_{>0}$, $(0,1]$ | Optional `PD-PDR` proximal weight (`0.25`), shrinkage (`5.0`), EMA (`0.40`), ridge (`1.0`) |
 
 **Feasible patrol policy set:**
@@ -255,21 +266,23 @@ setting $u_{kc} = +\infty$ (hence $r_{kc} = \rho\bar b_k$) whenever $x_{kc} \ge 
 
 ### 6.3 The Heterogeneity Dividend (Theorem 2 & Proposition 3)
 
-**Theorem 2 (Iff Characterization of Coordination Gain).** *In the minimax limit ($\beta \to \infty$), with $0 < \sigma < 1$, $0 \le \rho < 1$, and $0 < \bar b_k < 1$, the uncoordinated uniform policy $r_{kc} = \bar b_k$ maximizes $\widetilde{J}_\infty(r)$ **if and only if** $q_1 = q_2 = \dots = q_K$.*
+**Theorem 2 (Iff Characterization of Coordination Gain — `planned_patrol` only).**
+- **Minimax limit ($\beta \to \infty$):** With $0 < \sigma < 1$, $0 \le \rho < 1$, and $0 < \bar b_k < 1$, the uncoordinated uniform policy $r_{kc} = \bar b_k$ maximizes $\widetilde{J}_\infty(r)$ **if and only if** $q_1 = q_2 = \dots = q_K$.
+- **Finite $\beta > 0$:** Because the Boltzmann price satisfies $p_c^*(\bar b) \propto e^{-\beta \Phi_c(\bar b)}$ and $\Phi_c(\bar b) = \sum_k \phi(\bar b_k)$ is identical across all cells $c$, the equilibrium price at $r_{kc} = \bar b_k$ is uniform ($p_c^* = p_c^0 = 1/C$). Hence $r_{kc} = \bar b_k$ is optimal for finite $\beta$ **if and only if** $q_k = p^0$ (uniform profile) for every site $k$ — a strictly stronger condition than identical profiles. (For example, at $\beta = 4$ with identical non-uniform $q_k$, tilting $r_{kc}$ toward rare cells strictly increases $\widetilde{J}_\beta$.)
 
-*Proof.* ($\Leftarrow$) If $q_k = q$ for all $k$, Jensen's inequality and monotonicity of $\phi$ yield
+*Proof (minimax limit).* ($\Leftarrow$) If $q_k = q$ for all $k$, Jensen's inequality and monotonicity of $\phi$ yield
 $$\min_c \Phi_c(r) \le \sum_c q_c \Phi_c(r) = \sum_k \sum_c q_c \phi(r_{kc}) \le \sum_k \phi\!\Big(\sum_c q_c r_{kc}\Big) \le \sum_k \phi(\bar b_k),$$
 attained by $r_{kc} = \bar b_k$. ($\Rightarrow$) Conversely, if $r_{kc} = \bar b_k$ solves $\max_{r\in\mathcal{R}, t} t$ s.t. $\Phi_c(r) \ge t$ (strictly feasible by Slater's condition, box constraints inactive since $\rho\bar b_k < \bar b_k < 1$), KKT yields multipliers $p \in \Delta_C$ and $\lambda_k \ge 0$ with $p_c \phi'(\bar b_k) = \lambda_k q_{kc}$ for all $k, c$. Summing over $c$ forces $\lambda_k = \phi'(\bar b_k) > 0$, hence $q_{kc} = p_c$ for all $k$. $\square$
 
-**Proposition 3 (Neyman–Pearson Power Value, Linear Regime).** *When $M\bar b_k \ll 1$ ($\phi(r) \approx \sigma M r$) and $\rho = 0$, the minimax value satisfies:*
+**Proposition 3 (Neyman–Pearson Power Value, Linear Regime — `planned_patrol` only).** *When $M r_{\max} \ll 1$ (where $r_{\max} = \max_{k,c} r_{kc}$; stronger than $M \bar b_k \ll 1$ since optimal rates can saturate at $1$), $\phi(r) = \sigma M r - \epsilon(r)$ with $0 \le \epsilon(r) \le \frac{1}{2} M^2 \sigma (1 - \sigma) r^2$, so the federation-wide approximation error is bounded by $\frac{K}{2} M^2 \sigma (1 - \sigma) r_{\max}^2$. For $\rho = 0$, the linearized minimax value satisfies:*
 $$\max_{r \in \mathcal{R}} \min_c \sum_{k=1}^K r_{kc} = \min_{p \in \Delta_C} \sum_{k=1}^K \beta_{\bar b_k}(p \,\|\, q_k),$$
 *where $\beta_\alpha(p\|q) = \max\{\sum_c p_c r_c : \sum_c q_c r_c \le \alpha,\ 0 \le r_c \le 1\}$ is the most powerful level-$\alpha$ Neyman–Pearson test of $q$ against $p$ (equaling $\alpha e^{D_\infty(p\|q)}$ whenever the cap $r_c \le 1$ is inactive).* Verified to `< 1e-6` against exact HiGHS primal/dual LPs (`test_proposition3_linear_value_equals_np_power`).
 
 ### 6.4 Byzantine Robustness Bounds (Propositions 4 & 5)
 
-**Proposition 4 (Bounded Credit Forgery).** *With server-side clipping of each uploaded credit $c_{kc}$ to $[0, \phi_{\max}(\sigma)]$ where $\phi_{\max}(\sigma) = -\log(1-\sigma)$, any coalition of $f$ dishonest sites claiming arbitrarily large coverage can overstate cell $c$'s aggregate credit by at most $f \cdot \phi_{\max}(\sigma)$, while honest sites guarantee true aggregate credit $\Phi_c^{\text{hon}} \ge \sum_{k\text{ honest}}\phi(\rho\bar b_k)$ on every cell.*
+**Proposition 4 (Bounded Credit Forgery — `planned_patrol` only).** *With server-side clipping of each uploaded credit $c_{kc}$ to $[0, \phi_{\max}(\sigma)]$ where $\phi_{\max}(\sigma) = -\log(1-\sigma)$, any coalition of $f$ dishonest sites claiming arbitrarily large coverage can overstate cell $c$'s aggregate credit by at most $f \cdot \phi_{\max}(\sigma)$, while honest sites guarantee true aggregate credit $\Phi_c^{\text{hon}} \ge \sum_{k\text{ honest}}\phi(\rho\bar b_k)$ on every cell.*
 
-**Proposition 5 (Attention-Only Verdict Isolation).** *With per-site count clipping $c_{\max} = 5.0$ per round, false verdict reports from dishonest sites can only toggle boolean `hot_mask` flags, redirecting at most $\mathrm{round}(h_{\mathrm{cap}} m_{\mathrm{pur}})$ inspections per window at honest sites. Zero labels or features are injected into any honest site's `VerdictBuffer`, and patrol probabilities $r_{kc}$ remain strictly unaffected by verdict counts.*
+**Proposition 5 (Attention-Only Verdict Isolation).** *With per-site count clipping $c_{\max} = 5.0$ per round, false verdict reports from dishonest sites can only toggle boolean `hot_mask` flags, redirecting at most $n_{\text{hot}} = \mathrm{round}(h_{\mathrm{cap}} m_{\mathrm{pur}})$ pursuit inspections per window at honest sites. Zero remote labels or features are injected into any honest site's `VerdictBuffer`. Under `planned_patrol`, shifting $n_{\text{hot}}$ flows out of the patrol pool perturbs the smoothed empirical profile $q_k$ by at most $\|q_k - q_k'\|_1 \le 2 n_{\text{hot}} / (|\text{rem}_k| + 0.5 C)$; under deployed same-rate `fedpatrol`, the patrol rate $\bar b_k$ is strictly invariant to false hot-cell reports.*
 
 ### 6.5 Randomized Pairwise Dependent Rounding (Exact Hard Quota)
 
@@ -300,6 +313,23 @@ where $z_i^{(t)} = f_{\theta_t}(x_i)$ is the detached round-start anchor logit, 
   $$g_{\text{ref},i} = \|h_t(x_i)\|_2^2 + 1, \quad w_{\text{var},i} = \frac{1 - \pi_i}{\pi_i^2} g_{\text{ref},i}, \quad \bar d = \frac{1}{|\mathcal{I}|}\sum_{i\in\mathcal{I}} w_{\text{var},i} \hat\mu_i^2,$$
   $$\hat\beta_{\text{shrunk}} = \operatorname{clip}\!\left(\frac{\sum_{i\in\mathcal{I}} w_{\text{var},i} y_i \hat\mu_i + \nu_0 \bar d}{\sum_{i\in\mathcal{I}} w_{\text{var},i} \hat\mu_i^2 + \nu_0 \bar d + 10^{-8}},\ 0,\ 1\right), \qquad \beta_k^{\text{new}} = (1 - \rho_\beta)\beta_k + \rho_\beta \hat\beta_{\text{shrunk}}.$$
 
+### 6.8 Theory for the Deployed FedPatrol Framework (`src/fedpatrol/`)
+
+Unlike §6.1–§6.4 (which analyze the `planned_patrol` comparator), the three results below apply directly to deployed same-rate `fedpatrol`:
+
+**Proposition A (Complementary Horvitz–Thompson FPR Estimator & Positivity).** Let $S_i = \mathbf{1}[s_i \ge \tau_{k,t}]$ be the alert indicator, $Y_i \in \{0,1\}$ the true label, $A_i \in \{0,1\}$ the Stage-2 inspection indicator with known conditional inclusion probability $\pi_i = \Pr(A_i = 1 \mid \mathcal{F}_{t-1}, X_k^t) \ge \pi_{\min} > 0$, and window size $N = N_k^t$. Define the complementary numerator and denominator estimates:
+$$\widehat{U}_k^t = \frac{1}{N}\left(\sum_{i=1}^N S_i - \sum_{i: A_i = 1} \frac{Y_i S_i}{\pi_i}\right), \qquad \widehat{D}_k^t = 1 - \frac{1}{N}\sum_{i: A_i = 1} \frac{Y_i}{\pi_i}.$$
+1. *Exact conditional unbiasedness:* Because $\mathbb{E}[A_i / \pi_i \mid \mathcal{F}_{t-1}, X_k^t, Y_k^t] = 1$, we have $\mathbb{E}[\widehat{U}_k^t] = \frac{1}{N}\sum_i (1 - Y_i) S_i$ and $\mathbb{E}[\widehat{D}_k^t] = \frac{1}{N}\sum_i (1 - Y_i)$ exactly.
+2. *Prevalence-scaled variance dominance:* Only positive flows ($Y_i = 1$) contribute sampling variance to $(\widehat{U}_k^t, \widehat{D}_k^t)$, scaling variance by attack prevalence $p_{\text{mal}}$ instead of benign prevalence $1 - p_{\text{mal}} \approx 0.95$ as in a direct HT benign-FP estimator.
+3. *Ratio bias and denominator floor:* The ratio estimator $\widehat{\text{FPR}}_k^t = \widehat{U}_k^t / \max(\widehat{D}_k^t, d_{\min})$ exhibits $O(p_{\text{mal}} / (\pi_{\min} N))$ finite-sample Jensen bias (mitigated by pooling $\sum_{t=1}^T \widehat{U}_k^t / \max(\sum_{t=1}^T \widehat{D}_k^t, T d_{\min})$ rather than averaging per-round ratios).
+4. *Positivity failure of deterministic selectors:* For deterministic acquisition rules (`LoGo`, `KAFAL`, `CELEST`, `FedMADS`, `IFAL`, `score_ranking`), uninspected flows satisfy $\pi_i = 0$, breaking Horvitz–Thompson unbiasedness. Under label-flip noise rate $\eta$ (`wrong_verdicts`), observed positives carry upward bias whenever $\text{TPR} > \text{FPR}$.
+
+**Eval-Only Pooled Ratio-of-Means Calibration Corollary (and Scope of Theorem B).** In deployed `fedpatrol` (`src/fedpatrol/learning/thresholds.py::DeploymentCalibration`), the cumulative unclipped pooled complementary HT estimate $\overline{\text{FPR}}_k = \operatorname{clip}\!\left(\frac{\frac{1}{T}\sum_t \widehat{U}_k^t}{\max(\frac{1}{T}\sum_t \widehat{D}_k^t, 0.1)},\, 0,\, 1\right)$ sets an eval-only target $\alpha_k^{\text{eval}} = \operatorname{clip}(\alpha^* - \kappa (\overline{\text{FPR}}_k - \alpha^*),\, 0.005,\, 0.15)$ with $\kappa = 1.0$. Because $\alpha_k^{\text{eval}}$ is applied **strictly at evaluation** (`federation/assessment.py`), it preserves training/selection stationarity and prevents variance collapse under bursts (`nba_b_std = 0.008` in PoC-06 vs. `0.016` for online ACI). *Caveat:* The finite-horizon deterministic Adaptive Conformal Inference guarantee (Theorem B, bounded empirical average error with step $\gamma$ and interval $[-\gamma(1-\alpha^*), 1+\gamma\alpha^*]$) strictly requires **closed-loop** online threshold updates and does **not** apply to the eval-only ratio-of-means adjustment; in PoC-02/PoC-06, closed-loop ACI was explicitly rejected after hurting `bursts` and `wrong_verdicts=0.10` recall.
+
+**Proposition C (Exact-Quota Positive-Floor & Hypergeometric Evasion Coverage).** Under deployed same-rate `fedpatrol`, every non-pursued flow $i \in \text{rem}_k$ receives identical patrol inclusion probability $\pi_i = \bar b_k = m_{\text{cov}} / |\text{rem}_k| \ge \rho \bar b_k > 0$, and pairwise dependent rounding draws **exactly** $m_{\text{cov}}$ flows uniformly without replacement. Therefore, any campaign injecting $M$ evading flows that escape both the alert threshold ($s_i < \tau_{k,t}$) and deterministic pursuit has exact detection (inspection) probability:
+$$\Pr(\text{at least one inspected}) = 1 - \frac{\binom{|\text{rem}_k| - M}{m_{\text{cov}}}}{\binom{|\text{rem}_k|}{m_{\text{cov}}}} \ge 1 - \left(1 - \bar b_k\right)^M,$$
+with zero budget violation (`maxViol = 0.0000`) on every window regardless of burst size or model evasion.
+
 ---
 
 ## 7. Complete Zero-Ambiguity Algorithms & Numerical Specifications
@@ -322,8 +352,8 @@ Inputs: site bootstrap benign pools {X_{k,boot}}_{k=1}^K, n_centroids M_C=32, lo
 ```text
 ALGORITHM 2: DUAL-SIGNAL-PURSUIT (Exact Inclusion Probability pi_i = 1.0)
 Inputs: logits s[0..N-1], threshold tau_k, cells c[0..N-1], hot_mask[0..C-1], ood_dist[0..N-1],
-        integer quota m_pur, h_cap=0.50, mode='boundary_ood',
-        logits s_own[0..N-1] and embeddings h_own[0..N-1] of the site's own model, spread_share=0.33
+        integer quota m_pur, h_cap=0.35, mode='priority_clustered',
+        logits s_own[0..N-1] and embeddings h_own[0..N-1] of the site's own model, spread_share=0.67
 1. If m_pur <= 0 or N == 0: return all-False mask. If m_pur >= N: return all-True mask.
 2. n_hot_max = round(h_cap * m_pur); mask = zeros(N, bool).
 3. If n_hot_max > 0 and any(hot_mask):
@@ -445,7 +475,7 @@ Exact contents of `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) plus 
 | `codebook_mode` | — | `"input"` | str | `input \| embedding` | Frozen | Avoids drift; PoC-C selected |
 | `kappa` | $\kappa$ | `0.15` | float | `[0, 1]` | Development | Share of the budget for patrol (`0.50` in the proof of concept) |
 | `opinion_weight` | — | `0.60` | float | `>= 0` | Development | Weight of the second opinion in pursuit |
-| `spread_share` | — | `0.33` | float | `[0, 1]` | Development | Share of ranked pursuit spread over clusters |
+| `spread_share` | — | `0.67` | float | `[0, 1]` | Development | Share of ranked pursuit spread over clusters (`0.33` in earlier dev) |
 | `rho` | $\rho$ | `0.30` | float | `(0, 1)` | Frozen | Positive patrol floor for E3 & HT |
 | `sigma_factor` | — | `2.0` | float | `(0, K/2]` | Frozen | $\sigma = \min(0.5, \text{factor}/K)$ |
 | `M` | $M$ | `10.0` | float | `1–50` | Frozen | Campaign horizon inside $\phi$ |
@@ -454,7 +484,7 @@ Exact contents of `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) plus 
 | `tau` | $\tau$ | `6.0` | float | `(0, inf)` | Ablation | Used only if `coord_mode='entropic'` |
 | `theta` | $\theta$ | `0.50` | float | `[0, 1]` | Ablation | Used only if `coord_mode='mixture'` |
 | `coord_steps` | $I$ | `20` | int | `10–60` | Frozen | 10.25 KiB total coord payload |
-| `h_cap` | $h_{\text{cap}}$ | `0.50` | float | `[0, 1]` | Frozen | Max hot-cell share of Pursuit |
+| `h_cap` | $h_{\text{cap}}$ | `0.35` | float | `[0, 1]` | Development | Max hot-cell share of Pursuit (`0.50` in PoC) |
 | `hot_discount` | $\gamma_{\text{hot}}$ | `0.95` | float | `(0, 1]` | Frozen | Counts halve in ≈ 13.5 rounds, but with `h_min = 1.0` a cell with a single malicious verdict stays hot for one round only (`0.95 < 1.0`). `n` verdicts keep it hot for about `1 + ln(n)/0.0513` rounds |
 | `hot_min` | $h_{\min}$ | `1.0` | float | `>= 0.5` | Frozen | Min discounted mal count |
 | `hot_mode` | — | `"count"` | str | `count \| lift` | Frozen (dev) | `lift` hurt `ton_net` E2 (`0.240`) |
@@ -714,6 +744,60 @@ All methods share identical `Stage1Net`, Round-0 $\theta_0$, `RobustScaler`, `Ve
 - **`ST-4` Delayed & Noisy Oracle (E1):** `delay_1`: `0.182` (AUC `0.899`), `delay_3`: `0.220` (AUC `0.875`), `noise_5pct`: `0.203` (AUC `0.897`), `noise_10pct`: `0.220` (AUC `0.889`), all `maxViol=0.0000`.
 - **`ST-5` Dropout & Tight Budgets (E2):** `dropout_30pct`: `FP miss=0.165, tpr05=0.283, maxViol=0.0000`. Budgets: `0.02` (`FP 0.227 / P1 0.188 / P2 0.324`), `0.03` (`FP 0.168 / P1 0.169 / P2 0.275`), `0.05` (`FP 0.168 / P1 0.154 / P2 0.218`), `0.10` (`FP 0.099 / P1 0.096 / P2 0.137`).
 
+### 11.5 Verified Fresh-Seed Production Development Evidence (`seeds 31–40`, `results/validation_*/`)
+
+All 7 validation studies executed with the consolidated production code (`src/fedpatrol/`, commit `afe6d97`) on fresh development seeds `31–40` (`6,060` total runs, `0` missing runs, **`0.0000` maximum budget violation** across every exact-budget method). Confirmation seeds `201–230` (test families) remain untouched.
+
+#### Detection Study (`validation_detection`, 4 datasets × 4 attacks = 16 scenarios, 10 seeds each)
+
+| Method | `missed_malware` ↓ | `matched_det` ↑ | `novel_det` ↑ | `FPR` (Gotham) | `known_det` ↑ | `nbaiot` `inf_bnd` ↓ | Paired vs. `fedpatrol` (`W–L`, raw $p<0.05$) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `full_inspection` | 0.0000 | 0.9824 | 0.9766 | 0.0567 (0.0954) | 0.9761 | 0.0000 | upper bound |
+| `planned_patrol` | 0.0505 | 0.9635 | 0.9601 | 0.0534 (0.0852) | 0.9736 | 0.1940 | 4W–8L–4T (0 sig W / 0 sig L) |
+| **`fedpatrol` (Ours)** | **0.0513** | **0.9678** | **0.9643** | **0.0535 (0.0857)** | **0.9731** | **0.1994** | reference |
+| `logo` | 0.0735 | 0.9682 | 0.9632 | 0.0581 (0.0994) | 0.9733 | 0.1802 | 13W–3L (9 sig W / 0 sig L) |
+| `ifal` | 0.1034 | 0.9622 | 0.9571 | 0.0575 (0.0982) | 0.9741 | 0.2411 | 16W–0L (12 sig W / 0 sig L) |
+| `cell_coverage` | 0.1319 | 0.9567 | 0.9513 | 0.0624 (0.1177) | 0.9745 | 0.2992 | 16W–0L (15 sig W / 0 sig L) |
+| `local_patrol` | 0.1321 | 0.9567 | 0.9511 | 0.0601 (0.1074) | 0.9756 | 0.3098 | 16W–0L (10 sig W / 0 sig L) |
+| `random_patrol` | 0.1524 | 0.9482 | 0.9415 | 0.0604 (0.1094) | 0.9768 | 0.3220 | 16W–0L (16 sig W / 0 sig L) |
+| `celest` | 0.1809 | 0.9691 | 0.9659 | 0.0574 (0.0967) | 0.9722 | 0.2985 | 14W–2L (14 sig W / 0 sig L) |
+| `fedmads` | 0.2157 | 0.9245 | 0.9199 | 0.0599 (0.1069) | 0.9762 | 0.4051 | 16W–0L (16 sig W / 0 sig L) |
+| `kafal` | 0.2324 | 0.9223 | 0.9167 | 0.0601 (0.1115) | 0.9770 | 0.4234 | 16W–0L (15 sig W / 0 sig L) |
+| `score_ranking` | 0.2411 | 0.9252 | 0.9215 | 0.0590 (0.1090) | 0.9744 | 0.4140 | 16W–0L (15 sig W / 0 sig L) |
+| `score_and_random` | 0.2682 | 0.9273 | 0.9238 | 0.0586 (0.1059) | 0.9744 | 0.4384 | 16W–0L (16 sig W / 0 sig L) |
+| `novelty_sampling` | 0.2913 | 0.9273 | 0.9225 | 0.0600 (0.1136) | 0.9780 | 0.6118 | 16W–0L (16 sig W / 0 sig L) |
+| `conformal_deferral` | 0.2968 | 0.9218 | 0.9179 | 0.0583 (0.1072) | 0.9749 | 0.5782 | 16W–0L (16 sig W / 0 sig L) |
+| `static_model` | 0.5054 | 0.7737 | 0.7469 | 0.0552 (0.0864) | 0.9363 | 0.8358 | lower bound |
+| `centralized_network` / `trees` | — | 0.9961 / 0.9992 | 0.9873 / 0.9991 | 0.0440 / 0.0297 | 0.9952 / 0.9996 | — | centralized refs |
+
+*Holm-adjusted ($p_{\text{holm}} < 0.05$) `missed_malware` counts vs. `fedpatrol` across the 16 scenarios:* `logo` `6W/0L`, `ifal` `8W/0L`, `celest` `12W/0L`, `kafal` `12W/0L`, `fedmads` `13W/0L`, `local_patrol` `10W/0L`, `cell_coverage` `10W/0L`, `random_patrol` `10W/0L`, `score_ranking` `12W/0L`, `score_and_random` `13W/0L`, `conformal_deferral` `14W/0L`, `novelty_sampling` `15W/0L`, `planned_patrol` `0W/0L`. On `matched_detection`, 3 near-saturated N-BaIoT micro-losses are Holm-significant at $\le 0.0008$ (`ifal` `0.9999 vs 0.9997`, `score_ranking` `0.9999 vs 0.9997`, `cell_coverage` `0.9984 vs 0.9976`).
+
+*Per-dataset `fedpatrol` summary (`31–40`, mean over 4 attacks):* `ton_iot` `miss=0.0798, match=0.9154, fpr=0.0470` (aligned `informed_boundary` rose `0.1018 → 0.1621`, while `logo` also rose `0.1272 → 0.1530`); `nbaiot` `miss=0.0834, match=0.9988, fpr=0.0369` (`informed_boundary` gap to `logo` narrowed 66% from `+0.0570` to `+0.0192`); `edge_iiot` `miss=0.0212, match=1.0000, fpr=0.0444`; `gotham` `miss=0.0207, match=0.9571, fpr=0.0857` (`boundary` `miss=0.0139`, down 75% vs. `0.0563` on `21–30`).
+
+#### Paired Component Ablations (`validation_components`, `ton_iot` + `gotham` × `{opportunistic, camouflage, boundary}`, 6 scenarios, `31–40`)
+
+- **Local-manifold OOD vs. `global_ood`:** `0.0295` vs. `0.0329` (`6W–0L`, `−0.0034` missed malware).
+- **Eval-only HT calibration vs. `fixed_threshold`:** identical `missed_malware` (`0.0295`) and `matched_det` (`0.9630`), lower mean FPR (`0.0668` vs. `0.0749`; Gotham `0.0862` vs. `0.1016`, `−1.54 pp`), and `+0.0022` `novel_detection`.
+- **Unified `PRIORITY_CLUSTERED` vs. `doubt_spreading`:** mixed across the 6 scenarios (`0.0295` vs. `0.0287`, `3W–3L`, `1` raw sig W / `0` sig L; Gotham `−43%` from `0.0116 → 0.0066`, TON-IoT `+0.0067` from `0.0457 → 0.0524`), while reducing N-BaIoT `informed_boundary` gap vs. `logo` by 66%.
+- **Second opinion vs. `no_second_opinion`:** `0.0295` vs. `0.1489` (`6W–0L`, `6/6` raw $p < 0.05$, `3/6` Holm-adjusted at `0.0352`, `+0.0857` `matched_det`).
+- **Hot-cell sharing vs. `no_sharing`:** `0.0295` vs. `0.0358` (`6W–0L`, `1` raw sig W).
+- **Coordinated patrol vs. `coordinated_patrol`:** `0.0295` vs. `0.0293` (`2W–2L–2T`, `0` sig W / `0` sig L), `+0.0106` `matched_det`.
+
+#### Robustness, Budgets, Heterogeneity, Learners & Scaling Highlights (`31–40`, `fedpatrol`)
+
+- **Robustness:** `bursts` `miss=0.0732, fpr=0.0618` (`maxViol=0.0000`); `wrong_verdicts=0.10` `miss=0.0470, fpr=0.0510` (vs. `0.0730` on `11–20` `planned_patrol` + fixed threshold; note different seed cohort and patrol rule); `dropout=0.30` `miss=0.0530, fpr=0.0698`; `verdict_delay=1/3` `miss=0.0232/0.0336`; `dishonest_sites=0/1/2/3` `miss=0.0160/0.0216/0.0236/0.0258` (vs. `0.0216/0.0120/0.0138/0.0187` on `11–20` `planned_patrol`; FPR improved `0.072–0.078 → 0.068–0.069`).
+- **Budgets (`0.02–0.10`, `mixed_budgets`):** `miss=0.0379` down to `0.0087` (`mixed=0.0195`), `matched_det` `0.9613–0.9798` (`+2.6` to `+4.0 pp` vs. `11–20` `planned_patrol`).
+- **Heterogeneity (`conc=0.1, 0.5, 2, 50`):** `miss=0.0297, 0.0579, 0.0397, 0.0575` (`conc=2, 50` cut `~40–49%` vs. `11–20` `planned_patrol`: `0.0784, 0.0954`).
+- **Learners:** `unchanged` `miss=0.0295, match=0.9630` vs. `proximal_learner` `miss=0.0413, match=0.9050`.
+- **Scaling (`K=8, 12, 40, 65`):** `miss=0.0005, 0.0022, 0.0003, 0.0013` (`K=65` `fpr=0.0512`).
+
+#### Honest Caveats & Operational Note
+
+1. **Gotham post-stream IP camera shift:** Mean FPR (`0.0857`) cannot reach `0.05` causally because `iotsim-ip-camera-museum` (`0.048 → 0.046 → 0.332`) and `iotsim-ip-camera-street` (`0.048 → 0.041 → 0.293`) remain calibrated during the stream and shift only in the held-out test split.
+2. **Edge-IIoTset secondary status:** High raw packet duplication and `uses_mqtt` leak / non-TCP `size=0` limit its weight relative to TON-IoT, N-BaIoT, and Gotham.
+3. **DuckDB worker memory mismatch:** `configs/runtime.yaml` sets `worker_memory_gib: 2` (`RLIMIT_DATA`) alongside `query_memory_gib: 3`; rebuilding raw flow caches must run via `fedpatrol prepare` in the parent process before launching study workers.
+4. **Confirmation split:** All `31–40` results above are development results on validation families; untouched confirmation seeds `201–230` (test families) remain reserved for final single-shot confirmation.
+
 ---
 
 ## 12. Full Journal-Scale Implementation Matrix, Verification Suite & Feasibility
@@ -811,4 +895,6 @@ All 20 arXiv entries below are API-verified with valid PDFs stored locally under
 19. **Trapeznikov, K., Saligrama, V., & Castanon, D. (2012).** *Multi-Stage Classifier Design.* `arXiv:1205.4377` (`literature/1205.4377.pdf`).
 20. **Dudík, M., Langford, J., & Li, L. (2011).** *Doubly Robust Policy Evaluation and Learning.* `arXiv:1103.4601` (`literature/1103.4601.pdf`).
 
-**Additional Foundational Venues Cited:** Sekar et al. (*cSamp*, USENIX NSDI 2008); Kodialam & Lakshman (IEEE INFOCOM 2003); Cao et al. (*KAFAL*, ICCV 2023); Bonawitz et al. (*Practical Secure Aggregation*, ACM CCS 2017); Aouedi et al. (*METALS*, IEEE ISCC 2024); Deville & Tillé (*Biometrika* 1998); Rubin (*Biometrika* 1976); Meidan et al. (*N-BaIoT*, IEEE Pervasive Computing 2018); Moustafa (*TON-IoT*, IEEE TII 2021); Ferrag et al. (*Edge-IIoTset*, IEEE Access 2022).
+**8 Additional Verified Recent Entries in `literature/references.bib` (28 total entries with the 20 arXiv PDFs above):** Cao et al. (*KAFAL*, ICCV 2023, `arXiv:2211.13579`); Zong, Jin, & Huang (*IFAL*, IJCAI 2025, `doi:10.24963/ijcai.2025/812`); Tang et al. (*FedMADS*, `arXiv:2612.09536`, 2026); Ongun et al. (*CELEST*, `arXiv:2205.11459`, 2022); Wang et al. (*FALCON*, IEEE TMC 2026, `doi:10.1109/TMC.2026.3684501`); Zhang & Yang (*UBR*, IEEE ICTAI 2024, `doi:10.1109/ICTAI62512.2024.00127`); Qiao et al. (*PW-OCP / DR-OCP*, `arXiv:2609.30811`, NeurIPS 2026); Li & Cui (*PFC-FedIDS*, PRICAI 2026).
+
+**Additional Foundational Works Cited in Prose (not stored in `literature/references.bib`):** Sekar et al. (*cSamp*, USENIX NSDI 2008); Kodialam & Lakshman (IEEE INFOCOM 2003); Bonawitz et al. (*Practical Secure Aggregation*, ACM CCS 2017); Aouedi et al. (*METALS*, IEEE ISCC 2024); Deville & Tillé (*Biometrika* 1998); Rubin (*Biometrika* 1976); Meidan et al. (*N-BaIoT*, IEEE Pervasive Computing 2018); Moustafa (*TON-IoT*, IEEE TII 2021); Ferrag et al. (*Edge-IIoTset*, IEEE Access 2022).

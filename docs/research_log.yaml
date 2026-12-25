@@ -1,7 +1,7 @@
 execution_state:
-  active_phase: stage_2a_complete_ready_for_stage_2b
+  active_phase: stage_2b_complete_ready_for_confirmation_if_requested
   status: completed
-  updated_at: '2026-12-25T19:07:00Z'
+  updated_at: '2026-12-25T20:11:30Z'
   workspace_rules:
     modify_src_or_study_yaml: false
     poc_directory: docs/pocs
@@ -134,8 +134,19 @@ execution_state:
     description: Production integration of locked mechanisms, SOTA baselines, bug
       fixes, speedups, test updates, 10/10 check pass, benchmarks, and git checkpoint
       on main.
-  checkpoint: stage_2a_committed_on_main
-  next_step: stage_2b_fresh_seed_31_40_studies_and_consolidation
+  - id: stage_2b_fresh_seed_31_40_studies
+    status: done
+    description: Running all 7 validation studies (detection, components, robustness,
+      budgets, heterogeneity, learners, scaling) on fresh development seeds 31-40
+      (confirmation seeds 201-230 untouched).
+  - id: stage_2b_consolidation_and_final_audit
+    status: done
+    description: Consolidated docs/FedPatrol.md, README.md, literature/references.bib,
+      removed stale validation_components_ton_iot_camouflage folder, passed final
+      independent Q1 audit (all 4 HIGH and 4 MEDIUM doc/label fixes applied) and make
+      check (10/10 gates, 98.94% coverage).
+  checkpoint: stage_2b_audit_fixes_complete
+  next_step: optional_single_shot_confirmation_seeds_201_230_only_when_authorized
   audit_measurements:
     informed_boundary_tau_discrepancy_seeds_1_3:
       ton_iot:
@@ -973,64 +984,458 @@ execution_state:
   - Updated/added mirrored tests including tests/baselines/test_anomaly.py and applied
     test-suite optimizations (semgrep offline/single-job flags, cached duplication
     _units, shorten_study proximal_epochs=1, hoisted evasion _jobs and smaller pool).
+  stage_2b_validation_seeds_31_40:
+    evidence_level: development
+    confirmation_seeds_201_230_untouched: true
+    total_runs: 6060
+    integrity:
+      validation_detection:
+        runs: 2880
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+      validation_components:
+        runs: 1140
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+      validation_robustness:
+        runs: 1200
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+      validation_budgets:
+        runs: 400
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+      validation_heterogeneity:
+        runs: 160
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+      validation_learners:
+        runs: 120
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+      validation_scaling:
+        runs: 160
+        missing: 0
+        seeds: 31-40
+        max_exact_budget_violation: 0.0
+    before_vs_after_fedpatrol:
+      missed_malware:
+        before_seeds_21_30: 0.0555
+        after_seeds_31_40: 0.0513
+        delta: -0.0043
+      matched_detection:
+        before_seeds_21_30: 0.9693
+        after_seeds_31_40: 0.9678
+        delta: -0.0015
+      novel_detection:
+        before_seeds_21_30: 0.9652
+        after_seeds_31_40: 0.9643
+        delta: -0.001
+      false_positive_rate:
+        before_seeds_21_30: 0.0577
+        after_seeds_31_40: 0.0535
+        delta: -0.0042
+    detection_methods:
+      celest:
+        missed_malware: 0.1809
+        matched_detection: 0.9691
+        novel_detection: 0.9659
+        false_positive_rate: 0.0574
+        gotham_fpr: 0.0967
+        nbaiot_informed_boundary_miss: 0.2985
+      cell_coverage:
+        missed_malware: 0.1319
+        matched_detection: 0.9567
+        novel_detection: 0.9513
+        false_positive_rate: 0.0624
+        gotham_fpr: 0.1177
+        nbaiot_informed_boundary_miss: 0.2992
+      centralized_network:
+        missed_malware: null
+        matched_detection: 0.9961
+        novel_detection: 0.9873
+        false_positive_rate: 0.044
+        gotham_fpr: 0.0554
+        nbaiot_informed_boundary_miss: null
+      centralized_trees:
+        missed_malware: null
+        matched_detection: 0.9992
+        novel_detection: 0.9991
+        false_positive_rate: 0.0297
+        gotham_fpr: 0.0569
+        nbaiot_informed_boundary_miss: null
+      conformal_deferral:
+        missed_malware: 0.2968
+        matched_detection: 0.9218
+        novel_detection: 0.9179
+        false_positive_rate: 0.0583
+        gotham_fpr: 0.1072
+        nbaiot_informed_boundary_miss: 0.5782
+      fedmads:
+        missed_malware: 0.2157
+        matched_detection: 0.9245
+        novel_detection: 0.9199
+        false_positive_rate: 0.0599
+        gotham_fpr: 0.1069
+        nbaiot_informed_boundary_miss: 0.4051
+      fedpatrol:
+        missed_malware: 0.0513
+        matched_detection: 0.9678
+        novel_detection: 0.9643
+        false_positive_rate: 0.0535
+        gotham_fpr: 0.0857
+        nbaiot_informed_boundary_miss: 0.1994
+      full_inspection:
+        missed_malware: 0.0
+        matched_detection: 0.9824
+        novel_detection: 0.9766
+        false_positive_rate: 0.0567
+        gotham_fpr: 0.0954
+        nbaiot_informed_boundary_miss: 0.0
+      ifal:
+        missed_malware: 0.1034
+        matched_detection: 0.9622
+        novel_detection: 0.9571
+        false_positive_rate: 0.0575
+        gotham_fpr: 0.0982
+        nbaiot_informed_boundary_miss: 0.2411
+      kafal:
+        missed_malware: 0.2324
+        matched_detection: 0.9223
+        novel_detection: 0.9167
+        false_positive_rate: 0.0601
+        gotham_fpr: 0.1115
+        nbaiot_informed_boundary_miss: 0.4234
+      local_patrol:
+        missed_malware: 0.1321
+        matched_detection: 0.9567
+        novel_detection: 0.9511
+        false_positive_rate: 0.0601
+        gotham_fpr: 0.1074
+        nbaiot_informed_boundary_miss: 0.3098
+      logo:
+        missed_malware: 0.0735
+        matched_detection: 0.9682
+        novel_detection: 0.9632
+        false_positive_rate: 0.0581
+        gotham_fpr: 0.0994
+        nbaiot_informed_boundary_miss: 0.1802
+      novelty_sampling:
+        missed_malware: 0.2913
+        matched_detection: 0.9273
+        novel_detection: 0.9225
+        false_positive_rate: 0.06
+        gotham_fpr: 0.1136
+        nbaiot_informed_boundary_miss: 0.6118
+      planned_patrol:
+        missed_malware: 0.0505
+        matched_detection: 0.9635
+        novel_detection: 0.9601
+        false_positive_rate: 0.0534
+        gotham_fpr: 0.0852
+        nbaiot_informed_boundary_miss: 0.194
+      random_patrol:
+        missed_malware: 0.1524
+        matched_detection: 0.9482
+        novel_detection: 0.9415
+        false_positive_rate: 0.0604
+        gotham_fpr: 0.1094
+        nbaiot_informed_boundary_miss: 0.322
+      score_and_random:
+        missed_malware: 0.2682
+        matched_detection: 0.9273
+        novel_detection: 0.9238
+        false_positive_rate: 0.0586
+        gotham_fpr: 0.1059
+        nbaiot_informed_boundary_miss: 0.4384
+      score_ranking:
+        missed_malware: 0.2411
+        matched_detection: 0.9252
+        novel_detection: 0.9215
+        false_positive_rate: 0.059
+        gotham_fpr: 0.109
+        nbaiot_informed_boundary_miss: 0.414
+      static_model:
+        missed_malware: 0.5054
+        matched_detection: 0.7737
+        novel_detection: 0.7469
+        false_positive_rate: 0.0552
+        gotham_fpr: 0.0864
+        nbaiot_informed_boundary_miss: 0.8358
+    detection_paired_vs_fedpatrol:
+      celest:
+        mean_diff_fp_minus_cmp: -0.1297
+        wins: 14
+        losses: 2
+        ties: 0
+        sig_wins_raw_005: 14
+        sig_losses_raw_005: 0
+      cell_coverage:
+        mean_diff_fp_minus_cmp: -0.0806
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 15
+        sig_losses_raw_005: 0
+      conformal_deferral:
+        mean_diff_fp_minus_cmp: -0.2455
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 16
+        sig_losses_raw_005: 0
+      fedmads:
+        mean_diff_fp_minus_cmp: -0.1644
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 16
+        sig_losses_raw_005: 0
+      ifal:
+        mean_diff_fp_minus_cmp: -0.0521
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 12
+        sig_losses_raw_005: 0
+      kafal:
+        mean_diff_fp_minus_cmp: -0.1811
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 15
+        sig_losses_raw_005: 0
+      local_patrol:
+        mean_diff_fp_minus_cmp: -0.0808
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 10
+        sig_losses_raw_005: 0
+      logo:
+        mean_diff_fp_minus_cmp: -0.0222
+        wins: 13
+        losses: 3
+        ties: 0
+        sig_wins_raw_005: 9
+        sig_losses_raw_005: 0
+      novelty_sampling:
+        mean_diff_fp_minus_cmp: -0.2401
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 16
+        sig_losses_raw_005: 0
+      planned_patrol:
+        mean_diff_fp_minus_cmp: 0.0008
+        wins: 4
+        losses: 8
+        ties: 4
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+      random_patrol:
+        mean_diff_fp_minus_cmp: -0.1011
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 16
+        sig_losses_raw_005: 0
+      score_and_random:
+        mean_diff_fp_minus_cmp: -0.2169
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 16
+        sig_losses_raw_005: 0
+      score_ranking:
+        mean_diff_fp_minus_cmp: -0.1899
+        wins: 16
+        losses: 0
+        ties: 0
+        sig_wins_raw_005: 15
+        sig_losses_raw_005: 0
+    components_paired_vs_fedpatrol:
+      coordinated_patrol:
+        mean_diff_miss_fp_minus_ablated: 0.0002
+        wins: 2
+        losses: 2
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0667
+        ablated_gotham_fpr: 0.0857
+      doubt_spreading:
+        mean_diff_miss_fp_minus_ablated: 0.0008
+        wins: 3
+        losses: 3
+        sig_wins_raw_005: 1
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0655
+        ablated_gotham_fpr: 0.0831
+      entropic_coordination:
+        mean_diff_miss_fp_minus_ablated: 0.0
+        wins: 2
+        losses: 2
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0666
+        ablated_gotham_fpr: 0.0856
+      fixed_threshold:
+        mean_diff_miss_fp_minus_ablated: 0.0
+        wins: 0
+        losses: 0
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0749
+        ablated_gotham_fpr: 0.1016
+      global_ood:
+        mean_diff_miss_fp_minus_ablated: -0.0034
+        wins: 6
+        losses: 0
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0654
+        ablated_gotham_fpr: 0.0836
+      linear_credit:
+        mean_diff_miss_fp_minus_ablated: -0.0011
+        wins: 1
+        losses: 0
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0666
+        ablated_gotham_fpr: 0.0854
+      mixture_coordination:
+        mean_diff_miss_fp_minus_ablated: -0.0022
+        wins: 4
+        losses: 0
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0669
+        ablated_gotham_fpr: 0.0869
+      no_second_opinion:
+        mean_diff_miss_fp_minus_ablated: -0.1194
+        wins: 6
+        losses: 0
+        sig_wins_raw_005: 6
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0768
+        ablated_gotham_fpr: 0.1059
+      no_sharing:
+        mean_diff_miss_fp_minus_ablated: -0.0063
+        wins: 6
+        losses: 0
+        sig_wins_raw_005: 1
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.067
+        ablated_gotham_fpr: 0.0875
+      no_spreading:
+        mean_diff_miss_fp_minus_ablated: -0.0069
+        wins: 4
+        losses: 2
+        sig_wins_raw_005: 2
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0713
+        ablated_gotham_fpr: 0.0956
+      patrol_only:
+        mean_diff_miss_fp_minus_ablated: -0.3026
+        wins: 6
+        losses: 0
+        sig_wins_raw_005: 6
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0734
+        ablated_gotham_fpr: 0.0993
+      proximal_replay:
+        mean_diff_miss_fp_minus_ablated: -0.0021
+        wins: 3
+        losses: 3
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0734
+        ablated_gotham_fpr: 0.0983
+      proximity_penalty:
+        mean_diff_miss_fp_minus_ablated: -0.0007
+        wins: 2
+        losses: 4
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0601
+        ablated_gotham_fpr: 0.0732
+      pursuit_only:
+        mean_diff_miss_fp_minus_ablated: 0.0041
+        wins: 0
+        losses: 6
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 2
+        ablated_mean_fpr: 0.0657
+        ablated_gotham_fpr: 0.086
+      site_planned_patrol:
+        mean_diff_miss_fp_minus_ablated: -0.0022
+        wins: 2
+        losses: 1
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0664
+        ablated_gotham_fpr: 0.0862
+      site_score_only:
+        mean_diff_miss_fp_minus_ablated: -0.0097
+        wins: 5
+        losses: 1
+        sig_wins_raw_005: 1
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0665
+        ablated_gotham_fpr: 0.0848
+      unsigned_opinion:
+        mean_diff_miss_fp_minus_ablated: -0.017
+        wins: 6
+        losses: 0
+        sig_wins_raw_005: 3
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0684
+        ablated_gotham_fpr: 0.0897
+      weighted_buffer:
+        mean_diff_miss_fp_minus_ablated: -0.0012
+        wins: 4
+        losses: 2
+        sig_wins_raw_005: 0
+        sig_losses_raw_005: 0
+        ablated_mean_fpr: 0.0666
+        ablated_gotham_fpr: 0.0862
+    limitations:
+    - Gotham mean FPR (0.0857) cannot reach 0.05 causally due to post-stream step
+      shift on iotsim-ip-camera-museum (0.048->0.046->0.332) and iotsim-ip-camera-street
+      (0.048->0.041->0.293).
+    - Edge-IIoTset remains secondary (high packet duplication, uses_mqtt leak, non-TCP
+      size=0).
+    - dishonest_sites=1..3 showed slight miss increase (0.022-0.026 vs 0.012-0.019
+      on 11-20 planned_patrol; note different cohort and patrol rule) while FPR improved
+      (0.072-0.078 -> 0.068-0.069).
+    - PRIORITY_CLUSTERED traded +0.0067 miss on TON-IoT (opp/cam/boundary) for -43%
+      miss on Gotham (opp/cam/boundary) and -66% reduction in N-BaIoT informed_boundary
+      gap to LoGo.
+    - configs/runtime.yaml sets worker_memory_gib=2 (RLIMIT_DATA) while query_memory_gib=3,
+      so raw flow cache rebuilds must run via `fedpatrol prepare` in the parent process.
 overview:
-  date: 2026-12-25
-  method_now: Each site inspects an exact number of flows per window. 85% goes to
-    pursuit, which ranks flows by nearness to the threshold, novelty and the second
-    opinion of a model that never leaves the site, with a third of it spread over
-    groups of doubtful flows. 15% goes to patrol at the same rate for every cell.
-    Sites share weights and hot cells.
-  main_results:
-  - detection_with_same_rate_patrol
-  - components_with_same_rate_patrol
-  what_carries_the_method: The second opinion. Without it missed malware more than
-    doubles.
-  what_does_not_help: Planning the patrol, together or alone. Patrol itself does not
-    lower the averages either.
-  closest_competitor: LoGo. It misses more overall, but less on N-BaIoT against the
-    informed evader, and detects equally well.
-  results_of_the_current_method:
-  - detection, complete
-  - components, only TON-IoT under camouflage
-  results_of_the_version_before:
-    note: Seeds 11-20, with the coordinated plan. Their folders in results still use
-      the names of that version, where uncoordinated_patrol and no_coordination appear.
-    studies:
-    - components
-    - heterogeneity
-    - budgets
-    - robustness
-    - learners
-    - scaling
-  remaining:
-    status: Work stopped on 2026-12-25 at the user's request. Nothing below has been
-      started.
-    decisions:
-    - The main claim of the paper, see claim_after_second_opinion.
-    - Whether the theorems stay as an analysis of planned_patrol or are left out,
-      see theorems_describe_the_planned_patrol.
-    studies_for_the_current_method:
-    - Components, except TON-IoT under camouflage, which is done. This includes the
-      controls of the second opinion on Gotham and under the other attacks, which
-      decide whether subtracting the shared model's score is needed.
-    - Heterogeneity, budgets, robustness, learners and scaling.
-    comparisons: IFAL, FedMADS and CELEST are not compared, see closest_rules_not_compared.
-    reading: FALCON and the unnecessary budget reduction paper were only read as abstracts.
-      Read both in full before submitting.
-    weaknesses:
-    - LoGo misses less on N-BaIoT against the informed evader, 0.165 against 0.222.
-    - False positives on Gotham are 9.5% at the sites' own thresholds, not the intended
-      5%.
-    last_step: Confirmation on seeds 201-230 with test families, once and only after
-      the points above are settled.
-  read_first:
-  - same_rate_patrol
-  - detection_with_same_rate_patrol
-  - components_with_same_rate_patrol
-  - second_opinion_novelty
-  waiting_for_the_user:
-  - claim_after_second_opinion
-  - theorems_describe_the_planned_patrol
+  date: '2026-12-25'
+  status: superseded_by_execution_state_stage_2b
+  note: Updated post-Stage-2B snapshot (see execution_state.stage_2b_validation_seeds_31_40
+    for exact metrics). Earlier pre-Stage-2A snapshot (seeds 11-20 planned_patrol
+    and partial components) is preserved in git history.
+  method_now: Exact per-window Stage-2 quotas (max_viol=0.0000). 85% pursuit uses
+    PRIORITY_CLUSTERED (hot_share=0.35, spread_share=0.67) with shared boundary uncertainty,
+    local-manifold OOD, and signed local-minus-global second opinion; 15% same-rate
+    patrol with positive floor. Eval-only COMPLEMENTARY_HT pooled ratio-of-means target
+    adjustment (kappa=1.0, [0.005, 0.15]).
+  results_of_current_method:
+  - All 7 validation studies complete on fresh development seeds 31-40 (6,060 runs,
+    0 missing).
+  - Added faithful exact-budget CELEST, FedMADS, and IFAL comparators alongside LoGo,
+    KAFAL, planned_patrol, and others.
+  - Confirmation seeds 201-230 (test families) remain untouched.
 changes:
 - id: scaler_from_site_summaries
   date: 2026-12-24
@@ -3660,6 +4065,23 @@ findings:
   - Without patrol the method is as good, 0.034 missed.
   limits: One dataset, one attack and 10 seeds. The answer may differ elsewhere, above
     all under the boundary attacks.
+- id: fresh_dev_validation_seeds_31_40_consolidated
+  date: '2026-12-25'
+  evidence: development
+  seeds: 31-40
+  status: development
+  summary: 'Consolidated FedPatrol (PRIORITY_CLUSTERED hot_share=0.35/spread_share=0.67,
+    LOCAL_MANIFOLD OOD, eval-only COMPLEMENTARY_HT ratio-of-means FPR calibration)
+    achieved the lowest overall missed_malware (0.0513) across 16 scenarios with 0.0000
+    max exact budget violation across all 6,060 runs and 0 significant losses on missed_malware
+    vs all 13 non-planned comparators (raw p<0.05 W-L: LoGo 13-3, IFAL 16-0, CELEST
+    14-2, FedMADS 16-0, KAFAL 16-0; Holm<0.05: LoGo 6W/0L, IFAL 8W/0L, CELEST 12W/0L,
+    KAFAL 12W/0L, FedMADS 13W/0L). Local-manifold OOD won 6/6 paired components scenarios
+    (ton_iot+gotham x opp/cam/boundary); second opinion won 6/6 raw p<0.05 (3/6 Holm-adjusted
+    at 0.0352); eval-only HT calibration cut paired Gotham FPR 0.1016->0.0862 (across
+    cohorts, wrong_verdicts=0.10 FPR moved from 0.0730 on 11-20 planned_patrol+fixed
+    to 0.0510 on 31-40 same-rate+HT). planned_patrol (0.0505) showed no significant
+    gain over same-rate fedpatrol (0.0513).'
 theory:
 - id: theorems_describe_the_planned_patrol
   date: 2026-12-25

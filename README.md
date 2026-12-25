@@ -1,10 +1,14 @@
 # FedPatrol
 
-FedPatrol trains a malware detector across IoT sites that can only inspect a few flows per time window. Each site spends most of its budget on suspicious flows, using the shared model and a second model trained only on its own data, and the rest on a patrol plan agreed with the other sites. Raw traffic and labels stay at the site.
+FedPatrol trains a malware detector across IoT sites under exact per-window Stage-2 inspection quotas. Each site spends most of its budget on suspicious flows using a unified priority-clustered pursuit rule (combining the shared model, a local model kept strictly at the site, and local-manifold novelty distance) and the remaining share on a uniform same-rate patrol with a positive inclusion floor. For evaluation operating points, each site adjusts its split-conformal false-positive target using an eval-only, unclipped pooled complementary Horvitz–Thompson ratio-of-means estimator. Raw traffic, labels, local models, and propensities stay at the site.
 
 ## Status
 
-The method, attacks, baselines, studies and reporting are implemented and tested on synthetic data. All studies have run on development seeds only, so there are no confirmed results yet. For the current version of the method, only the detection study and one part of the components study have run; the other tables come from the version before it. Their tables are in [`results/`](results), in folders whose names start with `validation_`. Design changes, approaches tried and findings are recorded in [`docs/research_log.yaml`](docs/research_log.yaml).
+The consolidated framework, faithful exact-budget baselines (`LoGo`, `KAFAL`, `CELEST`, `FedMADS`, `IFAL`, `planned_patrol`, `local_patrol`, `random_patrol`, `cell_coverage`, `novelty_sampling`, `conformal_deferral`, `score_and_random`, `score_ranking`), attacks (including aligned local-threshold `informed_boundary`), studies, and reporting are implemented and verified (`1,173` tests passing, `98.94%` branch coverage, all 10 quality gates green).
+
+All seven validation studies (`detection`, `components`, `robustness`, `budgets`, `heterogeneity`, `learners`, `scaling`) have been run on fresh development seeds `31–40` (`6,060` runs total, `0` missing runs, `0.0000` maximum budget violation across all exact-budget methods). Their published tables are in [`results/`](results) under `validation_*`. Untouched confirmation seeds `201–230` with test families have **not** been run.
+
+Design decisions, proof-of-concept history (`docs/pocs/`), verified fresh-seed results, limitations, and rejected approaches are recorded in [`docs/research_log.yaml`](docs/research_log.yaml).
 
 ## License
 
