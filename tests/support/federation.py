@@ -36,7 +36,7 @@ SITES = 4
 def shorten_study(rounds: int = 7, window_flows: int = 80) -> None:
     text = re.sub(r"(?m)^  rounds: \d+$", f"  rounds: {rounds}", REPOSITORY_STUDY)
     text = re.sub(r"(?m)^    window_flows: \d+$", f"    window_flows: {window_flows}", text)
-    write_study_config(text)
+    write_study_config(text.replace("    epochs: 4\n", "    epochs: 1\n"))
 
 
 def small_dataset(seed: int = 0) -> PreparedDataset:

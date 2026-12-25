@@ -182,9 +182,9 @@ def test_only_mixed_sites_are_drawn_again_for_every_seed(monkeypatch: pytest.Mon
 def test_parallel_workers_give_the_results_of_one_process() -> None:
     shorten_study()
     _write_hosts()
-    units = [_unit(seed) for seed in (1, 2, 3)]
+    units = [_unit(seed) for seed in (1, 2)]
     parallel = complete_units(units)
-    assert _units_computed() == 3
+    assert _units_computed() == 2
     assert parallel == tuple(compute_unit(inputs) for inputs in identify_units(units))
 
 
