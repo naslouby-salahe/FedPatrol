@@ -248,6 +248,16 @@ changes:
     effect: See harsh_conditions.
     status: in_use
 
+  - id: more_robustness_seeds
+    date: 2026-12-25
+    area: evaluation
+    before: The robustness study was planned with 10 confirmation seeds.
+    after: 15 confirmation seeds.
+    reason: >-
+      The study has 50 comparisons per family. With 10 seeds the smallest possible corrected p-value is 0.098, so no
+      result could ever be significant. With 15 it is 0.003. No confirmation run has been made.
+    status: in_use
+
   - id: separate_seeds_for_tuning_and_reporting
     date: 2026-12-25
     area: evaluation
@@ -492,7 +502,8 @@ findings:
   - id: detection_development
     date: 2026-12-24
     commit: 081f2a4
-    status: preliminary
+    status: replaced
+    replaced_by: detection_after_second_opinion
     evidence: development
     setup: Four datasets, three attacks, 13 methods, 3 seeds, 5% budget. 468 runs.
     result:
@@ -578,7 +589,8 @@ findings:
   - id: components_development
     date: 2026-12-24
     commit: 684aacb
-    status: preliminary
+    status: replaced
+    replaced_by: components_after_second_opinion
     evidence: development
     setup: >-
       FedPatrol with one part removed or swapped, on TON-IoT and Gotham, opportunistic and camouflage attacks,
@@ -631,7 +643,8 @@ findings:
   - id: heterogeneity_development
     date: 2026-12-24
     commit: c3a159d
-    status: preliminary
+    status: replaced
+    replaced_by: other_studies_after_second_opinion
     evidence: development
     setup: TON-IoT mixed sites, camouflage, concentrations 0.1 to 50, 3 seeds. 36 runs.
     result:
@@ -651,7 +664,8 @@ findings:
   - id: budgets_development
     date: 2026-12-24
     commit: c3a159d
-    status: preliminary
+    status: replaced
+    replaced_by: other_studies_after_second_opinion
     evidence: development
     setup: TON-IoT and Gotham, camouflage, budgets of 2, 3, 5 and 10% and mixed budgets, 3 seeds. 90 runs.
     result:
@@ -679,7 +693,8 @@ findings:
   - id: robustness_development
     date: 2026-12-24
     commit: c3a159d
-    status: preliminary
+    status: replaced
+    replaced_by: other_studies_after_second_opinion
     evidence: development
     setup: >-
       TON-IoT and Gotham, camouflage. Bursts, 30% dropout, late or wrong verdicts, and 0 to 3 dishonest sites
@@ -725,7 +740,8 @@ findings:
   - id: learners_development
     date: 2026-12-24
     commit: c3a159d
-    status: preliminary
+    status: replaced
+    replaced_by: components_after_second_opinion
     evidence: development
     setup: FedPatrol with buffered and with proximal training, TON-IoT and Gotham, all three attacks, 3 seeds. 36 runs.
     result:
@@ -744,7 +760,8 @@ findings:
   - id: scaling_development
     date: 2026-12-24
     commit: 0f7f544
-    status: preliminary
+    status: replaced
+    replaced_by: other_studies_after_second_opinion
     evidence: development
     setup: Gotham with one site per device, camouflage, 8, 12, 40 and 65 sites, 3 seeds. 36 runs.
     result:
@@ -789,7 +806,8 @@ findings:
   - id: value_of_coordination_development
     date: 2026-12-24
     commit: 500cc9f
-    status: preliminary
+    status: replaced
+    replaced_by: components_after_second_opinion
     evidence: development
     setup: >-
       FedPatrol against uncoordinated patrol in the detection, heterogeneity, budgets, robustness and scaling studies.
@@ -830,7 +848,8 @@ findings:
   - id: planner_at_each_site_development
     date: 2026-12-24
     commit: 500cc9f
-    status: preliminary
+    status: replaced
+    replaced_by: components_after_second_opinion
     evidence: development
     setup: >-
       Uncoordinated patrol, which runs the planner at each site alone, against other methods in the five studies of
@@ -853,7 +872,8 @@ findings:
   - id: exact_budgets_development
     date: 2026-12-24
     commit: 87a9627
-    status: preliminary
+    status: replaced
+    replaced_by: other_studies_after_second_opinion
     evidence: development
     setup: >-
       Conformal deferral, which meets a 5% budget only on average, against the methods with exact budgets, in the detection
@@ -979,6 +999,135 @@ findings:
       - The informed evader raises the missed malware of FedPatrol to its highest value on N-BaIoT, 0.217 against 0.153 for LoGo.
       - Patrol does not help against the informed evader either.
 
+  - id: detection_after_second_opinion
+    date: 2026-12-25
+    commit: d174fa9
+    status: preliminary
+    evidence: >-
+      development, seeds 11-20, validation families, four datasets and four attacks, 2400 runs. These seeds took no part
+      in tuning or in any choice.
+    setup: Each pair is missed malware and matched detection, averaged over the 160 runs of a method.
+    result: >-
+      FedPatrol and its uncoordinated version miss less malware than every other method with the same budget. FedPatrol misses less than local patrol in
+      130 of 160 runs and more in 10, and less than LoGo in 88 and more in 50. After correction, the 16 settings give
+      11 significant wins over local patrol and none against it, and three wins and one loss against LoGo. No method with
+      an exact budget overspent.
+    table:
+      fedpatrol: [0.060, 0.968]
+      uncoordinated_patrol: [0.060, 0.968]
+      logo: [0.068, 0.973]
+      cell_coverage: [0.108, 0.960]
+      local_patrol: [0.117, 0.958]
+      random_patrol: [0.141, 0.945]
+      kafal: [0.229, 0.912]
+      score_ranking: [0.248, 0.915]
+      score_and_random: [0.264, 0.930]
+      novelty_sampling: [0.294, 0.925]
+      conformal_deferral: [0.296, 0.932]
+      static_model: [0.486, 0.796]
+      full_inspection: [0.000, 0.982]
+    logo_missed_by_attack:
+      note: FedPatrol, then LoGo.
+      ton_iot: {opportunistic: [0.032, 0.038], camouflage: [0.032, 0.055], boundary: [0.104, 0.124], informed: [0.102, 0.096]}
+      nbaiot: {opportunistic: [0.001, 0.001], camouflage: [0.003, 0.002], boundary: [0.183, 0.149], informed: [0.226, 0.180]}
+      edge_iiot: {opportunistic: [0.001, 0.006], camouflage: [0.000, 0.012], boundary: [0.053, 0.051], informed: [0.054, 0.051]}
+      gotham: {opportunistic: [0.010, 0.055], camouflage: [0.011, 0.054], boundary: [0.064, 0.139], informed: [0.076, 0.070]}
+    losses:
+      - Coordination adds nothing. Uncoordinated patrol is better in 33 runs, worse in 34 and equal in the rest.
+      - LoGo detects more overall, significantly so on TON-IoT under camouflage (0.951 against 0.895).
+      - LoGo misses less than FedPatrol against the informed evader on all four datasets, significantly on N-BaIoT.
+      - >-
+        The lead over LoGo is smaller than on seeds 4-10 (0.037 against 0.056), which were used to choose the method and
+        had no informed evader.
+      - Networks trained on pooled data still detect more (0.990).
+    limits: >-
+      LoGo's rule for spreading doubtful flows is now part of FedPatrol, so the paper must credit it. Its own thresholds
+      still let through 9% false positives on Gotham.
+
+  - id: components_after_second_opinion
+    date: 2026-12-25
+    commit: d174fa9
+    status: preliminary
+    evidence: development, seeds 11-20, validation families, TON-IoT and Gotham, three attacks, 60 runs per version
+    setup: >-
+      One part is removed or swapped at a time. Each entry is missed malware, matched detection, and in how many runs
+      the full method misses less and more. Significant means after correction over 13 comparisons in one setting.
+    result: >-
+      The second opinion and pursuit carry the method. Without the second opinion missed malware triples, significantly
+      in four of six settings. Sharing hot cells and spreading help a little. The patrol plan and coordination do not
+      reduce missed malware.
+    table:
+      full_method: [0.042, 0.949]
+      no_second_opinion: [0.125, 0.869, 52, 5]
+      patrol_only: [0.244, 0.913, 60, 0]
+      no_sharing: [0.048, 0.948, 33, 13]
+      no_spreading: [0.046, 0.942, 30, 13]
+      no_coordination: [0.043, 0.948, 12, 12]
+      unplanned_patrol: [0.043, 0.957, 9, 12]
+      pursuit_only: [0.044, 0.957, 15, 27]
+      linear_credit: [0.044, 0.954, 11, 8]
+      mixture_coordination: [0.043, 0.949, 11, 8]
+      entropic_coordination: [0.042, 0.949, 4, 4]
+      weighted_buffer: [0.042, 0.945, 21, 15]
+      proximity_penalty: [0.041, 0.951, 13, 22]
+      proximal_replay: [0.049, 0.898, 32, 21]
+      proximal_learner: [0.072, 0.891, 37, 15]
+    losses:
+      - >-
+        Planning the patrol lowers detection on TON-IoT under camouflage, significantly: 0.895 matched detection against
+        0.947 when every cell gets the same rate and 0.948 without patrol. This is also where LoGo leads (0.951).
+      - Coordination ties with no coordination, 12 runs each way.
+      - Without patrol the averages are as good. Patrol lowers missed malware only on Gotham under the boundary attack, 0.064 against 0.077.
+    possible_reason: >-
+      The camouflage attacker moves to the cells the plan covers least, so the inspected malware is less varied and
+      teaches the model less. This was not tested.
+
+  - id: other_studies_after_second_opinion
+    date: 2026-12-25
+    commit: d174fa9
+    status: preliminary
+    evidence: >-
+      development, seeds 11-20, validation families, camouflage attack. Heterogeneity on TON-IoT, budgets and robustness
+      on TON-IoT and Gotham, scaling on Gotham. 1920 runs, none missing.
+    result: >-
+      FedPatrol misses less than local and random patrol on average in every condition of the four studies, from 2% to
+      10% budgets, from 8 to 65 sites, and with late or wrong verdicts, absent sites, bursts and dishonest sites. Its
+      uncoordinated version does the same.
+    table:
+      note: Missed malware of FedPatrol, uncoordinated patrol and local patrol.
+      budget_2_percent: [0.036, 0.036, 0.096]
+      budget_3_percent: [0.021, 0.024, 0.085]
+      budget_5_percent: [0.022, 0.021, 0.059]
+      budget_10_percent: [0.015, 0.016, 0.037]
+      different_budget_per_site: [0.020, 0.025, 0.043]
+      bursts: [0.076, 0.077, 0.158]
+      dropout_30_percent: [0.061, 0.065, 0.117]
+      verdicts_1_round_late: [0.023, 0.026, 0.071]
+      verdicts_3_rounds_late: [0.035, 0.036, 0.096]
+      wrong_verdicts_5_percent: [0.038, 0.035, 0.117]
+      wrong_verdicts_10_percent: [0.056, 0.055, 0.143]
+      one_dishonest_site: [0.012, 0.023, 0.083]
+      two_dishonest_sites: [0.014, 0.025, 0.112]
+      three_dishonest_sites: [0.019, 0.028, 0.120]
+      concentration_0.1: [0.026, 0.026, 0.050]
+      concentration_0.5: [0.051, 0.046, 0.080]
+      concentration_2: [0.078, 0.078, 0.130]
+      concentration_50: [0.095, 0.099, 0.100]
+      sites_8: [0.002, 0.002, 0.006]
+      sites_12: [0.002, 0.002, 0.005]
+      sites_40: [0.002, 0.002, 0.013]
+      sites_65: [0.005, 0.005, 0.017]
+    exact_budgets: >-
+      Conformal deferral exceeded its budget in every run, by up to 5.0 points in one window. No other method did.
+    losses:
+      - When sites are nearly identical (concentration 50), the lead over local patrol disappears.
+      - >-
+        FedPatrol misses less with dishonest sites than without them on TON-IoT (0.011 against 0.032), and only there does
+        coordination help. Forged credit probably pushes the plan, and with it the attacker, into a few cells that
+        pursuit then watches. It is a side effect of this attacker, not a strength to claim.
+      - The comparisons of the robustness study cannot be significant with 10 seeds, see more_robustness_seeds.
+      - LoGo is not part of these four studies. A small check with it is in harsh_conditions.
+
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
@@ -998,6 +1147,23 @@ theory:
     status: open
 
 questions:
+  - id: claim_after_second_opinion
+    question: >-
+      The main claim names exact budgets, sharing hot cells and the planner at each site. With the second opinion, the
+      planner no longer reduces missed malware and sharing helps a little. Most of the gain now comes from the second
+      opinion. Should it become the main claim, next to exact budgets?
+    evidence: [components_after_second_opinion, detection_after_second_opinion]
+    note: Whether the second opinion is new has to be checked against the literature before it is claimed.
+    status: open
+
+  - id: planned_or_uniform_patrol
+    question: >-
+      Should patrol give every cell the same rate, or be dropped? Either gives about the same missed malware and raises
+      detection on TON-IoT under camouflage from 0.895 to about 0.947. On seeds 4-10, leaving out patrol and spreading
+      raised it from 0.899 to 0.952 too. The theory of the method is about the planned patrol, so it was kept.
+    evidence: [components_after_second_opinion, second_opinion_selected]
+    status: open
+
   - id: correction_across_conditions
     question: >-
       Holm correction covers the comparisons within one dataset, attack and measure.

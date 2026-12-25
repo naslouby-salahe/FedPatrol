@@ -359,7 +359,7 @@ experiments:
       datasets: [ton_iot, gotham]
       attacks: [camouflage]
       methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, conformal_deferral, score_ranking]
-      confirmation_seeds: 10
+      confirmation_seeds: 15
     learners:
       datasets: [ton_iot, gotham]
       attacks: [opportunistic, camouflage, boundary]

@@ -1,0 +1,449 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, opportunistic attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.032 & 0.032 & $-0.000$ [$-0.002$, $+0.002$] & 1 & 1 & $+0.00$ & Unchanged FedPatrol better \\
+No sharing & 0.032 & 0.047 & $-0.015$ [$-0.027$, $-0.005$] & 0.00781 & 0.0781 & $-0.25$ & Unchanged FedPatrol better \\
+Linear credit & 0.032 & 0.032 & $+0.000$ [$-0.002$, $+0.003$] & 1 & 1 & $-0.03$ & Unchanged FedPatrol worse \\
+Mixture coordination & 0.032 & 0.033 & $-0.000$ [$-0.002$, $+0.001$] & 0.875 & 1 & $-0.05$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.032 & 0.032 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 0.032 & 0.032 & $+0.000$ [$-0.002$, $+0.003$] & 1 & 1 & $-0.03$ & Unchanged FedPatrol worse \\
+No second opinion & 0.032 & 0.076 & $-0.044$ [$-0.060$, $-0.030$] & 0.00195 & 0.0254 & $-0.62$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.032 & 0.040 & $-0.008$ [$-0.013$, $-0.005$] & 0.00195 & 0.0254 & $-0.25$ & Unchanged FedPatrol better \\
+Pursuit only & 0.032 & 0.031 & $+0.001$ [$-0.003$, $+0.005$] & 0.297 & 1 & $+0.04$ & Unchanged FedPatrol worse \\
+Patrol only & 0.032 & 0.119 & $-0.087$ [$-0.123$, $-0.056$] & 0.00195 & 0.0254 & $-0.82$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.032 & 0.034 & $-0.001$ [$-0.007$, $+0.004$] & 0.469 & 1 & $-0.04$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.032 & 0.031 & $+0.002$ [$-0.003$, $+0.007$] & 0.904 & 1 & $+0.02$ & Unchanged FedPatrol worse \\
+Proximity penalty & 0.032 & 0.031 & $+0.001$ [$-0.002$, $+0.005$] & 0.625 & 1 & $-0.01$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, opportunistic attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.941 & 0.940 & $+0.000$ [$-0.004$, $+0.004$] & 0.232 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+No sharing & 0.941 & 0.944 & $-0.003$ [$-0.019$, $+0.012$] & 0.922 & 1 & $-0.06$ & Unchanged FedPatrol worse \\
+Linear credit & 0.941 & 0.939 & $+0.002$ [$-0.001$, $+0.005$] & 0.193 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+Mixture coordination & 0.941 & 0.938 & $+0.003$ [$-0.001$, $+0.007$] & 0.203 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.941 & 0.940 & $+0.001$ [$-0.000$, $+0.003$] & 0.312 & 1 & $+0.07$ & Unchanged FedPatrol better \\
+Unplanned patrol & 0.941 & 0.939 & $+0.002$ [$-0.001$, $+0.005$] & 0.193 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+No second opinion & 0.941 & 0.854 & $+0.087$ [$+0.059$, $+0.118$] & 0.00195 & 0.0254 & $+1.00$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.941 & 0.927 & $+0.013$ [$+0.005$, $+0.022$] & 0.0371 & 0.371 & $+0.32$ & Unchanged FedPatrol better \\
+Pursuit only & 0.941 & 0.945 & $-0.004$ [$-0.014$, $+0.005$] & 0.275 & 1 & $-0.16$ & Unchanged FedPatrol worse \\
+Patrol only & 0.941 & 0.876 & $+0.065$ [$+0.037$, $+0.102$] & 0.00195 & 0.0254 & $+0.94$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.941 & 0.937 & $+0.004$ [$-0.004$, $+0.014$] & 0.492 & 1 & $+0.10$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.941 & 0.914 & $+0.027$ [$+0.008$, $+0.048$] & 0.00977 & 0.107 & $+0.54$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.941 & 0.938 & $+0.002$ [$-0.004$, $+0.009$] & 0.695 & 1 & $+0.08$ & Unchanged FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, opportunistic attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.943 & 0.942 & $+0.001$ [$-0.004$, $+0.005$] & 0.16 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+No sharing & 0.943 & 0.945 & $-0.002$ [$-0.016$, $+0.011$] & 0.922 & 1 & $-0.06$ & Unchanged FedPatrol worse \\
+Linear credit & 0.943 & 0.941 & $+0.002$ [$-0.001$, $+0.005$] & 0.193 & 1 & $+0.02$ & Unchanged FedPatrol better \\
+Mixture coordination & 0.943 & 0.940 & $+0.003$ [$-0.001$, $+0.007$] & 0.275 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.943 & 0.942 & $+0.001$ [$-0.001$, $+0.003$] & 0.312 & 1 & $+0.01$ & Unchanged FedPatrol better \\
+Unplanned patrol & 0.943 & 0.941 & $+0.002$ [$-0.001$, $+0.005$] & 0.193 & 1 & $+0.02$ & Unchanged FedPatrol better \\
+No second opinion & 0.943 & 0.869 & $+0.074$ [$+0.051$, $+0.100$] & 0.00195 & 0.0254 & $+0.98$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.943 & 0.931 & $+0.013$ [$+0.004$, $+0.021$] & 0.0645 & 0.645 & $+0.28$ & Unchanged FedPatrol better \\
+Pursuit only & 0.943 & 0.947 & $-0.004$ [$-0.014$, $+0.005$] & 0.275 & 1 & $-0.18$ & Unchanged FedPatrol worse \\
+Patrol only & 0.943 & 0.887 & $+0.056$ [$+0.031$, $+0.089$] & 0.00195 & 0.0254 & $+0.94$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.943 & 0.939 & $+0.005$ [$-0.003$, $+0.014$] & 0.375 & 1 & $+0.10$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.943 & 0.911 & $+0.032$ [$+0.015$, $+0.050$] & 0.00391 & 0.043 & $+0.62$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.943 & 0.940 & $+0.003$ [$-0.002$, $+0.010$] & 0.432 & 1 & $+0.08$ & Unchanged FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.032 & 0.031 & $+0.001$ [$-0.005$, $+0.007$] & 0.432 & 1 & $+0.04$ & Unchanged FedPatrol worse \\
+No sharing & 0.032 & 0.039 & $-0.006$ [$-0.012$, $-0.000$] & 0.129 & 1 & $-0.12$ & Unchanged FedPatrol better \\
+Linear credit & 0.032 & 0.039 & $-0.007$ [$-0.021$, $+0.005$] & 0.516 & 1 & $-0.02$ & Unchanged FedPatrol better \\
+Mixture coordination & 0.032 & 0.035 & $-0.002$ [$-0.009$, $+0.006$] & 0.461 & 1 & $-0.05$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.032 & 0.032 & $+0.000$ [$-0.001$, $+0.001$] & 1 & 1 & $+0.00$ & Unchanged FedPatrol worse \\
+Unplanned patrol & 0.032 & 0.036 & $-0.003$ [$-0.022$, $+0.013$] & 0.846 & 1 & $+0.13$ & Unchanged FedPatrol better \\
+No second opinion & 0.032 & 0.044 & $-0.012$ [$-0.030$, $+0.003$] & 0.508 & 1 & $-0.13$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.032 & 0.039 & $-0.006$ [$-0.014$, $+0.000$] & 0.219 & 1 & $-0.13$ & Unchanged FedPatrol better \\
+Pursuit only & 0.032 & 0.035 & $-0.003$ [$-0.023$, $+0.015$] & 0.869 & 1 & $+0.20$ & Unchanged FedPatrol better \\
+Patrol only & 0.032 & 0.139 & $-0.107$ [$-0.142$, $-0.070$] & 0.00195 & 0.0254 & $-0.84$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.032 & 0.031 & $+0.002$ [$-0.007$, $+0.010$] & 0.826 & 1 & $+0.03$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 0.032 & 0.035 & $-0.003$ [$-0.014$, $+0.007$] & 0.91 & 1 & $-0.09$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.032 & 0.034 & $-0.001$ [$-0.006$, $+0.003$] & 0.938 & 1 & $-0.04$ & Unchanged FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.884 & 0.883 & $+0.002$ [$-0.017$, $+0.021$] & 0.846 & 1 & $+0.02$ & Unchanged FedPatrol better \\
+No sharing & 0.884 & 0.883 & $+0.001$ [$-0.015$, $+0.017$] & 0.846 & 1 & $-0.02$ & Unchanged FedPatrol better \\
+Linear credit & 0.884 & 0.921 & $-0.036$ [$-0.067$, $-0.008$] & 0.0645 & 0.516 & $-0.50$ & Unchanged FedPatrol worse \\
+Mixture coordination & 0.884 & 0.890 & $-0.005$ [$-0.013$, $+0.003$] & 0.16 & 0.961 & $-0.08$ & Unchanged FedPatrol worse \\
+Entropic coordination & 0.884 & 0.883 & $+0.001$ [$-0.003$, $+0.005$] & 0.742 & 1 & $+0.02$ & Unchanged FedPatrol better \\
+Unplanned patrol & 0.884 & 0.945 & $-0.061$ [$-0.088$, $-0.035$] & 0.00195 & 0.0254 & $-0.84$ & Unchanged FedPatrol worse \\
+No second opinion & 0.884 & 0.825 & $+0.059$ [$+0.032$, $+0.086$] & 0.00586 & 0.0645 & $+0.60$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.884 & 0.868 & $+0.017$ [$+0.001$, $+0.040$] & 0.131 & 0.916 & $+0.18$ & Unchanged FedPatrol better \\
+Pursuit only & 0.884 & 0.947 & $-0.062$ [$-0.086$, $-0.038$] & 0.00195 & 0.0254 & $-0.90$ & Unchanged FedPatrol worse \\
+Patrol only & 0.884 & 0.845 & $+0.039$ [$+0.017$, $+0.062$] & 0.0137 & 0.137 & $+0.46$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.884 & 0.879 & $+0.006$ [$-0.011$, $+0.018$] & 0.193 & 0.967 & $+0.14$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.884 & 0.852 & $+0.033$ [$+0.007$, $+0.057$] & 0.0371 & 0.334 & $+0.38$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.884 & 0.890 & $-0.005$ [$-0.027$, $+0.008$] & 0.322 & 1 & $+0.00$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.895 & 0.892 & $+0.002$ [$-0.009$, $+0.016$] & 0.922 & 1 & $-0.02$ & Unchanged FedPatrol better \\
+No sharing & 0.895 & 0.893 & $+0.002$ [$-0.011$, $+0.015$] & 1 & 1 & $-0.02$ & Unchanged FedPatrol better \\
+Linear credit & 0.895 & 0.928 & $-0.033$ [$-0.064$, $-0.005$] & 0.084 & 0.504 & $-0.50$ & Unchanged FedPatrol worse \\
+Mixture coordination & 0.895 & 0.903 & $-0.008$ [$-0.014$, $-0.002$] & 0.0645 & 0.451 & $-0.18$ & Unchanged FedPatrol worse \\
+Entropic coordination & 0.895 & 0.893 & $+0.001$ [$-0.002$, $+0.005$] & 0.469 & 1 & $+0.05$ & Unchanged FedPatrol better \\
+Unplanned patrol & 0.895 & 0.947 & $-0.053$ [$-0.078$, $-0.029$] & 0.00391 & 0.0469 & $-0.78$ & Unchanged FedPatrol worse \\
+No second opinion & 0.895 & 0.836 & $+0.058$ [$+0.033$, $+0.083$] & 0.00586 & 0.0645 & $+0.66$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.895 & 0.879 & $+0.015$ [$-0.001$, $+0.038$] & 0.232 & 1 & $+0.16$ & Unchanged FedPatrol better \\
+Pursuit only & 0.895 & 0.948 & $-0.054$ [$-0.077$, $-0.032$] & 0.00195 & 0.0254 & $-0.86$ & Unchanged FedPatrol worse \\
+Patrol only & 0.895 & 0.863 & $+0.031$ [$+0.010$, $+0.051$] & 0.0371 & 0.334 & $+0.40$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.895 & 0.886 & $+0.009$ [$-0.001$, $+0.018$] & 0.0488 & 0.391 & $+0.28$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.895 & 0.858 & $+0.037$ [$+0.016$, $+0.060$] & 0.00977 & 0.0977 & $+0.58$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.895 & 0.898 & $-0.003$ [$-0.023$, $+0.009$] & 0.322 & 1 & $+0.00$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, boundary attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.104 & 0.109 & $-0.004$ [$-0.010$, $+0.001$] & 0.203 & 1 & $-0.08$ & Unchanged FedPatrol better \\
+No sharing & 0.104 & 0.107 & $-0.003$ [$-0.013$, $+0.008$] & 0.652 & 1 & $+0.03$ & Unchanged FedPatrol better \\
+Linear credit & 0.104 & 0.105 & $-0.001$ [$-0.006$, $+0.004$] & 0.719 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+Mixture coordination & 0.104 & 0.104 & $-0.000$ [$-0.004$, $+0.003$] & 0.812 & 1 & $+0.01$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.104 & 0.105 & $-0.001$ [$-0.005$, $+0.003$] & 0.719 & 1 & $-0.06$ & Unchanged FedPatrol better \\
+Unplanned patrol & 0.104 & 0.105 & $-0.001$ [$-0.006$, $+0.004$] & 0.719 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+No second opinion & 0.104 & 0.219 & $-0.115$ [$-0.143$, $-0.088$] & 0.00195 & 0.0254 & $-0.78$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.104 & 0.113 & $-0.009$ [$-0.020$, $-0.000$] & 0.137 & 1 & $-0.15$ & Unchanged FedPatrol better \\
+Pursuit only & 0.104 & 0.099 & $+0.005$ [$+0.000$, $+0.010$] & 0.104 & 1 & $+0.11$ & Unchanged FedPatrol worse \\
+Patrol only & 0.104 & 0.488 & $-0.383$ [$-0.441$, $-0.324$] & 0.00195 & 0.0254 & $-1.00$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.104 & 0.101 & $+0.003$ [$-0.008$, $+0.016$] & 1 & 1 & $-0.03$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 0.104 & 0.127 & $-0.023$ [$-0.044$, $-0.003$] & 0.0977 & 1 & $-0.27$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.104 & 0.101 & $+0.004$ [$-0.005$, $+0.011$] & 0.225 & 1 & $+0.12$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, boundary attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.885 & 0.883 & $+0.002$ [$-0.008$, $+0.011$] & 0.695 & 1 & $-0.04$ & Unchanged FedPatrol better \\
+No sharing & 0.885 & 0.887 & $-0.002$ [$-0.011$, $+0.007$] & 0.432 & 1 & $-0.06$ & Unchanged FedPatrol worse \\
+Linear credit & 0.885 & 0.883 & $+0.002$ [$-0.006$, $+0.015$] & 0.322 & 1 & $+0.00$ & Unchanged FedPatrol better \\
+Mixture coordination & 0.885 & 0.879 & $+0.006$ [$-0.001$, $+0.018$] & 0.652 & 1 & $+0.09$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.885 & 0.891 & $-0.006$ [$-0.013$, $-0.001$] & 0.109 & 0.984 & $-0.13$ & Unchanged FedPatrol worse \\
+Unplanned patrol & 0.885 & 0.883 & $+0.002$ [$-0.006$, $+0.015$] & 0.322 & 1 & $+0.00$ & Unchanged FedPatrol better \\
+No second opinion & 0.885 & 0.842 & $+0.043$ [$+0.017$, $+0.072$] & 0.0195 & 0.234 & $+0.60$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.885 & 0.875 & $+0.010$ [$-0.006$, $+0.027$] & 0.492 & 1 & $+0.18$ & Unchanged FedPatrol better \\
+Pursuit only & 0.885 & 0.880 & $+0.005$ [$-0.000$, $+0.011$] & 0.16 & 1 & $+0.12$ & Unchanged FedPatrol better \\
+Patrol only & 0.885 & 0.838 & $+0.047$ [$+0.014$, $+0.083$] & 0.0488 & 0.537 & $+0.66$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.885 & 0.890 & $-0.005$ [$-0.022$, $+0.011$] & 0.846 & 1 & $-0.04$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 0.885 & 0.836 & $+0.049$ [$+0.033$, $+0.068$] & 0.00195 & 0.0254 & $+0.64$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.885 & 0.893 & $-0.008$ [$-0.013$, $-0.003$] & 0.084 & 0.84 & $-0.22$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, boundary attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.904 & 0.904 & $+0.001$ [$-0.005$, $+0.006$] & 1 & 1 & $-0.06$ & Unchanged FedPatrol better \\
+No sharing & 0.904 & 0.901 & $+0.003$ [$-0.002$, $+0.009$] & 0.77 & 1 & $+0.10$ & Unchanged FedPatrol better \\
+Linear credit & 0.904 & 0.903 & $+0.001$ [$-0.005$, $+0.010$] & 0.77 & 1 & $-0.06$ & Unchanged FedPatrol better \\
+Mixture coordination & 0.904 & 0.899 & $+0.005$ [$-0.001$, $+0.013$] & 0.164 & 1 & $+0.13$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.904 & 0.908 & $-0.004$ [$-0.008$, $-0.001$] & 0.0156 & 0.156 & $-0.25$ & Unchanged FedPatrol worse \\
+Unplanned patrol & 0.904 & 0.903 & $+0.001$ [$-0.005$, $+0.010$] & 0.77 & 1 & $-0.06$ & Unchanged FedPatrol better \\
+No second opinion & 0.904 & 0.863 & $+0.041$ [$+0.017$, $+0.071$] & 0.00977 & 0.117 & $+0.82$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.904 & 0.902 & $+0.002$ [$-0.005$, $+0.009$] & 0.846 & 1 & $+0.08$ & Unchanged FedPatrol better \\
+Pursuit only & 0.904 & 0.901 & $+0.003$ [$-0.002$, $+0.010$] & 0.492 & 1 & $-0.10$ & Unchanged FedPatrol better \\
+Patrol only & 0.904 & 0.859 & $+0.045$ [$+0.016$, $+0.082$] & 0.00977 & 0.117 & $+0.82$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.904 & 0.904 & $-0.000$ [$-0.010$, $+0.010$] & 0.922 & 1 & $+0.06$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 0.904 & 0.851 & $+0.053$ [$+0.039$, $+0.068$] & 0.00195 & 0.0254 & $+0.80$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.904 & 0.905 & $-0.001$ [$-0.003$, $+0.003$] & 0.322 & 1 & $-0.10$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, opportunistic attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 0.010 & 0.018 & $-0.008$ [$-0.016$, $-0.001$] & 0.125 & 1 & $-0.22$ & Unchanged FedPatrol better \\
+Linear credit & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Mixture coordination & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Entropic coordination & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No second opinion & 0.010 & 0.091 & $-0.081$ [$-0.156$, $-0.021$] & 0.00391 & 0.0469 & $-0.52$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.010 & 0.011 & $-0.001$ [$-0.003$, $+0.001$] & 0.75 & 1 & $-0.05$ & Unchanged FedPatrol better \\
+Pursuit only & 0.010 & 0.010 & $-0.000$ [$-0.001$, $+0.001$] & 1 & 1 & $+0.00$ & Unchanged FedPatrol better \\
+Patrol only & 0.010 & 0.126 & $-0.116$ [$-0.168$, $-0.068$] & 0.00195 & 0.0254 & $-0.82$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.010 & 0.011 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.010 & 0.019 & $-0.009$ [$-0.020$, $-0.000$] & 0.156 & 1 & $-0.13$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.010 & 0.011 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, opportunistic attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.812 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+Linear credit & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Mixture coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.01$ & Unchanged FedPatrol better \\
+Entropic coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.01$ & Unchanged FedPatrol worse \\
+Unplanned patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No second opinion & 1.000 & 0.881 & $+0.119$ [$+0.061$, $+0.177$] & 0.00391 & 0.0508 & $+0.88$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 1.000 & 0.996 & $+0.004$ [$+0.000$, $+0.013$] & 0.129 & 1 & $+0.24$ & Unchanged FedPatrol better \\
+Pursuit only & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $+0.02$ & Unchanged FedPatrol better \\
+Patrol only & 1.000 & 0.983 & $+0.017$ [$+0.001$, $+0.036$] & 0.00781 & 0.0938 & $+0.61$ & Unchanged FedPatrol better \\
+Weighted buffer & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.844 & 1 & $-0.05$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 1.000 & 0.965 & $+0.035$ [$+0.011$, $+0.062$] & 0.0371 & 0.371 & $+0.39$ & Unchanged FedPatrol better \\
+Proximity penalty & 1.000 & 1.000 & $-0.000$ [$-0.000$, $-0.000$] & 0.0156 & 0.172 & $-0.25$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, opportunistic attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.25 & 1 & $-0.04$ & Unchanged FedPatrol worse \\
+Linear credit & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Mixture coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.06$ & Unchanged FedPatrol better \\
+Entropic coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.02$ & Unchanged FedPatrol worse \\
+Unplanned patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No second opinion & 1.000 & 0.883 & $+0.117$ [$+0.058$, $+0.178$] & 0.00391 & 0.0508 & $+0.82$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 1.000 & 0.999 & $+0.000$ [$-0.000$, $+0.001$] & 0.438 & 1 & $+0.12$ & Unchanged FedPatrol better \\
+Pursuit only & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.875 & 1 & $+0.06$ & Unchanged FedPatrol worse \\
+Patrol only & 1.000 & 0.982 & $+0.017$ [$+0.001$, $+0.039$] & 0.00781 & 0.0938 & $+0.60$ & Unchanged FedPatrol better \\
+Weighted buffer & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.891 & 1 & $-0.03$ & Unchanged FedPatrol better \\
+Proximal training with replay & 1.000 & 0.958 & $+0.042$ [$+0.012$, $+0.075$] & 0.0215 & 0.215 & $+0.42$ & Unchanged FedPatrol better \\
+Proximity penalty & 1.000 & 1.000 & $-0.000$ [$-0.000$, $-0.000$] & 0.00781 & 0.0938 & $-0.27$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 0.011 & 0.018 & $-0.007$ [$-0.015$, $-0.001$] & 0.125 & 1 & $-0.19$ & Unchanged FedPatrol better \\
+Linear credit & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Mixture coordination & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Entropic coordination & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & Unchanged FedPatrol worse \\
+No second opinion & 0.011 & 0.092 & $-0.081$ [$-0.155$, $-0.021$] & 0.00781 & 0.0938 & $-0.44$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.011 & 0.010 & $+0.001$ [$-0.002$, $+0.004$] & 0.625 & 1 & $+0.05$ & Unchanged FedPatrol worse \\
+Pursuit only & 0.011 & 0.011 & $+0.000$ [$-0.001$, $+0.001$] & 1 & 1 & $+0.03$ & Unchanged FedPatrol worse \\
+Patrol only & 0.011 & 0.125 & $-0.114$ [$-0.166$, $-0.067$] & 0.00195 & 0.0254 & $-0.79$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.011 & 0.011 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.011 & 0.020 & $-0.009$ [$-0.021$, $-0.000$] & 0.156 & 1 & $-0.13$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.011 & 0.011 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $-0.01$ & Unchanged FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.04$ & Unchanged FedPatrol worse \\
+Linear credit & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.05$ & Unchanged FedPatrol worse \\
+Mixture coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.07$ & Unchanged FedPatrol worse \\
+Entropic coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.06$ & Unchanged FedPatrol worse \\
+No second opinion & 1.000 & 0.879 & $+0.121$ [$+0.063$, $+0.179$] & 0.00391 & 0.0508 & $+0.94$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 1.000 & 0.996 & $+0.004$ [$-0.000$, $+0.013$] & 0.648 & 1 & $+0.09$ & Unchanged FedPatrol better \\
+Pursuit only & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.04$ & Unchanged FedPatrol worse \\
+Patrol only & 1.000 & 0.984 & $+0.016$ [$+0.001$, $+0.035$] & 0.00977 & 0.117 & $+0.62$ & Unchanged FedPatrol better \\
+Weighted buffer & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.656 & 1 & $-0.01$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 1.000 & 0.965 & $+0.035$ [$+0.011$, $+0.062$] & 0.0156 & 0.172 & $+0.45$ & Unchanged FedPatrol better \\
+Proximity penalty & 1.000 & 1.000 & $-0.000$ [$-0.000$, $-0.000$] & 0.0469 & 0.469 & $-0.29$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.08$ & Unchanged FedPatrol worse \\
+Linear credit & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.07$ & Unchanged FedPatrol worse \\
+Mixture coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.07$ & Unchanged FedPatrol worse \\
+Entropic coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.25 & 1 & $-0.06$ & Unchanged FedPatrol worse \\
+No second opinion & 1.000 & 0.874 & $+0.126$ [$+0.067$, $+0.184$] & 0.00195 & 0.0254 & $+0.98$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 1.000 & 0.998 & $+0.002$ [$-0.000$, $+0.005$] & 0.938 & 1 & $+0.01$ & Unchanged FedPatrol better \\
+Pursuit only & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.688 & 1 & $-0.05$ & Unchanged FedPatrol worse \\
+Patrol only & 1.000 & 0.982 & $+0.018$ [$+0.000$, $+0.040$] & 0.00781 & 0.0938 & $+0.42$ & Unchanged FedPatrol better \\
+Weighted buffer & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.781 & 1 & $-0.08$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 1.000 & 0.959 & $+0.041$ [$+0.012$, $+0.074$] & 0.0156 & 0.172 & $+0.50$ & Unchanged FedPatrol better \\
+Proximity penalty & 1.000 & 1.000 & $-0.000$ [$-0.000$, $-0.000$] & 0.0312 & 0.312 & $-0.30$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, boundary attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.064 & 0.064 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & Unchanged FedPatrol worse \\
+No sharing & 0.064 & 0.057 & $+0.007$ [$-0.005$, $+0.019$] & 0.375 & 1 & $+0.10$ & Unchanged FedPatrol worse \\
+Linear credit & 0.064 & 0.064 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & Unchanged FedPatrol worse \\
+Mixture coordination & 0.064 & 0.063 & $+0.001$ [$-0.001$, $+0.003$] & 1 & 1 & $+0.00$ & Unchanged FedPatrol worse \\
+Entropic coordination & 0.064 & 0.064 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 0.064 & 0.064 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & Unchanged FedPatrol worse \\
+No second opinion & 0.064 & 0.227 & $-0.163$ [$-0.232$, $-0.104$] & 0.00195 & 0.0254 & $-0.89$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.064 & 0.065 & $-0.000$ [$-0.009$, $+0.009$] & 0.945 & 1 & $-0.08$ & Unchanged FedPatrol better \\
+Pursuit only & 0.064 & 0.077 & $-0.013$ [$-0.051$, $+0.013$] & 0.754 & 1 & $+0.00$ & Unchanged FedPatrol better \\
+Patrol only & 0.064 & 0.467 & $-0.403$ [$-0.486$, $-0.312$] & 0.00195 & 0.0254 & $-0.98$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.064 & 0.064 & $+0.000$ [$-0.007$, $+0.006$] & 0.758 & 1 & $-0.05$ & Unchanged FedPatrol worse \\
+Proximal training with replay & 0.064 & 0.059 & $+0.005$ [$-0.012$, $+0.023$] & 0.557 & 1 & $+0.03$ & Unchanged FedPatrol worse \\
+Proximity penalty & 0.064 & 0.057 & $+0.008$ [$-0.000$, $+0.016$] & 0.168 & 1 & $+0.15$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, boundary attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.942 & 0.942 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 0.942 & 0.942 & $-0.000$ [$-0.000$, $+0.000$] & 0.25 & 1 & $-0.04$ & Unchanged FedPatrol worse \\
+Linear credit & 0.942 & 0.942 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Mixture coordination & 0.942 & 0.942 & $+0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $+0.03$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.942 & 0.942 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Unplanned patrol & 0.942 & 0.942 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No second opinion & 0.942 & 0.892 & $+0.049$ [$-0.010$, $+0.123$] & 0.25 & 1 & $+0.29$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.942 & 0.940 & $+0.001$ [$-0.020$, $+0.023$] & 1 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+Pursuit only & 0.942 & 0.942 & $+0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $+0.04$ & Unchanged FedPatrol better \\
+Patrol only & 0.942 & 0.908 & $+0.034$ [$+0.010$, $+0.055$] & 0.0391 & 0.43 & $+0.50$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.942 & 0.936 & $+0.006$ [$-0.000$, $+0.014$] & 0.938 & 1 & $+0.02$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.942 & 0.872 & $+0.069$ [$+0.040$, $+0.100$] & 0.00195 & 0.0254 & $+0.80$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.942 & 0.962 & $-0.021$ [$-0.037$, $-0.004$] & 0.0312 & 0.375 & $-0.20$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, boundary attack, development runs, planned seeds 11-20. Difference is Unchanged FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 13 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & Unchanged FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+No coordination & 0.950 & 0.950 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No sharing & 0.950 & 0.946 & $+0.003$ [$-0.000$, $+0.010$] & 0.812 & 1 & $-0.02$ & Unchanged FedPatrol better \\
+Linear credit & 0.950 & 0.950 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Mixture coordination & 0.950 & 0.950 & $+0.000$ [$+0.000$, $+0.000$] & 0.5 & 1 & $+0.03$ & Unchanged FedPatrol better \\
+Entropic coordination & 0.950 & 0.950 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.01$ & Unchanged FedPatrol worse \\
+Unplanned patrol & 0.950 & 0.950 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+No second opinion & 0.950 & 0.888 & $+0.062$ [$+0.005$, $+0.138$] & 0.0742 & 0.742 & $+0.43$ & Unchanged FedPatrol better \\
+No spreading of doubtful flows & 0.950 & 0.944 & $+0.006$ [$-0.015$, $+0.028$] & 0.938 & 1 & $+0.08$ & Unchanged FedPatrol better \\
+Pursuit only & 0.950 & 0.948 & $+0.002$ [$-0.000$, $+0.004$] & 0.688 & 1 & $+0.05$ & Unchanged FedPatrol better \\
+Patrol only & 0.950 & 0.906 & $+0.044$ [$+0.027$, $+0.061$] & 0.00977 & 0.117 & $+0.53$ & Unchanged FedPatrol better \\
+Weighted buffer & 0.950 & 0.939 & $+0.011$ [$-0.000$, $+0.022$] & 0.578 & 1 & $-0.02$ & Unchanged FedPatrol better \\
+Proximal training with replay & 0.950 & 0.854 & $+0.096$ [$+0.072$, $+0.122$] & 0.00195 & 0.0254 & $+0.88$ & Unchanged FedPatrol better \\
+Proximity penalty & 0.950 & 0.967 & $-0.017$ [$-0.029$, $-0.004$] & 0.0156 & 0.172 & $-0.22$ & Unchanged FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}

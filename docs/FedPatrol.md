@@ -23,6 +23,20 @@ This document is a **complete, zero-ambiguity research and implementation specif
 | `Gotham2025` 10-second bidirectional flow aggregation & `IoT-PRISM 1.3` integration | **Specified for full implementation** | §9.3 |
 | Attacked-site vs. unexposed-peer (never-attacked site) TPR, 1-epoch personalization, heterogeneous budgets, $K \in \{8,12,40,78\}$ scale-up, 30-seed H1–H4 matrix, explicit integer Byzantine counts $f \in \{1,2,3\}$ | **Specified for full implementation** | §10.4–10.5, §12.1–12.3 |
 
+### Changes to the method since the proof of concept
+
+The results in §11 come from the proof of concept, before these changes. Results of the current method, and the versions that were tried and rejected, are in [`research_log.yaml`](research_log.yaml).
+
+| Part | Before | Now |
+|---|---|---|
+| Pursuit | Boundary and novelty scores from the shared model | Adds a second opinion from a model trained only on the site's own data, which never leaves the site (Alg. 2, step 4) |
+| Pursuit | Flows ranked one by one | A third of the ranked part is spread over clusters of doubtful flows (Alg. 2, step 5) |
+| Patrol share $\kappa$ | `0.50` | `0.15` |
+| Local epochs | `2` | `4`, for every method |
+| Threat model | E1, E2 and E3 | Adds an informed boundary evader, which also knows the site's own model |
+| Reported detection | At each site's own threshold | Also at exactly 5% false positives |
+| Main claim | Coordination | Exact budgets, sharing of hot cells and the planner at each site. Coordination stays in the method |
+
 ---
 
 ## 1. Research Motivation, Operational Setting & Root-Cause Diagnosis
@@ -167,7 +181,7 @@ Exact measured `Stage1Net` round-trip model payloads (`v4_confirm_results.json`)
 | $d$, $T$ | $\mathbb{Z}_{>0}$ | Input feature dimension and number of federated rounds (`20`) |
 | $X_k^t$, $N_k^t$ | $\mathbb{R}^{N_k^t \times d}$, $\mathbb{Z}_{>0}$ | Arrival telemetry window at site $k$, round $t$, and its flow count |
 | $b_k$, $B_k$ | $(0,1)$, $\lfloor b_k N_k^t \rfloor$ | Site inspection rate budget (`0.05`) and exact integer quota |
-| $\kappa$, $m_{\text{cov}}$, $m_{\text{pur}}$ | $[0,1]$, $\mathbb{Z}_{\ge 0}$ | Patrol budget share (`0.50`), $m_{\text{cov}}=\mathrm{round}(\kappa B_k)$, $m_{\text{pur}}=B_k - m_{\text{cov}}$ |
+| $\kappa$, $m_{\text{cov}}$, $m_{\text{pur}}$ | $[0,1]$, $\mathbb{Z}_{\ge 0}$ | Patrol budget share (`0.15`), $m_{\text{cov}}=\mathrm{round}(\kappa B_k)$, $m_{\text{pur}}=B_k - m_{\text{cov}}$ |
 | $q_k$, $\bar b_k$ | $\Delta_C$, $m_{\text{cov}} / N_k^{\text{rem}}$ | Smoothed empirical profile of non-pursued flows and effective patrol rate |
 | $r_{kc}$, $\rho$ | $[\rho\bar b_k, 1]$, $(0,1)$ | Patrol probability in cell $c$ at site $k$ and minimum floor ratio (`0.30`) |
 | $\sigma$, $M$ | $(0, 0.5]$, $\mathbb{R}_{>0}$ | Design victim probability ($\min(0.5, 2/K)$) and campaign horizon (`10.0`) |
@@ -305,7 +319,8 @@ Inputs: site bootstrap benign pools {X_{k,boot}}_{k=1}^K, n_centroids M_C=32, lo
 ```text
 ALGORITHM 2: DUAL-SIGNAL-PURSUIT (Exact Inclusion Probability pi_i = 1.0)
 Inputs: logits s[0..N-1], threshold tau_k, cells c[0..N-1], hot_mask[0..C-1], ood_dist[0..N-1],
-        integer quota m_pur, h_cap=0.50, mode='boundary_ood'
+        integer quota m_pur, h_cap=0.50, mode='boundary_ood',
+        logits s_own[0..N-1] and embeddings h_own[0..N-1] of the site's own model, spread_share=0.33
 1. If m_pur <= 0 or N == 0: return all-False mask. If m_pur >= N: return all-True mask.
 2. n_hot_max = round(h_cap * m_pur); mask = zeros(N, bool).
 3. If n_hot_max > 0 and any(hot_mask):
@@ -316,11 +331,15 @@ Inputs: logits s[0..N-1], threshold tau_k, cells c[0..N-1], hot_mask[0..C-1], oo
    b_score = -|s[avail] - tau_k|.
    If mode == 'boundary_ood':
      mad_z(v) = clip((v - median(v)) / (1.4826 * median(|v - median(v)|) + 1e-4), -5.0, 5.0).
-     prio = 0.60 * mad_z(b_score) + 0.40 * mad_z(ood_dist[avail]).
+     prio = 0.60 * mad_z(b_score) + 0.40 * mad_z(ood_dist[avail]) + 0.60 * mad_z(s_own[avail] - s[avail]).
    Elif mode == 'top_score': prio = s[avail].
    Else ('boundary'):        prio = b_score.
-   Select top `rem` indices in `avail` by descending `prio`.
-5. Return mask (exact count == min(m_pur, N)).
+   n_spread = round(spread_share * rem).
+   Select top `rem - n_spread` indices in `avail` by descending `prio`.
+5. If n_spread > 0, over the flows still not selected:
+   Cluster h_own * sigmoid(-|s_own|) into n_spread groups with k-means.
+   Take the flow with the smallest |s| from each group in turn until n_spread flows are chosen.
+6. Return mask (exact count == min(m_pur, N)).
 ```
 
 *Latent Mahalanobis OOD distance (strictly on disjoint `thr_ben` embeddings $H_{\text{val}}$):*
@@ -375,7 +394,7 @@ Part B — Randomized Pairwise Dependent Rounding (pi[0..n-1], RNG):
 - **`HotCellTracker`:** `mal_counts *= 0.95`, `ben_counts *= 0.95`; for each active site add `clip(cnt, 0.0, 5.0)`.
   `mode='count'` (default): `hot = (mal_counts >= 1.0)`. `mode='lift'`: `hot = (mal_counts >= 1.0) & (mal/(mal+ben+1e-6) >= 0.25)`.
 - **`VerdictBuffer` (`cap_total = 5000`):** Split 50/50 into `cap_mal = 2500` (keep most recent 2500 rows, FIFO) and `cap_ben = 2500` (on overflow keep `1250` most recent + `1250` uniform without-replacement sample from older benign rows). Stores `(x, y, pi)`. Round-0 pre-seed per site: up to `120` `boot_ben` + up to `40` balanced known attacks (`max(1, 40 // |known_fams|)` per known family), all with `pi = 1.0`.
-- **Local Training (`local_train_buffer`, default):** `AdamW(lr=1e-3, weight_decay=1e-4)`, `epochs=2`, `batch_size=128`, `clip_grad_norm_(5.0)`. Sample weight $sw_i = w_{\text{ipw},i} \cdot w_{\text{cls},i}$ where $w_{\text{cls},i} = \min(\sqrt{n_{\text{neg}}/n_{\text{pos}}}, \text{pos\_cap})$ on positives (`pos_cap = 2.0`), $1.0$ on negatives; if `ipw_eta > 0`, $w_{\text{ipw},i} = \operatorname{clip}(\pi_i^{-\eta}, 0.1, 50.0)$ normalized to mean `1.0`. Optional FedProx term $\frac{\mu_{\text{prox}}}{2}\|\theta - \theta_t\|_2^2$.
+- **Local Training (`local_train_buffer`, default):** `AdamW(lr=1e-3, weight_decay=1e-4)`, `epochs=4`, `batch_size=128`, `clip_grad_norm_(5.0)`. Sample weight $sw_i = w_{\text{ipw},i} \cdot w_{\text{cls},i}$ where $w_{\text{cls},i} = \min(\sqrt{n_{\text{neg}}/n_{\text{pos}}}, \text{pos\_cap})$ on positives (`pos_cap = 2.0`), $1.0$ on negatives; if `ipw_eta > 0`, $w_{\text{ipw},i} = \operatorname{clip}(\pi_i^{-\eta}, 0.1, 50.0)$ normalized to mean `1.0`. Optional FedProx term $\frac{\mu_{\text{prox}}}{2}\|\theta - \theta_t\|_2^2$.
 - **Server Aggregation (`aggregate_updates`):** Sample-weighted `FedAvg` with $w_k = |X_k^t| / \sum_{j\text{ active}}|X_j^t|$. Adaptive median-norm clipping (for $K \ge 3$ and `clip_mult=2.0`): compute $\Delta_k = \theta_k - \theta_t$, $\text{cap} = \max(2.0 \cdot \mathrm{median}(\|\Delta_k\|_2), 10^{-6})$, scale any $\Delta_k$ with $\|\Delta_k\|_2 > \text{cap}$ by $\text{cap} / (\|\Delta_k\|_2 + 10^{-12})$. Optional coordinate-wise trimmed mean drops `f_trim = floor(alpha_trim * K)` extremes on each side when $K \ge 5$.
 
 ```text
@@ -400,7 +419,8 @@ For round t = 0 .. T-1:
     6. pi_rem <- Alg. 4A(r_k[c_t[rem]], m_cov, rho * bbar_k); pick <- Alg. 4B(pi_rem).
     7. Query Stage-2 oracle on (pm U rem[pick]) — EXACTLY B_k flows; push (x, y, pi) to VerdictBuffer.
     8. Compute per-cell counts (mal, ben) from inspected flows (upload uint16[2, C] to server).
-    9. Train local_epochs=2 with local_train_buffer (or optional PD-PDR plugin); upload theta_k^{t+1}.
+    9. Train local_epochs=4 with local_train_buffer (or optional PD-PDR plugin); upload theta_k^{t+1}.
+       Train the site's own model on the same buffer, starting from its own last weights; keep it at the site.
   Server updates HotCellTracker (clip_max=5.0) and runs aggregate_updates (clip_mult=2.0) -> theta_{t+1}.
   (Audit only: log unbiased HT missed-malware estimate from known pi_i.)
 ```
@@ -420,7 +440,9 @@ Exact contents of `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) plus 
 | `alpha_fpr` | $\alpha_{\text{FPR}}$ | `0.05` | float | `(0, 0.2]` | Protocol | Conformal benign FPR target |
 | `n_centroids` | $M_C$ | `32` | int | `8–64` | Frozen | Gives `C = 64` core/outer cells |
 | `codebook_mode` | — | `"input"` | str | `input \| embedding` | Frozen | Avoids drift; PoC-C selected |
-| `kappa` | $\kappa$ | `0.50` | float | `[0, 1]` | Frozen | 50/50 Patrol/Pursuit (`A5` optimal) |
+| `kappa` | $\kappa$ | `0.15` | float | `[0, 1]` | Development | Share of the budget for patrol (`0.50` in the proof of concept) |
+| `opinion_weight` | — | `0.60` | float | `>= 0` | Development | Weight of the second opinion in pursuit |
+| `spread_share` | — | `0.33` | float | `[0, 1]` | Development | Share of ranked pursuit spread over clusters |
 | `rho` | $\rho$ | `0.30` | float | `(0, 1)` | Frozen | Positive patrol floor for E3 & HT |
 | `sigma_factor` | — | `2.0` | float | `(0, K/2]` | Frozen | $\sigma = \min(0.5, \text{factor}/K)$ |
 | `M` | $M$ | `10.0` | float | `1–50` | Frozen | Campaign horizon inside $\phi$ |
@@ -441,7 +463,7 @@ Exact contents of `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) plus 
 | `kappa_logit` | $\kappa_z$ | `0.25` | float | `> 0` | Plugin | `PD-PDR` proximal anchor |
 | `replay_weight` | — | `0.25` | float | `(0, 1)` | Plugin | `pdpdr_replay` mix weight |
 | `use_imputer` | — | `true` | bool | `bool` | Plugin | 3-regime residual imputer |
-| `local_epochs` | $E$ | `2` | int | `1–5` | Frozen | `3` used in `PD-PDR` ablations |
+| `local_epochs` | $E$ | `4` | int | `1–5` | Frozen | `3` used in `PD-PDR` ablations |
 | `lr` | — | `0.001` | float | `(1e-4, 5e-3)` | Frozen | `AdamW`, `weight_decay=1e-4` |
 | `buffer_cap` | — | `5000` | int | `500–20000` | Frozen | Split `2500` mal / `2500` ben |
 | `clip_mult` | — | `2.0` | float | `0 \| >= 1.0` | Frozen | Adaptive median-norm clip |
@@ -524,6 +546,7 @@ For each `(dataset, seed)`:
 - **`E1` (Opportunistic Novel Malware):** Injects unmodified real records from each active novel family at victim sites.
 - **`E2` (Symmetric Policy-Aware Record-Selection Camouflage):** Every method exposes its exact analytical/empirical per-cell inspection rate vector $r_{k,\text{cell}}^t \in [0,1]^C$ each round. The simulator computes aggregate credit $\Phi_c^{\text{round}} = \sum_{k\text{ active}} \phi(r_{k,\text{cell}}^t; \sigma, M)$ and updates a symmetric `0.5/0.5` EMA: `last_agg_credit = 0.5 * prev + 0.5 * curr` (initialized to `curr` at $r=0$). On round $r$, the adversary sorts each active family's real records by ascending `last_agg_credit[cell]` and samples strictly from the bottom `max(25, ceil(0.15 * n_fam))` real malicious records.
 - **`E3` (Score-Aware Boundary-Hugging Ray Evader):** For every injected novel flow with current Stage-1 logit $s > \tau_{\text{det},k} - 0.15$, runs an **8-step binary search** along $(1-\alpha)x_{\text{mal}} + \alpha x_{\text{ben}}$ ($\alpha \in [0, 0.90]$, $x_{\text{ben}}$ drawn uniformly from site $k$'s `thr_ben`) to find the minimal $\alpha$ placing its logit strictly below $\tau_{\text{det},k} - 0.15$. Cell IDs are recomputed after perturbation.
+- **Informed boundary evader:** The same search against the higher of the two logits given by the shared model and by the model trained at the site, for methods that keep such a model (FedPatrol, uncoordinated patrol, LoGo and KAFAL). For the others it equals E3.
 
 ### 10.3 Complete Specification of All 14 Federated/Local Comparators + 2 Centralized References
 

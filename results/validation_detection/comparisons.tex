@@ -1,0 +1,1055 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.032 & 0.032 & $-0.000$ [$-0.002$, $+0.002$] & 1 & 1 & $+0.00$ & FedPatrol better \\
+Local patrol & 0.032 & 0.059 & $-0.027$ [$-0.033$, $-0.020$] & 0.00195 & 0.0195 & $-0.44$ & FedPatrol better \\
+Random patrol & 0.032 & 0.097 & $-0.065$ [$-0.087$, $-0.044$] & 0.00195 & 0.0195 & $-0.70$ & FedPatrol better \\
+Cell coverage & 0.032 & 0.049 & $-0.017$ [$-0.023$, $-0.012$] & 0.00195 & 0.0195 & $-0.36$ & FedPatrol better \\
+LoGo & 0.032 & 0.038 & $-0.006$ [$-0.013$, $+0.002$] & 0.135 & 0.27 & $-0.20$ & FedPatrol better \\
+KAFAL & 0.032 & 0.127 & $-0.095$ [$-0.137$, $-0.057$] & 0.00195 & 0.0195 & $-0.76$ & FedPatrol better \\
+Novelty sampling & 0.032 & 0.177 & $-0.145$ [$-0.183$, $-0.107$] & 0.00195 & 0.0195 & $-0.94$ & FedPatrol better \\
+Conformal deferral & 0.032 & 0.132 & $-0.100$ [$-0.137$, $-0.067$] & 0.00195 & 0.0195 & $-0.86$ & FedPatrol better \\
+Score and random & 0.032 & 0.127 & $-0.095$ [$-0.129$, $-0.064$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Score ranking & 0.032 & 0.118 & $-0.086$ [$-0.122$, $-0.054$] & 0.00195 & 0.0195 & $-0.80$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.941 & 0.940 & $+0.000$ [$-0.004$, $+0.004$] & 0.232 & 0.93 & $+0.04$ & FedPatrol better \\
+Local patrol & 0.941 & 0.899 & $+0.042$ [$+0.028$, $+0.055$] & 0.00195 & 0.0195 & $+0.76$ & FedPatrol better \\
+Random patrol & 0.941 & 0.844 & $+0.097$ [$+0.072$, $+0.124$] & 0.00195 & 0.0195 & $+0.98$ & FedPatrol better \\
+Cell coverage & 0.941 & 0.895 & $+0.046$ [$+0.032$, $+0.058$] & 0.00195 & 0.0195 & $+0.84$ & FedPatrol better \\
+LoGo & 0.941 & 0.952 & $-0.011$ [$-0.026$, $+0.002$] & 0.232 & 0.93 & $-0.28$ & FedPatrol worse \\
+KAFAL & 0.941 & 0.873 & $+0.068$ [$+0.044$, $+0.096$] & 0.00195 & 0.0195 & $+0.90$ & FedPatrol better \\
+Novelty sampling & 0.941 & 0.810 & $+0.131$ [$+0.101$, $+0.162$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 0.941 & 0.915 & $+0.025$ [$+0.006$, $+0.046$] & 0.0371 & 0.186 & $+0.36$ & FedPatrol better \\
+Score and random & 0.941 & 0.927 & $+0.013$ [$-0.001$, $+0.030$] & 0.432 & 0.93 & $+0.24$ & FedPatrol better \\
+Score ranking & 0.941 & 0.933 & $+0.007$ [$-0.006$, $+0.023$] & 0.625 & 0.93 & $+0.12$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.943 & 0.942 & $+0.001$ [$-0.004$, $+0.005$] & 0.16 & 0.641 & $+0.04$ & FedPatrol better \\
+Local patrol & 0.943 & 0.908 & $+0.036$ [$+0.023$, $+0.048$] & 0.00195 & 0.0195 & $+0.80$ & FedPatrol better \\
+Random patrol & 0.943 & 0.858 & $+0.085$ [$+0.059$, $+0.116$] & 0.00195 & 0.0195 & $+0.98$ & FedPatrol better \\
+Cell coverage & 0.943 & 0.902 & $+0.041$ [$+0.029$, $+0.053$] & 0.00195 & 0.0195 & $+0.86$ & FedPatrol better \\
+LoGo & 0.943 & 0.953 & $-0.010$ [$-0.022$, $+0.002$] & 0.193 & 0.641 & $-0.26$ & FedPatrol worse \\
+KAFAL & 0.943 & 0.886 & $+0.057$ [$+0.037$, $+0.084$] & 0.00195 & 0.0195 & $+0.90$ & FedPatrol better \\
+Novelty sampling & 0.943 & 0.826 & $+0.117$ [$+0.085$, $+0.150$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 0.943 & 0.922 & $+0.021$ [$+0.007$, $+0.037$] & 0.0273 & 0.137 & $+0.42$ & FedPatrol better \\
+Score and random & 0.943 & 0.929 & $+0.014$ [$+0.001$, $+0.029$] & 0.193 & 0.641 & $+0.30$ & FedPatrol better \\
+Score ranking & 0.943 & 0.937 & $+0.006$ [$-0.006$, $+0.021$] & 0.846 & 0.846 & $+0.10$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.032 & 0.031 & $+0.001$ [$-0.005$, $+0.007$] & 0.432 & 0.432 & $+0.04$ & FedPatrol worse \\
+Local patrol & 0.032 & 0.071 & $-0.039$ [$-0.080$, $-0.005$] & 0.131 & 0.262 & $-0.37$ & FedPatrol better \\
+Random patrol & 0.032 & 0.115 & $-0.082$ [$-0.111$, $-0.052$] & 0.00195 & 0.0195 & $-0.86$ & FedPatrol better \\
+Cell coverage & 0.032 & 0.074 & $-0.041$ [$-0.072$, $-0.012$] & 0.084 & 0.252 & $-0.46$ & FedPatrol better \\
+LoGo & 0.032 & 0.055 & $-0.023$ [$-0.034$, $-0.010$] & 0.0137 & 0.0547 & $-0.50$ & FedPatrol better \\
+KAFAL & 0.032 & 0.142 & $-0.110$ [$-0.141$, $-0.080$] & 0.00195 & 0.0195 & $-0.94$ & FedPatrol better \\
+Novelty sampling & 0.032 & 0.229 & $-0.197$ [$-0.227$, $-0.166$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.032 & 0.191 & $-0.159$ [$-0.194$, $-0.125$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score and random & 0.032 & 0.191 & $-0.159$ [$-0.189$, $-0.127$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score ranking & 0.032 & 0.174 & $-0.141$ [$-0.174$, $-0.110$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.884 & 0.883 & $+0.002$ [$-0.017$, $+0.021$] & 0.846 & 1 & $+0.02$ & FedPatrol better \\
+Local patrol & 0.884 & 0.838 & $+0.046$ [$+0.031$, $+0.061$] & 0.00195 & 0.0195 & $+0.54$ & FedPatrol better \\
+Random patrol & 0.884 & 0.844 & $+0.040$ [$+0.013$, $+0.064$] & 0.0273 & 0.191 & $+0.42$ & FedPatrol better \\
+Cell coverage & 0.884 & 0.866 & $+0.018$ [$-0.007$, $+0.041$] & 0.16 & 0.961 & $+0.28$ & FedPatrol better \\
+LoGo & 0.884 & 0.949 & $-0.065$ [$-0.088$, $-0.042$] & 0.00195 & 0.0195 & $-0.82$ & FedPatrol worse \\
+KAFAL & 0.884 & 0.877 & $+0.007$ [$-0.023$, $+0.034$] & 0.432 & 1 & $+0.06$ & FedPatrol better \\
+Novelty sampling & 0.884 & 0.815 & $+0.070$ [$+0.051$, $+0.088$] & 0.00195 & 0.0195 & $+0.74$ & FedPatrol better \\
+Conformal deferral & 0.884 & 0.900 & $-0.016$ [$-0.041$, $+0.010$] & 0.232 & 0.961 & $-0.24$ & FedPatrol worse \\
+Score and random & 0.884 & 0.891 & $-0.006$ [$-0.034$, $+0.020$] & 0.77 & 1 & $-0.04$ & FedPatrol worse \\
+Score ranking & 0.884 & 0.911 & $-0.026$ [$-0.057$, $+0.002$] & 0.16 & 0.961 & $-0.40$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.895 & 0.892 & $+0.002$ [$-0.009$, $+0.016$] & 0.922 & 1 & $-0.02$ & FedPatrol better \\
+Local patrol & 0.895 & 0.856 & $+0.039$ [$+0.027$, $+0.050$] & 0.00195 & 0.0195 & $+0.54$ & FedPatrol better \\
+Random patrol & 0.895 & 0.860 & $+0.035$ [$+0.005$, $+0.063$] & 0.0645 & 0.451 & $+0.34$ & FedPatrol better \\
+Cell coverage & 0.895 & 0.878 & $+0.016$ [$-0.007$, $+0.037$] & 0.131 & 0.785 & $+0.22$ & FedPatrol better \\
+LoGo & 0.895 & 0.951 & $-0.057$ [$-0.079$, $-0.034$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol worse \\
+KAFAL & 0.895 & 0.893 & $+0.001$ [$-0.028$, $+0.028$] & 0.846 & 1 & $-0.08$ & FedPatrol better \\
+Novelty sampling & 0.895 & 0.831 & $+0.063$ [$+0.045$, $+0.084$] & 0.00195 & 0.0195 & $+0.76$ & FedPatrol better \\
+Conformal deferral & 0.895 & 0.906 & $-0.011$ [$-0.034$, $+0.013$] & 0.432 & 1 & $-0.28$ & FedPatrol worse \\
+Score and random & 0.895 & 0.905 & $-0.010$ [$-0.033$, $+0.012$] & 0.492 & 1 & $-0.12$ & FedPatrol worse \\
+Score ranking & 0.895 & 0.918 & $-0.023$ [$-0.052$, $+0.004$] & 0.193 & 0.967 & $-0.40$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.104 & 0.109 & $-0.004$ [$-0.010$, $+0.001$] & 0.203 & 0.258 & $-0.08$ & FedPatrol better \\
+Local patrol & 0.104 & 0.219 & $-0.115$ [$-0.150$, $-0.086$] & 0.00195 & 0.0195 & $-0.80$ & FedPatrol better \\
+Random patrol & 0.104 & 0.277 & $-0.173$ [$-0.203$, $-0.142$] & 0.00195 & 0.0195 & $-0.90$ & FedPatrol better \\
+Cell coverage & 0.104 & 0.198 & $-0.093$ [$-0.122$, $-0.062$] & 0.00391 & 0.0195 & $-0.66$ & FedPatrol better \\
+LoGo & 0.104 & 0.124 & $-0.020$ [$-0.040$, $-0.000$] & 0.129 & 0.258 & $-0.25$ & FedPatrol better \\
+KAFAL & 0.104 & 0.364 & $-0.260$ [$-0.316$, $-0.199$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+Novelty sampling & 0.104 & 0.522 & $-0.418$ [$-0.483$, $-0.349$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.104 & 0.511 & $-0.407$ [$-0.485$, $-0.323$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score and random & 0.104 & 0.493 & $-0.389$ [$-0.464$, $-0.309$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score ranking & 0.104 & 0.413 & $-0.309$ [$-0.379$, $-0.240$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.885 & 0.883 & $+0.002$ [$-0.008$, $+0.011$] & 0.695 & 1 & $-0.04$ & FedPatrol better \\
+Local patrol & 0.885 & 0.857 & $+0.028$ [$+0.005$, $+0.053$] & 0.084 & 0.252 & $+0.34$ & FedPatrol better \\
+Random patrol & 0.885 & 0.838 & $+0.047$ [$+0.016$, $+0.079$] & 0.0488 & 0.244 & $+0.60$ & FedPatrol better \\
+Cell coverage & 0.885 & 0.856 & $+0.029$ [$+0.009$, $+0.051$] & 0.0488 & 0.244 & $+0.40$ & FedPatrol better \\
+LoGo & 0.885 & 0.889 & $-0.004$ [$-0.021$, $+0.012$] & 0.77 & 1 & $-0.02$ & FedPatrol worse \\
+KAFAL & 0.885 & 0.815 & $+0.070$ [$+0.047$, $+0.091$] & 0.00195 & 0.0195 & $+0.84$ & FedPatrol better \\
+Novelty sampling & 0.885 & 0.800 & $+0.085$ [$+0.056$, $+0.112$] & 0.00195 & 0.0195 & $+0.88$ & FedPatrol better \\
+Conformal deferral & 0.885 & 0.822 & $+0.063$ [$+0.037$, $+0.092$] & 0.00195 & 0.0195 & $+0.80$ & FedPatrol better \\
+Score and random & 0.885 & 0.820 & $+0.065$ [$+0.039$, $+0.092$] & 0.00195 & 0.0195 & $+0.80$ & FedPatrol better \\
+Score ranking & 0.885 & 0.827 & $+0.058$ [$+0.032$, $+0.085$] & 0.00195 & 0.0195 & $+0.78$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.904 & 0.904 & $+0.001$ [$-0.005$, $+0.006$] & 1 & 1 & $-0.06$ & FedPatrol better \\
+Local patrol & 0.904 & 0.885 & $+0.019$ [$+0.006$, $+0.032$] & 0.0488 & 0.146 & $+0.52$ & FedPatrol better \\
+Random patrol & 0.904 & 0.854 & $+0.050$ [$+0.021$, $+0.081$] & 0.00977 & 0.0391 & $+0.74$ & FedPatrol better \\
+Cell coverage & 0.904 & 0.876 & $+0.028$ [$+0.016$, $+0.041$] & 0.00195 & 0.0195 & $+0.74$ & FedPatrol better \\
+LoGo & 0.904 & 0.903 & $+0.001$ [$-0.008$, $+0.008$] & 0.557 & 1 & $+0.12$ & FedPatrol better \\
+KAFAL & 0.904 & 0.843 & $+0.061$ [$+0.036$, $+0.087$] & 0.00586 & 0.0293 & $+0.78$ & FedPatrol better \\
+Novelty sampling & 0.904 & 0.828 & $+0.076$ [$+0.049$, $+0.108$] & 0.00195 & 0.0195 & $+0.94$ & FedPatrol better \\
+Conformal deferral & 0.904 & 0.842 & $+0.062$ [$+0.038$, $+0.089$] & 0.00195 & 0.0195 & $+0.90$ & FedPatrol better \\
+Score and random & 0.904 & 0.837 & $+0.067$ [$+0.044$, $+0.094$] & 0.00195 & 0.0195 & $+0.94$ & FedPatrol better \\
+Score ranking & 0.904 & 0.842 & $+0.063$ [$+0.036$, $+0.092$] & 0.00195 & 0.0195 & $+0.86$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: TON-IoT, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.102 & 0.102 & $+0.000$ [$-0.005$, $+0.007$] & 0.625 & 0.625 & $-0.04$ & FedPatrol worse \\
+Local patrol & 0.102 & 0.219 & $-0.117$ [$-0.157$, $-0.082$] & 0.00195 & 0.0195 & $-0.80$ & FedPatrol better \\
+Random patrol & 0.102 & 0.277 & $-0.175$ [$-0.209$, $-0.139$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Cell coverage & 0.102 & 0.198 & $-0.095$ [$-0.128$, $-0.061$] & 0.00391 & 0.0195 & $-0.68$ & FedPatrol better \\
+LoGo & 0.102 & 0.096 & $+0.007$ [$-0.011$, $+0.023$] & 0.275 & 0.551 & $+0.14$ & FedPatrol worse \\
+KAFAL & 0.102 & 0.395 & $-0.293$ [$-0.354$, $-0.231$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+Novelty sampling & 0.102 & 0.522 & $-0.420$ [$-0.486$, $-0.348$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.102 & 0.511 & $-0.409$ [$-0.488$, $-0.322$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score and random & 0.102 & 0.493 & $-0.391$ [$-0.467$, $-0.308$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score ranking & 0.102 & 0.413 & $-0.311$ [$-0.386$, $-0.237$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: TON-IoT, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.862 & 0.859 & $+0.003$ [$-0.008$, $+0.015$] & 0.625 & 1 & $+0.10$ & FedPatrol better \\
+Local patrol & 0.862 & 0.857 & $+0.005$ [$-0.009$, $+0.019$] & 0.625 & 1 & $-0.04$ & FedPatrol better \\
+Random patrol & 0.862 & 0.838 & $+0.024$ [$+0.002$, $+0.048$] & 0.084 & 0.42 & $+0.32$ & FedPatrol better \\
+Cell coverage & 0.862 & 0.856 & $+0.006$ [$-0.005$, $+0.017$] & 0.375 & 1 & $+0.10$ & FedPatrol better \\
+LoGo & 0.862 & 0.867 & $-0.005$ [$-0.029$, $+0.021$] & 0.846 & 1 & $+0.02$ & FedPatrol worse \\
+KAFAL & 0.862 & 0.806 & $+0.056$ [$+0.034$, $+0.077$] & 0.00391 & 0.0273 & $+0.60$ & FedPatrol better \\
+Novelty sampling & 0.862 & 0.800 & $+0.061$ [$+0.043$, $+0.079$] & 0.00195 & 0.0195 & $+0.68$ & FedPatrol better \\
+Conformal deferral & 0.862 & 0.822 & $+0.040$ [$+0.018$, $+0.067$] & 0.00977 & 0.0586 & $+0.58$ & FedPatrol better \\
+Score and random & 0.862 & 0.820 & $+0.041$ [$+0.026$, $+0.062$] & 0.00195 & 0.0195 & $+0.64$ & FedPatrol better \\
+Score ranking & 0.862 & 0.827 & $+0.035$ [$+0.018$, $+0.055$] & 0.00195 & 0.0195 & $+0.58$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: TON-IoT, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.886 & 0.885 & $+0.002$ [$-0.008$, $+0.012$] & 0.922 & 1 & $+0.02$ & FedPatrol better \\
+Local patrol & 0.886 & 0.885 & $+0.001$ [$-0.011$, $+0.013$] & 0.846 & 1 & $+0.08$ & FedPatrol better \\
+Random patrol & 0.886 & 0.854 & $+0.032$ [$+0.011$, $+0.056$] & 0.0273 & 0.137 & $+0.42$ & FedPatrol better \\
+Cell coverage & 0.886 & 0.876 & $+0.010$ [$+0.001$, $+0.020$] & 0.105 & 0.422 & $+0.28$ & FedPatrol better \\
+LoGo & 0.886 & 0.891 & $-0.005$ [$-0.018$, $+0.010$] & 0.557 & 1 & $-0.06$ & FedPatrol worse \\
+KAFAL & 0.886 & 0.835 & $+0.051$ [$+0.029$, $+0.075$] & 0.00391 & 0.0234 & $+0.70$ & FedPatrol better \\
+Novelty sampling & 0.886 & 0.828 & $+0.058$ [$+0.038$, $+0.081$] & 0.00195 & 0.0195 & $+0.82$ & FedPatrol better \\
+Conformal deferral & 0.886 & 0.842 & $+0.044$ [$+0.026$, $+0.069$] & 0.00195 & 0.0195 & $+0.70$ & FedPatrol better \\
+Score and random & 0.886 & 0.837 & $+0.049$ [$+0.032$, $+0.069$] & 0.00195 & 0.0195 & $+0.78$ & FedPatrol better \\
+Score ranking & 0.886 & 0.842 & $+0.045$ [$+0.025$, $+0.066$] & 0.00195 & 0.0195 & $+0.64$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: N-BaIoT, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.001 & 0.001 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.001 & 0.002 & $-0.001$ [$-0.002$, $+0.000$] & 0.5 & 1 & $-0.09$ & FedPatrol better \\
+Random patrol & 0.001 & 0.004 & $-0.003$ [$-0.006$, $+0.000$] & 0.25 & 1 & $-0.25$ & FedPatrol better \\
+Cell coverage & 0.001 & 0.002 & $-0.001$ [$-0.003$, $+0.000$] & 0.5 & 1 & $-0.14$ & FedPatrol better \\
+LoGo & 0.001 & 0.001 & $+0.000$ [$-0.001$, $+0.001$] & 1 & 1 & $+0.09$ & FedPatrol worse \\
+KAFAL & 0.001 & 0.003 & $-0.002$ [$-0.004$, $+0.000$] & 0.188 & 1 & $-0.25$ & FedPatrol better \\
+Novelty sampling & 0.001 & 0.019 & $-0.017$ [$-0.025$, $-0.011$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.001 & 0.005 & $-0.004$ [$-0.005$, $-0.002$] & 0.0156 & 0.141 & $-0.63$ & FedPatrol better \\
+Score and random & 0.001 & 0.003 & $-0.002$ [$-0.004$, $-0.000$] & 0.125 & 1 & $-0.30$ & FedPatrol better \\
+Score ranking & 0.001 & 0.003 & $-0.002$ [$-0.004$, $+0.000$] & 0.188 & 1 & $-0.25$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: N-BaIoT, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.998 & 0.998 & $+0.000$ [$-0.000$, $+0.000$] & 0.713 & 1 & $+0.04$ & FedPatrol better \\
+Local patrol & 0.998 & 0.997 & $+0.001$ [$+0.001$, $+0.002$] & 0.00195 & 0.0195 & $+0.72$ & FedPatrol better \\
+Random patrol & 0.998 & 0.996 & $+0.002$ [$+0.002$, $+0.003$] & 0.00195 & 0.0195 & $+0.96$ & FedPatrol better \\
+Cell coverage & 0.998 & 0.997 & $+0.001$ [$+0.001$, $+0.002$] & 0.00195 & 0.0195 & $+0.92$ & FedPatrol better \\
+LoGo & 0.998 & 0.998 & $-0.000$ [$-0.000$, $+0.000$] & 0.695 & 1 & $+0.04$ & FedPatrol worse \\
+KAFAL & 0.998 & 0.998 & $-0.000$ [$-0.000$, $+0.000$] & 0.557 & 1 & $-0.12$ & FedPatrol worse \\
+Novelty sampling & 0.998 & 0.992 & $+0.006$ [$+0.003$, $+0.010$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 0.998 & 0.998 & $+0.000$ [$+0.000$, $+0.001$] & 0.0137 & 0.082 & $+0.42$ & FedPatrol better \\
+Score and random & 0.998 & 0.998 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.03$ & FedPatrol worse \\
+Score ranking & 0.998 & 0.998 & $-0.000$ [$-0.000$, $+0.000$] & 0.432 & 1 & $-0.06$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: N-BaIoT, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.977 & 1 & $+0.03$ & FedPatrol worse \\
+Local patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0273 & 0.246 & $+0.45$ & FedPatrol better \\
+Random patrol & 1.000 & 0.999 & $+0.000$ [$+0.000$, $+0.001$] & 0.0273 & 0.246 & $+0.64$ & FedPatrol better \\
+Cell coverage & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0488 & 0.342 & $+0.48$ & FedPatrol better \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.469 & 1 & $+0.09$ & FedPatrol better \\
+KAFAL & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.762 & 1 & $-0.09$ & FedPatrol worse \\
+Novelty sampling & 1.000 & 0.999 & $+0.001$ [$+0.001$, $+0.001$] & 0.00391 & 0.0391 & $+0.94$ & FedPatrol better \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.131 & 0.785 & $+0.40$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.523 & 1 & $+0.10$ & FedPatrol better \\
+Score ranking & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.672 & 1 & $-0.07$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: N-BaIoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.003 & 0.003 & $+0.001$ [$+0.000$, $+0.001$] & 0.5 & 1 & $+0.07$ & FedPatrol worse \\
+Local patrol & 0.003 & 0.004 & $-0.001$ [$-0.003$, $+0.002$] & 0.531 & 1 & $-0.11$ & FedPatrol better \\
+Random patrol & 0.003 & 0.004 & $-0.001$ [$-0.004$, $+0.002$] & 0.742 & 1 & $-0.05$ & FedPatrol better \\
+Cell coverage & 0.003 & 0.004 & $-0.001$ [$-0.003$, $+0.001$] & 0.297 & 1 & $-0.14$ & FedPatrol better \\
+LoGo & 0.003 & 0.002 & $+0.002$ [$-0.001$, $+0.004$] & 0.312 & 1 & $+0.21$ & FedPatrol worse \\
+KAFAL & 0.003 & 0.005 & $-0.002$ [$-0.004$, $+0.001$] & 0.156 & 1 & $-0.21$ & FedPatrol better \\
+Novelty sampling & 0.003 & 0.018 & $-0.015$ [$-0.023$, $-0.007$] & 0.00977 & 0.0977 & $-0.68$ & FedPatrol better \\
+Conformal deferral & 0.003 & 0.008 & $-0.005$ [$-0.008$, $-0.001$] & 0.0469 & 0.375 & $-0.46$ & FedPatrol better \\
+Score and random & 0.003 & 0.005 & $-0.002$ [$-0.004$, $+0.001$] & 0.242 & 1 & $-0.19$ & FedPatrol better \\
+Score ranking & 0.003 & 0.006 & $-0.003$ [$-0.004$, $-0.001$] & 0.0156 & 0.141 & $-0.38$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: N-BaIoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.998 & 0.998 & $+0.000$ [$-0.000$, $+0.001$] & 0.922 & 1 & $+0.10$ & FedPatrol better \\
+Local patrol & 0.998 & 0.996 & $+0.002$ [$+0.000$, $+0.005$] & 0.084 & 0.42 & $+0.42$ & FedPatrol better \\
+Random patrol & 0.998 & 0.993 & $+0.005$ [$+0.003$, $+0.008$] & 0.00195 & 0.0195 & $+0.92$ & FedPatrol better \\
+Cell coverage & 0.998 & 0.996 & $+0.002$ [$+0.001$, $+0.003$] & 0.0488 & 0.293 & $+0.54$ & FedPatrol better \\
+LoGo & 0.998 & 0.998 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $+0.04$ & FedPatrol worse \\
+KAFAL & 0.998 & 0.998 & $-0.000$ [$-0.001$, $+0.000$] & 0.232 & 0.93 & $-0.32$ & FedPatrol worse \\
+Novelty sampling & 0.998 & 0.993 & $+0.005$ [$+0.003$, $+0.008$] & 0.00195 & 0.0195 & $+0.96$ & FedPatrol better \\
+Conformal deferral & 0.998 & 0.998 & $-0.000$ [$-0.001$, $+0.000$] & 0.322 & 0.967 & $-0.24$ & FedPatrol worse \\
+Score and random & 0.998 & 0.999 & $-0.001$ [$-0.001$, $-0.000$] & 0.0273 & 0.191 & $-0.64$ & FedPatrol worse \\
+Score ranking & 0.998 & 0.999 & $-0.001$ [$-0.001$, $-0.000$] & 0.0195 & 0.156 & $-0.60$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: N-BaIoT, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.256 & 0.801 & $-0.08$ & FedPatrol worse \\
+Local patrol & 1.000 & 0.999 & $+0.000$ [$+0.000$, $+0.001$] & 0.0273 & 0.246 & $+0.64$ & FedPatrol better \\
+Random patrol & 1.000 & 0.999 & $+0.000$ [$+0.000$, $+0.000$] & 0.0781 & 0.547 & $+0.52$ & FedPatrol better \\
+Cell coverage & 1.000 & 0.999 & $+0.000$ [$-0.000$, $+0.000$] & 0.193 & 0.801 & $+0.30$ & FedPatrol better \\
+LoGo & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.943 & 0.943 & $-0.05$ & FedPatrol worse \\
+KAFAL & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.418 & 0.836 & $-0.17$ & FedPatrol worse \\
+Novelty sampling & 1.000 & 0.999 & $+0.001$ [$+0.001$, $+0.001$] & 0.00391 & 0.0391 & $+0.90$ & FedPatrol better \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.16 & 0.801 & $+0.30$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $-0.000$ [$-0.000$, $-0.000$] & 0.0293 & 0.246 & $-0.33$ & FedPatrol worse \\
+Score ranking & 1.000 & 1.000 & $-0.000$ [$-0.000$, $-0.000$] & 0.131 & 0.785 & $-0.30$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: N-BaIoT, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.183 & 0.184 & $-0.001$ [$-0.011$, $+0.010$] & 0.82 & 0.82 & $-0.07$ & FedPatrol better \\
+Local patrol & 0.183 & 0.309 & $-0.126$ [$-0.139$, $-0.112$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Random patrol & 0.183 & 0.331 & $-0.149$ [$-0.167$, $-0.132$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Cell coverage & 0.183 & 0.309 & $-0.127$ [$-0.140$, $-0.113$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+LoGo & 0.183 & 0.149 & $+0.034$ [$+0.005$, $+0.061$] & 0.0645 & 0.129 & $+0.44$ & FedPatrol worse \\
+KAFAL & 0.183 & 0.330 & $-0.147$ [$-0.189$, $-0.111$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+Novelty sampling & 0.183 & 0.649 & $-0.467$ [$-0.507$, $-0.427$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.183 & 0.574 & $-0.391$ [$-0.435$, $-0.346$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score and random & 0.183 & 0.414 & $-0.231$ [$-0.275$, $-0.190$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score ranking & 0.183 & 0.402 & $-0.219$ [$-0.266$, $-0.173$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: N-BaIoT, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.989 & 0.990 & $-0.001$ [$-0.004$, $+0.000$] & 0.695 & 1 & $-0.10$ & FedPatrol worse \\
+Local patrol & 0.989 & 0.990 & $-0.001$ [$-0.005$, $+0.003$] & 0.77 & 1 & $+0.00$ & FedPatrol worse \\
+Random patrol & 0.989 & 0.986 & $+0.003$ [$-0.002$, $+0.011$] & 0.375 & 1 & $+0.14$ & FedPatrol better \\
+Cell coverage & 0.989 & 0.989 & $-0.000$ [$-0.004$, $+0.004$] & 0.695 & 1 & $-0.14$ & FedPatrol worse \\
+LoGo & 0.989 & 0.992 & $-0.003$ [$-0.005$, $-0.001$] & 0.00195 & 0.0195 & $-0.38$ & FedPatrol worse \\
+KAFAL & 0.989 & 0.988 & $+0.001$ [$-0.001$, $+0.003$] & 0.322 & 1 & $+0.02$ & FedPatrol better \\
+Novelty sampling & 0.989 & 0.983 & $+0.006$ [$+0.001$, $+0.013$] & 0.00586 & 0.0527 & $+0.28$ & FedPatrol better \\
+Conformal deferral & 0.989 & 0.984 & $+0.004$ [$+0.000$, $+0.008$] & 0.105 & 0.738 & $+0.30$ & FedPatrol better \\
+Score and random & 0.989 & 0.983 & $+0.005$ [$+0.001$, $+0.010$] & 0.0273 & 0.219 & $+0.34$ & FedPatrol better \\
+Score ranking & 0.989 & 0.984 & $+0.005$ [$-0.001$, $+0.010$] & 0.131 & 0.785 & $+0.28$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: N-BaIoT, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.998 & 0.998 & $-0.000$ [$-0.000$, $+0.000$] & 0.846 & 1 & $-0.08$ & FedPatrol worse \\
+Local patrol & 0.998 & 0.998 & $+0.000$ [$+0.000$, $+0.001$] & 0.131 & 0.785 & $+0.50$ & FedPatrol better \\
+Random patrol & 0.998 & 0.997 & $+0.002$ [$-0.000$, $+0.004$] & 0.625 & 1 & $+0.22$ & FedPatrol better \\
+Cell coverage & 0.998 & 0.998 & $+0.000$ [$-0.000$, $+0.001$] & 0.557 & 1 & $+0.24$ & FedPatrol better \\
+LoGo & 0.998 & 0.998 & $-0.000$ [$-0.000$, $+0.000$] & 0.16 & 0.801 & $-0.04$ & FedPatrol worse \\
+KAFAL & 0.998 & 0.998 & $+0.000$ [$-0.000$, $+0.001$] & 0.492 & 1 & $+0.20$ & FedPatrol better \\
+Novelty sampling & 0.998 & 0.997 & $+0.001$ [$+0.001$, $+0.001$] & 0.00195 & 0.0195 & $+0.84$ & FedPatrol better \\
+Conformal deferral & 0.998 & 0.997 & $+0.001$ [$+0.001$, $+0.002$] & 0.00977 & 0.0879 & $+0.66$ & FedPatrol better \\
+Score and random & 0.998 & 0.995 & $+0.003$ [$+0.001$, $+0.006$] & 0.00977 & 0.0879 & $+0.78$ & FedPatrol better \\
+Score ranking & 0.998 & 0.996 & $+0.003$ [$+0.001$, $+0.005$] & 0.0195 & 0.137 & $+0.56$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: N-BaIoT, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.226 & 0.228 & $-0.002$ [$-0.011$, $+0.009$] & 0.475 & 0.475 & $-0.09$ & FedPatrol better \\
+Local patrol & 0.226 & 0.309 & $-0.083$ [$-0.103$, $-0.059$] & 0.00391 & 0.0195 & $-0.90$ & FedPatrol better \\
+Random patrol & 0.226 & 0.331 & $-0.105$ [$-0.132$, $-0.079$] & 0.00195 & 0.0195 & $-0.94$ & FedPatrol better \\
+Cell coverage & 0.226 & 0.309 & $-0.083$ [$-0.102$, $-0.063$] & 0.00195 & 0.0195 & $-0.92$ & FedPatrol better \\
+LoGo & 0.226 & 0.180 & $+0.046$ [$+0.026$, $+0.064$] & 0.00586 & 0.0195 & $+0.70$ & FedPatrol worse \\
+KAFAL & 0.226 & 0.385 & $-0.159$ [$-0.213$, $-0.110$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+Novelty sampling & 0.226 & 0.649 & $-0.423$ [$-0.463$, $-0.376$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.226 & 0.574 & $-0.348$ [$-0.396$, $-0.297$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score and random & 0.226 & 0.414 & $-0.188$ [$-0.233$, $-0.143$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+Score ranking & 0.226 & 0.402 & $-0.176$ [$-0.228$, $-0.125$] & 0.00195 & 0.0195 & $-0.98$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: N-BaIoT, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.986 & 0.986 & $-0.000$ [$-0.003$, $+0.002$] & 1 & 1 & $-0.04$ & FedPatrol worse \\
+Local patrol & 0.986 & 0.990 & $-0.004$ [$-0.008$, $-0.000$] & 0.0645 & 0.645 & $-0.20$ & FedPatrol worse \\
+Random patrol & 0.986 & 0.986 & $+0.000$ [$-0.006$, $+0.007$] & 0.846 & 1 & $-0.02$ & FedPatrol better \\
+Cell coverage & 0.986 & 0.989 & $-0.003$ [$-0.006$, $-0.001$] & 0.131 & 1 & $-0.26$ & FedPatrol worse \\
+LoGo & 0.986 & 0.988 & $-0.003$ [$-0.006$, $+0.000$] & 0.131 & 1 & $-0.10$ & FedPatrol worse \\
+KAFAL & 0.986 & 0.983 & $+0.003$ [$-0.001$, $+0.007$] & 0.492 & 1 & $+0.22$ & FedPatrol better \\
+Novelty sampling & 0.986 & 0.983 & $+0.003$ [$-0.002$, $+0.010$] & 0.322 & 1 & $+0.12$ & FedPatrol better \\
+Conformal deferral & 0.986 & 0.984 & $+0.001$ [$-0.003$, $+0.006$] & 0.846 & 1 & $+0.14$ & FedPatrol better \\
+Score and random & 0.986 & 0.983 & $+0.002$ [$-0.002$, $+0.007$] & 0.492 & 1 & $+0.12$ & FedPatrol better \\
+Score ranking & 0.986 & 0.984 & $+0.002$ [$-0.005$, $+0.009$] & 0.77 & 1 & $+0.16$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: N-BaIoT, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.998 & 0.998 & $+0.000$ [$-0.000$, $+0.000$] & 0.77 & 1 & $+0.18$ & FedPatrol better \\
+Local patrol & 0.998 & 0.998 & $+0.000$ [$-0.000$, $+0.001$] & 0.77 & 1 & $+0.20$ & FedPatrol better \\
+Random patrol & 0.998 & 0.997 & $+0.001$ [$-0.000$, $+0.004$] & 0.625 & 1 & $+0.04$ & FedPatrol better \\
+Cell coverage & 0.998 & 0.998 & $-0.000$ [$-0.001$, $+0.000$] & 0.51 & 1 & $-0.14$ & FedPatrol worse \\
+LoGo & 0.998 & 0.997 & $+0.000$ [$-0.000$, $+0.001$] & 1 & 1 & $+0.18$ & FedPatrol better \\
+KAFAL & 0.998 & 0.997 & $+0.001$ [$-0.000$, $+0.002$] & 0.557 & 1 & $+0.22$ & FedPatrol better \\
+Novelty sampling & 0.998 & 0.997 & $+0.001$ [$+0.000$, $+0.001$] & 0.0273 & 0.273 & $+0.64$ & FedPatrol better \\
+Conformal deferral & 0.998 & 0.997 & $+0.001$ [$+0.000$, $+0.002$] & 0.0645 & 0.58 & $+0.48$ & FedPatrol better \\
+Score and random & 0.998 & 0.995 & $+0.003$ [$+0.000$, $+0.006$] & 0.084 & 0.672 & $+0.62$ & FedPatrol better \\
+Score ranking & 0.998 & 0.996 & $+0.002$ [$+0.000$, $+0.005$] & 0.131 & 0.916 & $+0.32$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Edge-IIoTset, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.001 & 0.001 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & FedPatrol worse \\
+Local patrol & 0.001 & 0.006 & $-0.004$ [$-0.008$, $-0.001$] & 0.0234 & 0.0938 & $-0.57$ & FedPatrol better \\
+Random patrol & 0.001 & 0.011 & $-0.010$ [$-0.015$, $-0.005$] & 0.00391 & 0.0352 & $-0.76$ & FedPatrol better \\
+Cell coverage & 0.001 & 0.007 & $-0.006$ [$-0.009$, $-0.003$] & 0.00781 & 0.0625 & $-0.61$ & FedPatrol better \\
+LoGo & 0.001 & 0.006 & $-0.005$ [$-0.008$, $-0.002$] & 0.0312 & 0.0938 & $-0.46$ & FedPatrol better \\
+KAFAL & 0.001 & 0.010 & $-0.008$ [$-0.013$, $-0.004$] & 0.0156 & 0.0938 & $-0.59$ & FedPatrol better \\
+Novelty sampling & 0.001 & 0.024 & $-0.023$ [$-0.033$, $-0.015$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+Conformal deferral & 0.001 & 0.015 & $-0.013$ [$-0.020$, $-0.007$] & 0.0156 & 0.0938 & $-0.61$ & FedPatrol better \\
+Score and random & 0.001 & 0.012 & $-0.011$ [$-0.016$, $-0.006$] & 0.00781 & 0.0625 & $-0.69$ & FedPatrol better \\
+Score ranking & 0.001 & 0.010 & $-0.009$ [$-0.014$, $-0.004$] & 0.0156 & 0.0938 & $-0.57$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Edge-IIoTset, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Random patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Cell coverage & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+KAFAL & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Novelty sampling & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.10$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.10$ & FedPatrol better \\
+Score ranking & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Edge-IIoTset, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.10$ & FedPatrol better \\
+Local patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Random patrol & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Cell coverage & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+KAFAL & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Novelty sampling & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.10$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Score ranking & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Edge-IIoTset, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.000 & 0.000 & $-0.000$ [$-0.001$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol better \\
+Local patrol & 0.000 & 0.003 & $-0.003$ [$-0.006$, $-0.001$] & 0.0312 & 0.0938 & $-0.60$ & FedPatrol better \\
+Random patrol & 0.000 & 0.008 & $-0.008$ [$-0.012$, $-0.004$] & 0.00391 & 0.0391 & $-0.90$ & FedPatrol better \\
+Cell coverage & 0.000 & 0.004 & $-0.004$ [$-0.011$, $-0.001$] & 0.0625 & 0.125 & $-0.50$ & FedPatrol better \\
+LoGo & 0.000 & 0.012 & $-0.012$ [$-0.018$, $-0.007$] & 0.00781 & 0.0625 & $-0.80$ & FedPatrol better \\
+KAFAL & 0.000 & 0.016 & $-0.016$ [$-0.024$, $-0.009$] & 0.00781 & 0.0625 & $-0.80$ & FedPatrol better \\
+Novelty sampling & 0.000 & 0.029 & $-0.029$ [$-0.042$, $-0.017$] & 0.00391 & 0.0391 & $-0.90$ & FedPatrol better \\
+Conformal deferral & 0.000 & 0.025 & $-0.025$ [$-0.037$, $-0.014$] & 0.00781 & 0.0625 & $-0.80$ & FedPatrol better \\
+Score and random & 0.000 & 0.022 & $-0.022$ [$-0.034$, $-0.011$] & 0.0156 & 0.0625 & $-0.70$ & FedPatrol better \\
+Score ranking & 0.000 & 0.018 & $-0.018$ [$-0.030$, $-0.009$] & 0.00781 & 0.0625 & $-0.80$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Edge-IIoTset, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.990 & 0.993 & $-0.003$ [$-0.010$, $-0.000$] & 0.125 & 0.625 & $-0.15$ & FedPatrol worse \\
+Local patrol & 0.990 & 0.998 & $-0.008$ [$-0.016$, $-0.002$] & 0.0625 & 0.625 & $-0.29$ & FedPatrol worse \\
+Random patrol & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Cell coverage & 0.990 & 0.995 & $-0.005$ [$-0.014$, $+0.004$] & 0.219 & 0.625 & $-0.25$ & FedPatrol worse \\
+LoGo & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+KAFAL & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Novelty sampling & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0625 & 0.625 & $-0.45$ & FedPatrol worse \\
+Conformal deferral & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0781 & 0.625 & $-0.40$ & FedPatrol worse \\
+Score and random & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Score ranking & 0.990 & 1.000 & $-0.010$ [$-0.019$, $-0.003$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Edge-IIoTset, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.992 & 0.995 & $-0.003$ [$-0.007$, $-0.000$] & 0.0625 & 0.625 & $-0.14$ & FedPatrol worse \\
+Local patrol & 0.992 & 0.999 & $-0.007$ [$-0.014$, $-0.001$] & 0.0625 & 0.625 & $-0.31$ & FedPatrol worse \\
+Random patrol & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Cell coverage & 0.992 & 0.996 & $-0.004$ [$-0.011$, $+0.005$] & 0.312 & 0.625 & $-0.21$ & FedPatrol worse \\
+LoGo & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+KAFAL & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Novelty sampling & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Conformal deferral & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.45$ & FedPatrol worse \\
+Score and random & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+Score ranking & 0.992 & 1.000 & $-0.008$ [$-0.015$, $-0.002$] & 0.0625 & 0.625 & $-0.50$ & FedPatrol worse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Edge-IIoTset, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.053 & 0.051 & $+0.002$ [$-0.001$, $+0.006$] & 0.438 & 0.875 & $+0.05$ & FedPatrol worse \\
+Local patrol & 0.053 & 0.077 & $-0.025$ [$-0.034$, $-0.016$] & 0.00391 & 0.0195 & $-0.45$ & FedPatrol better \\
+Random patrol & 0.053 & 0.098 & $-0.045$ [$-0.063$, $-0.030$] & 0.00195 & 0.0195 & $-0.70$ & FedPatrol better \\
+Cell coverage & 0.053 & 0.073 & $-0.020$ [$-0.030$, $-0.010$] & 0.0137 & 0.041 & $-0.36$ & FedPatrol better \\
+LoGo & 0.053 & 0.051 & $+0.002$ [$-0.009$, $+0.014$] & 1 & 1 & $-0.11$ & FedPatrol worse \\
+KAFAL & 0.053 & 0.113 & $-0.060$ [$-0.085$, $-0.039$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Novelty sampling & 0.053 & 0.178 & $-0.125$ [$-0.161$, $-0.087$] & 0.00391 & 0.0195 & $-0.97$ & FedPatrol better \\
+Conformal deferral & 0.053 & 0.224 & $-0.172$ [$-0.203$, $-0.141$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score and random & 0.053 & 0.187 & $-0.134$ [$-0.166$, $-0.104$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score ranking & 0.053 & 0.141 & $-0.088$ [$-0.115$, $-0.064$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Edge-IIoTset, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $-0.10$ & FedPatrol worse \\
+Random patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.20$ & FedPatrol worse \\
+Cell coverage & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.20$ & FedPatrol worse \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.25$ & FedPatrol better \\
+KAFAL & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $+0.02$ & FedPatrol better \\
+Novelty sampling & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.20$ & FedPatrol worse \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0938 & 0.844 & $+0.44$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0312 & 0.312 & $+0.48$ & FedPatrol better \\
+Score ranking & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.625 & 1 & $+0.12$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Edge-IIoTset, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.01$ & FedPatrol worse \\
+Local patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.01$ & FedPatrol worse \\
+Random patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol worse \\
+Cell coverage & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol worse \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.23$ & FedPatrol better \\
+KAFAL & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.01$ & FedPatrol better \\
+Novelty sampling & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol worse \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.375 & 1 & $+0.30$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0625 & 0.625 & $+0.41$ & FedPatrol better \\
+Score ranking & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.21$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Edge-IIoTset, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.054 & 0.054 & $-0.000$ [$-0.004$, $+0.003$] & 1 & 1 & $+0.02$ & FedPatrol better \\
+Local patrol & 0.054 & 0.077 & $-0.023$ [$-0.030$, $-0.015$] & 0.00391 & 0.0195 & $-0.42$ & FedPatrol better \\
+Random patrol & 0.054 & 0.098 & $-0.044$ [$-0.058$, $-0.031$] & 0.00195 & 0.0195 & $-0.68$ & FedPatrol better \\
+Cell coverage & 0.054 & 0.073 & $-0.019$ [$-0.027$, $-0.010$] & 0.00391 & 0.0195 & $-0.33$ & FedPatrol better \\
+LoGo & 0.054 & 0.051 & $+0.003$ [$-0.006$, $+0.012$] & 0.695 & 1 & $+0.00$ & FedPatrol worse \\
+KAFAL & 0.054 & 0.116 & $-0.062$ [$-0.086$, $-0.040$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Novelty sampling & 0.054 & 0.178 & $-0.124$ [$-0.161$, $-0.086$] & 0.00391 & 0.0195 & $-0.99$ & FedPatrol better \\
+Conformal deferral & 0.054 & 0.224 & $-0.170$ [$-0.200$, $-0.139$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score and random & 0.054 & 0.187 & $-0.133$ [$-0.166$, $-0.102$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score ranking & 0.054 & 0.141 & $-0.087$ [$-0.113$, $-0.063$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Edge-IIoTset, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $+0.08$ & Equal \\
+Local patrol & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $+0.01$ & FedPatrol better \\
+Random patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol worse \\
+Cell coverage & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol worse \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.25 & 1 & $+0.23$ & FedPatrol better \\
+KAFAL & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.625 & 1 & $+0.19$ & FedPatrol better \\
+Novelty sampling & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.10$ & FedPatrol worse \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0312 & 0.312 & $+0.56$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0312 & 0.312 & $+0.55$ & FedPatrol better \\
+Score ranking & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.25 & 1 & $+0.23$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Edge-IIoTset, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table. Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.11$ & FedPatrol worse \\
+Local patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.12$ & FedPatrol worse \\
+Random patrol & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.20$ & FedPatrol worse \\
+Cell coverage & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.20$ & FedPatrol worse \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.312 & 1 & $+0.16$ & FedPatrol better \\
+KAFAL & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 1 & 1 & $-0.08$ & FedPatrol better \\
+Novelty sampling & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $-0.20$ & FedPatrol worse \\
+Conformal deferral & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.188 & 1 & $+0.26$ & FedPatrol better \\
+Score and random & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0625 & 0.625 & $+0.38$ & FedPatrol better \\
+Score ranking & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.5 & 1 & $+0.13$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.010 & 0.010 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.010 & 0.046 & $-0.036$ [$-0.069$, $-0.013$] & 0.00391 & 0.0234 & $-0.50$ & FedPatrol better \\
+Random patrol & 0.010 & 0.095 & $-0.084$ [$-0.177$, $-0.018$] & 0.00391 & 0.0234 & $-0.54$ & FedPatrol better \\
+Cell coverage & 0.010 & 0.029 & $-0.019$ [$-0.032$, $-0.009$] & 0.00781 & 0.0234 & $-0.40$ & FedPatrol better \\
+LoGo & 0.010 & 0.055 & $-0.044$ [$-0.070$, $-0.023$] & 0.00391 & 0.0234 & $-0.64$ & FedPatrol better \\
+KAFAL & 0.010 & 0.214 & $-0.204$ [$-0.308$, $-0.109$] & 0.00195 & 0.0195 & $-0.85$ & FedPatrol better \\
+Novelty sampling & 0.010 & 0.218 & $-0.207$ [$-0.282$, $-0.137$] & 0.00391 & 0.0234 & $-0.84$ & FedPatrol better \\
+Conformal deferral & 0.010 & 0.202 & $-0.192$ [$-0.280$, $-0.108$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Score and random & 0.010 & 0.191 & $-0.181$ [$-0.270$, $-0.101$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Score ranking & 0.010 & 0.210 & $-0.200$ [$-0.304$, $-0.104$] & 0.00195 & 0.0195 & $-0.82$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 1.000 & 0.962 & $+0.038$ [$+0.013$, $+0.062$] & 0.00781 & 0.0625 & $+0.71$ & FedPatrol better \\
+Random patrol & 1.000 & 0.919 & $+0.081$ [$+0.031$, $+0.142$] & 0.00391 & 0.0352 & $+0.84$ & FedPatrol better \\
+Cell coverage & 1.000 & 0.986 & $+0.014$ [$+0.004$, $+0.024$] & 0.00977 & 0.0684 & $+0.71$ & FedPatrol better \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 0.0664 & 0.133 & $+0.27$ & FedPatrol better \\
+KAFAL & 1.000 & 0.912 & $+0.088$ [$+0.025$, $+0.166$] & 0.0391 & 0.117 & $+0.46$ & FedPatrol better \\
+Novelty sampling & 1.000 & 0.895 & $+0.105$ [$+0.071$, $+0.142$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 1.000 & 0.946 & $+0.054$ [$+0.017$, $+0.096$] & 0.0234 & 0.0977 & $+0.46$ & FedPatrol better \\
+Score and random & 1.000 & 0.944 & $+0.056$ [$+0.017$, $+0.101$] & 0.0117 & 0.0703 & $+0.53$ & FedPatrol better \\
+Score ranking & 1.000 & 0.912 & $+0.087$ [$+0.021$, $+0.166$] & 0.0195 & 0.0977 & $+0.47$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, opportunistic attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 1.000 & 0.962 & $+0.038$ [$+0.013$, $+0.063$] & 0.00781 & 0.0625 & $+0.68$ & FedPatrol better \\
+Random patrol & 1.000 & 0.918 & $+0.082$ [$+0.032$, $+0.143$] & 0.00195 & 0.0195 & $+0.86$ & FedPatrol better \\
+Cell coverage & 1.000 & 0.988 & $+0.011$ [$+0.002$, $+0.024$] & 0.00781 & 0.0625 & $+0.68$ & FedPatrol better \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.172 & 0.344 & $+0.11$ & FedPatrol better \\
+KAFAL & 1.000 & 0.912 & $+0.088$ [$+0.025$, $+0.167$] & 0.0547 & 0.164 & $+0.39$ & FedPatrol better \\
+Novelty sampling & 1.000 & 0.889 & $+0.111$ [$+0.071$, $+0.158$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 1.000 & 0.940 & $+0.060$ [$+0.018$, $+0.105$] & 0.0234 & 0.0977 & $+0.46$ & FedPatrol better \\
+Score and random & 1.000 & 0.942 & $+0.058$ [$+0.017$, $+0.104$] & 0.0117 & 0.0703 & $+0.47$ & FedPatrol better \\
+Score ranking & 1.000 & 0.912 & $+0.087$ [$+0.021$, $+0.166$] & 0.0195 & 0.0977 & $+0.47$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.011 & 0.011 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.011 & 0.047 & $-0.036$ [$-0.069$, $-0.013$] & 0.00391 & 0.0195 & $-0.49$ & FedPatrol better \\
+Random patrol & 0.011 & 0.095 & $-0.085$ [$-0.176$, $-0.019$] & 0.00391 & 0.0195 & $-0.49$ & FedPatrol better \\
+Cell coverage & 0.011 & 0.030 & $-0.019$ [$-0.034$, $-0.009$] & 0.00391 & 0.0195 & $-0.40$ & FedPatrol better \\
+LoGo & 0.011 & 0.054 & $-0.043$ [$-0.067$, $-0.023$] & 0.00195 & 0.0195 & $-0.67$ & FedPatrol better \\
+KAFAL & 0.011 & 0.215 & $-0.204$ [$-0.308$, $-0.109$] & 0.00195 & 0.0195 & $-0.85$ & FedPatrol better \\
+Novelty sampling & 0.011 & 0.216 & $-0.206$ [$-0.278$, $-0.136$] & 0.00391 & 0.0195 & $-0.83$ & FedPatrol better \\
+Conformal deferral & 0.011 & 0.202 & $-0.191$ [$-0.280$, $-0.107$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Score and random & 0.011 & 0.191 & $-0.181$ [$-0.269$, $-0.100$] & 0.00195 & 0.0195 & $-0.84$ & FedPatrol better \\
+Score ranking & 0.011 & 0.211 & $-0.200$ [$-0.304$, $-0.105$] & 0.00195 & 0.0195 & $-0.80$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 1.000 & 0.967 & $+0.032$ [$+0.010$, $+0.055$] & 0.0137 & 0.0957 & $+0.71$ & FedPatrol better \\
+Random patrol & 1.000 & 0.919 & $+0.081$ [$+0.031$, $+0.142$] & 0.00977 & 0.0879 & $+0.80$ & FedPatrol better \\
+Cell coverage & 1.000 & 0.990 & $+0.010$ [$+0.000$, $+0.021$] & 0.0234 & 0.0977 & $+0.61$ & FedPatrol better \\
+LoGo & 1.000 & 1.000 & $+0.000$ [$-0.000$, $+0.000$] & 0.859 & 1 & $-0.03$ & FedPatrol better \\
+KAFAL & 1.000 & 0.912 & $+0.087$ [$+0.025$, $+0.166$] & 0.0156 & 0.0957 & $+0.50$ & FedPatrol better \\
+Novelty sampling & 1.000 & 0.900 & $+0.100$ [$+0.071$, $+0.131$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 1.000 & 0.947 & $+0.052$ [$+0.018$, $+0.091$] & 0.0234 & 0.0977 & $+0.44$ & FedPatrol better \\
+Score and random & 1.000 & 0.946 & $+0.054$ [$+0.017$, $+0.100$] & 0.0195 & 0.0977 & $+0.39$ & FedPatrol better \\
+Score ranking & 1.000 & 0.911 & $+0.089$ [$+0.022$, $+0.168$] & 0.0117 & 0.0938 & $+0.49$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, camouflage attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 1.000 & 1.000 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 1.000 & 0.968 & $+0.032$ [$+0.009$, $+0.057$] & 0.0195 & 0.137 & $+0.72$ & FedPatrol better \\
+Random patrol & 1.000 & 0.918 & $+0.082$ [$+0.032$, $+0.143$] & 0.00195 & 0.0195 & $+0.86$ & FedPatrol better \\
+Cell coverage & 1.000 & 0.985 & $+0.015$ [$+0.001$, $+0.031$] & 0.0156 & 0.125 & $+0.69$ & FedPatrol better \\
+LoGo & 1.000 & 1.000 & $-0.000$ [$-0.000$, $+0.000$] & 0.414 & 0.828 & $-0.14$ & FedPatrol worse \\
+KAFAL & 1.000 & 0.912 & $+0.087$ [$+0.025$, $+0.166$] & 0.0312 & 0.137 & $+0.47$ & FedPatrol better \\
+Novelty sampling & 1.000 & 0.889 & $+0.111$ [$+0.071$, $+0.158$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Conformal deferral & 1.000 & 0.933 & $+0.067$ [$+0.021$, $+0.121$] & 0.0195 & 0.137 & $+0.42$ & FedPatrol better \\
+Score and random & 1.000 & 0.944 & $+0.055$ [$+0.017$, $+0.101$] & 0.0273 & 0.137 & $+0.38$ & FedPatrol better \\
+Score ranking & 1.000 & 0.911 & $+0.089$ [$+0.022$, $+0.168$] & 0.0195 & 0.137 & $+0.45$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.064 & 0.064 & $+0.000$ [$+0.000$, $+0.001$] & 1 & 1 & $+0.01$ & FedPatrol worse \\
+Local patrol & 0.064 & 0.214 & $-0.150$ [$-0.187$, $-0.114$] & 0.00195 & 0.0195 & $-0.96$ & FedPatrol better \\
+Random patrol & 0.064 & 0.207 & $-0.143$ [$-0.199$, $-0.091$] & 0.00195 & 0.0195 & $-0.90$ & FedPatrol better \\
+Cell coverage & 0.064 & 0.181 & $-0.117$ [$-0.156$, $-0.080$] & 0.00195 & 0.0195 & $-0.88$ & FedPatrol better \\
+LoGo & 0.064 & 0.139 & $-0.075$ [$-0.120$, $-0.032$] & 0.0137 & 0.0273 & $-0.80$ & FedPatrol better \\
+KAFAL & 0.064 & 0.591 & $-0.527$ [$-0.587$, $-0.469$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Novelty sampling & 0.064 & 0.540 & $-0.476$ [$-0.565$, $-0.383$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.064 & 0.671 & $-0.607$ [$-0.690$, $-0.519$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score and random & 0.064 & 0.645 & $-0.580$ [$-0.650$, $-0.514$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score ranking & 0.064 & 0.656 & $-0.592$ [$-0.660$, $-0.523$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.942 & 0.942 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.942 & 0.928 & $+0.013$ [$-0.007$, $+0.037$] & 0.312 & 1 & $+0.14$ & FedPatrol better \\
+Random patrol & 0.942 & 0.939 & $+0.002$ [$-0.028$, $+0.033$] & 0.91 & 1 & $+0.07$ & FedPatrol better \\
+Cell coverage & 0.942 & 0.926 & $+0.016$ [$-0.001$, $+0.041$] & 0.836 & 1 & $+0.12$ & FedPatrol better \\
+LoGo & 0.942 & 0.942 & $+0.000$ [$-0.000$, $+0.000$] & 0.719 & 1 & $+0.04$ & FedPatrol better \\
+KAFAL & 0.942 & 0.667 & $+0.275$ [$+0.226$, $+0.320$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Novelty sampling & 0.942 & 0.867 & $+0.075$ [$+0.040$, $+0.114$] & 0.00391 & 0.0234 & $+0.68$ & FedPatrol better \\
+Conformal deferral & 0.942 & 0.769 & $+0.172$ [$+0.125$, $+0.218$] & 0.00195 & 0.0195 & $+0.98$ & FedPatrol better \\
+Score and random & 0.942 & 0.752 & $+0.189$ [$+0.140$, $+0.239$] & 0.00195 & 0.0195 & $+0.96$ & FedPatrol better \\
+Score ranking & 0.942 & 0.649 & $+0.293$ [$+0.239$, $+0.340$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.950 & 0.950 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.950 & 0.935 & $+0.015$ [$-0.006$, $+0.039$] & 0.203 & 0.812 & $+0.15$ & FedPatrol better \\
+Random patrol & 0.950 & 0.935 & $+0.015$ [$-0.012$, $+0.047$] & 0.557 & 1 & $+0.13$ & FedPatrol better \\
+Cell coverage & 0.950 & 0.930 & $+0.020$ [$+0.000$, $+0.042$] & 0.297 & 0.891 & $+0.15$ & FedPatrol better \\
+LoGo & 0.950 & 0.946 & $+0.004$ [$+0.000$, $+0.012$] & 0.0625 & 0.312 & $+0.09$ & FedPatrol better \\
+KAFAL & 0.950 & 0.662 & $+0.288$ [$+0.233$, $+0.342$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Novelty sampling & 0.950 & 0.856 & $+0.094$ [$+0.055$, $+0.137$] & 0.00391 & 0.0234 & $+0.68$ & FedPatrol better \\
+Conformal deferral & 0.950 & 0.769 & $+0.181$ [$+0.131$, $+0.233$] & 0.00195 & 0.0195 & $+0.98$ & FedPatrol better \\
+Score and random & 0.950 & 0.745 & $+0.205$ [$+0.159$, $+0.255$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Score ranking & 0.950 & 0.646 & $+0.304$ [$+0.246$, $+0.358$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Missed malware: Gotham 2025, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.076 & 0.076 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.076 & 0.214 & $-0.138$ [$-0.166$, $-0.111$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Random patrol & 0.076 & 0.207 & $-0.131$ [$-0.181$, $-0.084$] & 0.00195 & 0.0195 & $-0.88$ & FedPatrol better \\
+Cell coverage & 0.076 & 0.181 & $-0.105$ [$-0.142$, $-0.073$] & 0.00195 & 0.0195 & $-0.86$ & FedPatrol better \\
+LoGo & 0.076 & 0.070 & $+0.005$ [$-0.019$, $+0.029$] & 0.846 & 1 & $+0.11$ & FedPatrol worse \\
+KAFAL & 0.076 & 0.637 & $-0.561$ [$-0.635$, $-0.486$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Novelty sampling & 0.076 & 0.540 & $-0.464$ [$-0.547$, $-0.374$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Conformal deferral & 0.076 & 0.671 & $-0.596$ [$-0.675$, $-0.509$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score and random & 0.076 & 0.645 & $-0.569$ [$-0.632$, $-0.503$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+Score ranking & 0.076 & 0.656 & $-0.580$ [$-0.645$, $-0.512$] & 0.00195 & 0.0195 & $-1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at 5\% false positives: Gotham 2025, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.925 & 0.925 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.925 & 0.928 & $-0.003$ [$-0.021$, $+0.014$] & 0.812 & 1 & $-0.02$ & FedPatrol worse \\
+Random patrol & 0.925 & 0.939 & $-0.014$ [$-0.046$, $+0.012$] & 0.797 & 1 & $-0.08$ & FedPatrol worse \\
+Cell coverage & 0.925 & 0.926 & $-0.001$ [$-0.017$, $+0.016$] & 0.672 & 1 & $-0.04$ & FedPatrol worse \\
+LoGo & 0.925 & 0.925 & $+0.000$ [$-0.000$, $+0.000$] & 0.75 & 1 & $+0.02$ & FedPatrol better \\
+KAFAL & 0.925 & 0.665 & $+0.259$ [$+0.208$, $+0.305$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Novelty sampling & 0.925 & 0.867 & $+0.058$ [$+0.019$, $+0.104$] & 0.0195 & 0.117 & $+0.53$ & FedPatrol better \\
+Conformal deferral & 0.925 & 0.769 & $+0.155$ [$+0.110$, $+0.198$] & 0.00195 & 0.0195 & $+0.90$ & FedPatrol better \\
+Score and random & 0.925 & 0.752 & $+0.173$ [$+0.123$, $+0.223$] & 0.00195 & 0.0195 & $+0.94$ & FedPatrol better \\
+Score ranking & 0.925 & 0.649 & $+0.276$ [$+0.218$, $+0.330$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Detection at matched 5\% false positives: Gotham 2025, informed boundary attack, development runs, planned seeds 11-20. Difference is FedPatrol minus the compared run, paired by seed, with a 95\% bootstrap interval. Two-sided Wilcoxon signed-rank test, Holm-adjusted over the 10 comparisons planned for this table.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Compared & FedPatrol & Compared mean & Difference & p & Adjusted p & Cliff's delta & Direction \\
+\midrule
+FedPatrol without coordination & 0.925 & 0.925 & $+0.000$ [$+0.000$, $+0.000$] & 1 & 1 & $+0.00$ & Equal \\
+Local patrol & 0.925 & 0.935 & $-0.010$ [$-0.032$, $+0.011$] & 0.797 & 1 & $-0.08$ & FedPatrol worse \\
+Random patrol & 0.925 & 0.935 & $-0.010$ [$-0.044$, $+0.022$] & 0.77 & 1 & $-0.10$ & FedPatrol worse \\
+Cell coverage & 0.925 & 0.930 & $-0.005$ [$-0.022$, $+0.012$] & 0.41 & 1 & $-0.10$ & FedPatrol worse \\
+LoGo & 0.925 & 0.925 & $+0.000$ [$-0.000$, $+0.000$] & 0.312 & 1 & $+0.05$ & FedPatrol better \\
+KAFAL & 0.925 & 0.659 & $+0.266$ [$+0.208$, $+0.320$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+Novelty sampling & 0.925 & 0.856 & $+0.069$ [$+0.028$, $+0.118$] & 0.00586 & 0.0352 & $+0.56$ & FedPatrol better \\
+Conformal deferral & 0.925 & 0.769 & $+0.156$ [$+0.106$, $+0.206$] & 0.00195 & 0.0195 & $+0.90$ & FedPatrol better \\
+Score and random & 0.925 & 0.745 & $+0.180$ [$+0.132$, $+0.235$] & 0.00195 & 0.0195 & $+0.94$ & FedPatrol better \\
+Score ranking & 0.925 & 0.646 & $+0.279$ [$+0.221$, $+0.333$] & 0.00195 & 0.0195 & $+1.00$ & FedPatrol better \\
+\bottomrule
+\end{tabular}
+\end{table}

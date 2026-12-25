@@ -125,7 +125,7 @@ def test_a_study_uses_development_seeds_and_families_by_default(study: Study) ->
         (Study.COMPONENTS, 10),
         (Study.HETEROGENEITY, 10),
         (Study.BUDGETS, 15),
-        (Study.ROBUSTNESS, 10),
+        (Study.ROBUSTNESS, 15),
         (Study.LEARNERS, 10),
         (Study.SCALING, 10),
     ],

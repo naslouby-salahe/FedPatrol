@@ -45,3 +45,7 @@ dist/
 .complexipy_cache/
 
 /.history/
+
+# Figures, redrawn from the published tables
+/results/**/*.png
+/results/**/*.pdf
