@@ -25,6 +25,7 @@ from fedpatrol.types import (
     InclusionVector,
     InvalidValueError,
     Method,
+    PursuitRule,
     Quota,
     RowIndices,
     ScoreVector,
@@ -55,6 +56,7 @@ class Selection:
 class BudgetSplit:
     patrol: Share
     spread: Share
+    rule: PursuitRule
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,6 +142,7 @@ def split_window(
             novelty=view.novelty,
             second_opinion=view.local,
             spread_share=shares.spread,
+            rule=shares.rule,
         ),
         Quota(quota - patrol_quota),
         generator,
@@ -169,7 +172,10 @@ def _pursue_and_patrol(
 ) -> Selection:
     settings = study_config()
     split = split_window(
-        view, quota, BudgetSplit(settings.baselines.patrol_share, Share(0)), generator
+        view,
+        quota,
+        BudgetSplit(settings.baselines.patrol_share, Share(0), PursuitRule.SHARED_MODEL),
+        generator,
     )
     if method is Method.LOCAL_PATROL:
         rates = plan_alone(split.profile, split.budget)

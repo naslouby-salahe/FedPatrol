@@ -150,9 +150,11 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
 
 def _inspect_with_plan(current: InspectionRound, rule: CoordinationRule) -> tuple[Selection, ...]:
     settings, options = study_config().patrol, current.request.options
-    is_spread = options.pursuit is PursuitRule.SECOND_OPINION
+    is_unspread = options.pursuit in {PursuitRule.UNSPREAD, PursuitRule.SHARED_MODEL}
     shares = BudgetSplit(
-        options.patrol_share, study_config().pursuit.spread_share if is_spread else Share(0)
+        patrol=options.patrol_share,
+        spread=Share(0) if is_unspread else study_config().pursuit.spread_share,
+        rule=options.pursuit,
     )
     splits = [
         split_window(view, quota, shares, current.generator)

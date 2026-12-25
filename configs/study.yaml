@@ -181,6 +181,8 @@ reporting:
     coordinated_patrol: Coordinated patrol
     no_second_opinion: No second opinion
     no_spreading: No spreading of doubtful flows
+    unsigned_opinion: Second opinion without its direction
+    site_score_only: Score of the site model alone
     pursuit_only: Pursuit only
     patrol_only: Patrol only
     proximal_learner: Proximal training

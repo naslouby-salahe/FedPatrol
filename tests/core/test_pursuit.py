@@ -5,7 +5,7 @@ import pytest
 
 from fedpatrol.core.pursuit import PursuitView, robust_standing, select_pursuit
 from fedpatrol.learning.network import FlowScores
-from fedpatrol.types import DetectionThreshold, Quota, SelectionMask, Share
+from fedpatrol.types import DetectionThreshold, PursuitRule, Quota, SelectionMask, Share
 
 
 def view(flows: int, seed: int = 0, hot_cells: tuple[int, ...] = ()) -> PursuitView:
@@ -20,6 +20,7 @@ def view(flows: int, seed: int = 0, hot_cells: tuple[int, ...] = ()) -> PursuitV
         novelty=generator.random(flows),
         second_opinion=None,
         spread_share=Share(0),
+        rule=PursuitRule.SECOND_OPINION,
     )
 
 
@@ -86,6 +87,31 @@ def test_flows_that_only_the_site_model_suspects_are_pursued() -> None:
     fooled = replace(watched, second_opinion=replace(opinion, logits=logits))
     assert _select(fooled, 4)[[5, 40]].all()
     assert not _select(replace(fooled, second_opinion=None), 4)[[5, 40]].any()
+
+
+def test_the_versions_of_the_second_opinion_pursue_different_flows() -> None:
+    quiet = np.zeros(60)
+    generator = np.random.default_rng(2)
+    shared = quiet + generator.normal(size=60) / 100
+    own = shared + generator.normal(size=60) / 100
+    shared[[7, 20, 33]] = [0, 0, -4]
+    own[[7, 20, 33]] = [5, -4, -0.03]
+    opinion = FlowScores(own, np.zeros((60, 4), dtype=np.float32))
+    watched = replace(
+        view(60),
+        scores=shared,
+        novelty=quiet,
+        threshold=DetectionThreshold(-2),
+        second_opinion=opinion,
+    )
+    chosen = {
+        rule: _select(replace(watched, rule=rule), 3)
+        for rule in (PursuitRule.SECOND_OPINION, PursuitRule.UNSIGNED, PursuitRule.SITE_SCORE)
+    }
+    own_side = {rule: mask[[7, 20, 33]].tolist() for rule, mask in chosen.items()}
+    assert own_side[PursuitRule.SECOND_OPINION] == [True, False, True]
+    assert own_side[PursuitRule.UNSIGNED] == [True, True, True]
+    assert own_side[PursuitRule.SITE_SCORE] == [True, False, False]
 
 
 def test_the_spread_part_takes_doubtful_flows_from_different_groups() -> None:

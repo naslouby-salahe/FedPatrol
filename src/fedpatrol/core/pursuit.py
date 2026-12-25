@@ -9,6 +9,7 @@ from fedpatrol.types import (
     CellVector,
     ClusterCount,
     DetectionThreshold,
+    PursuitRule,
     Quota,
     RowIndices,
     ScoreVector,
@@ -26,6 +27,7 @@ class PursuitView:
     novelty: ScoreVector
     second_opinion: FlowScores | None
     spread_share: Share
+    rule: PursuitRule
 
 
 def robust_standing(values: ScoreVector) -> ScoreVector:
@@ -63,6 +65,16 @@ def _hottest(view: PursuitView, quota: Quota) -> RowIndices:
     return quiet[ranked[: round(study_config().pursuit.hot_share * quota)]]
 
 
+def _opinion_strength(opinion: ScoreVector, scores: ScoreVector, rule: PursuitRule) -> ScoreVector:
+    match rule:
+        case PursuitRule.SITE_SCORE:
+            return opinion
+        case PursuitRule.UNSIGNED:
+            return np.abs(opinion - scores)
+        case _:
+            return opinion - scores
+
+
 def _most_suspicious(view: PursuitView, available: RowIndices, quota: Quota) -> RowIndices:
     settings = study_config().pursuit
     scores = view.scores[available]
@@ -70,8 +82,8 @@ def _most_suspicious(view: PursuitView, available: RowIndices, quota: Quota) -> 
         -np.abs(scores - view.threshold)
     ) + settings.novelty_weight * robust_standing(view.novelty[available])
     if view.second_opinion is not None:
-        disagreement = view.second_opinion.logits[available] - scores
-        priority = priority + settings.opinion_weight * robust_standing(disagreement)
+        strength = _opinion_strength(view.second_opinion.logits[available], scores, view.rule)
+        priority = priority + settings.opinion_weight * robust_standing(strength)
     return available[np.argsort(-priority, kind="stable")[:quota]]
 
 

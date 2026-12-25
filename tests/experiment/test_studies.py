@@ -47,6 +47,8 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
     Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
+    Setting.UNSIGNED_OPINION: {RunOption.PURSUIT: PursuitRule.UNSIGNED},
+    Setting.SITE_SCORE_ONLY: {RunOption.PURSUIT: PursuitRule.SITE_SCORE},
     Setting.PURSUIT_ONLY: {RunOption.PATROL_SHARE: 0},
     Setting.PATROL_ONLY: {RunOption.PATROL_SHARE: 1},
     Setting.PROXIMAL_LEARNER: {RunOption.LEARNER: LearnerRule.PROXIMAL},

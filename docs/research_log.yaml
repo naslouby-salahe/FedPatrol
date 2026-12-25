@@ -314,6 +314,20 @@ changes:
     cost: Results on seeds 11-20 and 21-30 cannot be compared run by run.
     status: in_use
 
+  - id: second_opinion_controls
+    date: 2026-12-25
+    area: evaluation
+    before: The components study only removed the second opinion as a whole, or its spreading.
+    after: >-
+      It also has two versions of it. unsigned_opinion uses the size of the difference between the two models without its
+      direction, as in earlier work. site_score_only uses the score of the site's model without the shared model's.
+      Everything else stays the same, including the boundary score, novelty and spreading.
+    reason: >-
+      The direction of the difference is the only part of the rule that second_opinion_novelty did not find in earlier
+      work. It was added before any result on seeds 21-30 was seen.
+    cost: 120 more runs, and a stricter correction because each family of comparisons grows from 13 to 15.
+    status: in_use
+
 decisions:
   - id: camouflage_exposure
     date: 2026-12-24
@@ -1333,7 +1347,8 @@ questions:
       The sign is the only part of the rule that was not found in earlier work, and it has not been tested on its own.
       Without this test the paper cannot claim it.
     evidence: [second_opinion_novelty]
-    status: open
+    status: answered
+    answer: They were added, see second_opinion_controls. The result is in components_with_same_rate_patrol.
 
   - id: claim_after_second_opinion
     question: >-

@@ -469,6 +469,8 @@ class CoordinationRule(StrEnum):
 class PursuitRule(StrEnum):
     SECOND_OPINION = "second_opinion"
     UNSPREAD = "unspread"
+    UNSIGNED = "unsigned"
+    SITE_SCORE = "site_score"
     SHARED_MODEL = "shared_model"
 
 
@@ -639,6 +641,8 @@ class Setting(StrEnum):
     COORDINATED_PATROL = "coordinated_patrol"
     NO_SECOND_OPINION = "no_second_opinion"
     NO_SPREADING = "no_spreading"
+    UNSIGNED_OPINION = "unsigned_opinion"
+    SITE_SCORE_ONLY = "site_score_only"
     PURSUIT_ONLY = "pursuit_only"
     PATROL_ONLY = "patrol_only"
     PROXIMAL_LEARNER = "proximal_learner"
