@@ -176,7 +176,7 @@ def test_only_mixed_sites_are_drawn_again_for_every_seed(monkeypatch: pytest.Mon
     for layout in (LAYOUT, mixed):
         with pytest.raises(DataIntegrityError):
             compute_unit(unit_inputs(_unit(seed=3, layout=layout), FileDigest("other")))
-    assert seeds == [1, 3]
+    assert seeds == [study_config().experiments.development_seeds[0], 3]
 
 
 def test_parallel_workers_give_the_results_of_one_process() -> None:

@@ -28,10 +28,11 @@ def few_coarse_images() -> None:
     for published, reduced in (
         ("resolution: 300", "resolution: 40"),
         (
-            "compared_measures: [missed_malware, novel_detection]",
+            "compared_measures: [missed_malware, novel_detection, matched_detection]",
             "compared_measures: [missed_malware]",
         ),
         ("    novel_detection: Detection at 5% false positives\n", ""),
+        ("    matched_detection: Detection at matched 5% false positives\n", ""),
         ("    false_positive_rate: False positive rate\n", ""),
     ):
         assert published in text

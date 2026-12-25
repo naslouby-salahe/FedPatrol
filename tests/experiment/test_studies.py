@@ -28,6 +28,7 @@ from fedpatrol.types import (
     LearnerRule,
     Measurement,
     Method,
+    PursuitRule,
     RunOption,
     Setting,
     Study,
@@ -43,6 +44,9 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.MIXTURE_COORDINATION: {RunOption.COORDINATION: CoordinationRule.MIXTURE},
     Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
     Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
+    Setting.UNPLANNED_PATROL: {RunOption.COORDINATION: CoordinationRule.UNIFORM},
+    Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
+    Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
     Setting.PURSUIT_ONLY: {RunOption.PATROL_SHARE: 0},
     Setting.PATROL_ONLY: {RunOption.PATROL_SHARE: 1},
     Setting.PROXIMAL_LEARNER: {RunOption.LEARNER: LearnerRule.PROXIMAL},
@@ -98,7 +102,7 @@ def test_a_study_uses_development_seeds_and_families_by_default(study: Study) ->
     plan = plan_study(study, DEVELOPMENT)
     matrix = study_config().experiments.matrices[study]
     assert plan.name == f"validation_{study}"
-    assert plan.seeds == (1, 2, 3)
+    assert plan.seeds == tuple(range(11, 21))
     assert plan.families is FamilySplit.VALIDATION
     assert (plan.datasets, plan.attacks, plan.methods) == (
         matrix.datasets,
@@ -106,7 +110,7 @@ def test_a_study_uses_development_seeds_and_families_by_default(study: Study) ->
         matrix.methods,
     )
     units = study_units(plan)
-    assert len(units) == len(set(units)) == len(plan.scenarios) * len(plan.conditions) * 3
+    assert len(units) == len(set(units)) == len(plan.scenarios) * len(plan.conditions) * 10
     assert {unit.families for unit in units} == {FamilySplit.VALIDATION}
     assert {unit.methods for unit in units} == {plan.methods}
     for unit in units:
@@ -185,5 +189,5 @@ def test_a_study_returns_the_outcomes_of_its_units(monkeypatch: pytest.MonkeyPat
         dataset=Dataset.TON_IOT, attack=Attack.CAMOUFLAGE, families=FamilySplit.VALIDATION
     )
     plan = plan_study(Study.DETECTION, choice)
-    assert len(run_study(plan).outcomes) == 3 * len(plan.methods)
+    assert len(run_study(plan).outcomes) == 10 * len(plan.methods)
     assert len(finished_study(plan).outcomes) == len(plan.methods)

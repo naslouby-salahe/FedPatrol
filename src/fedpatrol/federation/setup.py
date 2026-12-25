@@ -51,9 +51,11 @@ from fedpatrol.types import (
     HotCellSharing,
     InvalidValueError,
     LearnerRule,
+    LocalModelRule,
     Method,
     ModelWeights,
     Proximity,
+    PursuitRule,
     RowIndices,
     Seed,
     Share,
@@ -77,6 +79,7 @@ class RunOptions(FrozenRecord):
     coordination: CoordinationRule
     sharing: HotCellSharing
     patrol_share: Share
+    pursuit: PursuitRule
     learner: LearnerRule
     proximity: Proximity
     arrivals: ArrivalPattern
@@ -110,6 +113,19 @@ class RunRequest(FrozenRecord):
                 return self.options.coordination
             case Method.UNCOORDINATED_PATROL:
                 return CoordinationRule.UNCOORDINATED
+            case _:
+                return None
+
+    @property
+    def local_model(self) -> LocalModelRule | None:
+        match self.method:
+            case Method.KAFAL:
+                return LocalModelRule.LATEST
+            case Method.LOGO:
+                return LocalModelRule.SEPARATE
+            case Method.FEDPATROL | Method.UNCOORDINATED_PATROL:
+                is_alone = self.options.pursuit is PursuitRule.SHARED_MODEL
+                return None if is_alone else LocalModelRule.SEPARATE
             case _:
                 return None
 
@@ -177,6 +193,7 @@ def standard_options() -> RunOptions:
         coordination=CoordinationRule.LOG_ESCAPE,
         sharing=HotCellSharing.SHARED,
         patrol_share=settings.patrol.patrol_share,
+        pursuit=PursuitRule.SECOND_OPINION,
         learner=LearnerRule.BUFFERED,
         proximity=Proximity(0),
         arrivals=ArrivalPattern.STEADY,

@@ -6,6 +6,7 @@ import numpy as np
 
 from fedpatrol.attacks.evasion import BlendingJob, hug_boundary
 from fedpatrol.baselines.selection import (
+    BudgetSplit,
     Selection,
     WindowView,
     patrol_window,
@@ -27,9 +28,11 @@ from fedpatrol.types import (
     FlowCount,
     FlowMatrix,
     ModelWeights,
+    PursuitRule,
     Quota,
     ScoreVector,
     SelectionMask,
+    Share,
     SiteCellMask,
     SiteCount,
     SiteIndex,
@@ -133,8 +136,12 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
 
 def _inspect_with_plan(current: InspectionRound, rule: CoordinationRule) -> tuple[Selection, ...]:
     settings, options = study_config().patrol, current.request.options
+    is_spread = options.pursuit is PursuitRule.SECOND_OPINION
+    shares = BudgetSplit(
+        options.patrol_share, study_config().pursuit.spread_share if is_spread else Share(0)
+    )
     splits = [
-        split_window(view, quota, options.patrol_share)
+        split_window(view, quota, shares, current.generator)
         for view, quota in zip(current.views, current.quotas, strict=True)
     ]
     problem = PatrolProblem(

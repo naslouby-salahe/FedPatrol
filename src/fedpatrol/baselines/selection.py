@@ -5,7 +5,12 @@ import numpy as np
 from fedpatrol.config import study_config
 from fedpatrol.core.cells import cell_profile
 from fedpatrol.core.game import plan_alone
-from fedpatrol.core.pursuit import PursuitView, robust_standing, select_pursuit
+from fedpatrol.core.pursuit import (
+    PursuitView,
+    robust_standing,
+    select_pursuit,
+    spread_over_doubt,
+)
 from fedpatrol.core.rounding import draw_exact, exact_quota
 from fedpatrol.learning.network import FlowScores
 from fedpatrol.runtime.logs import step
@@ -16,7 +21,6 @@ from fedpatrol.types import (
     CellMask,
     CellRates,
     CellVector,
-    ClusterCount,
     DetectionThreshold,
     InclusionVector,
     InvalidValueError,
@@ -45,6 +49,12 @@ class Selection:
     mask: SelectionMask
     inclusion: InclusionVector
     cell_rates: CellRates
+
+
+@dataclass(frozen=True, slots=True)
+class BudgetSplit:
+    patrol: Share
+    spread: Share
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +91,7 @@ def _ranked_rows(
 ) -> RowIndices:
     match method:
         case Method.LOGO:
-            return _clustered_uncertain(view, quota, generator)
+            return spread_over_doubt(_local_view(method, view), view.scores, quota, generator)
         case Method.KAFAL:
             return _highest(_disagreement(view), quota)
         case Method.SCORE_RANKING:
@@ -117,8 +127,10 @@ def _inspect_exactly(view: WindowView, rows: RowIndices) -> Selection:
     )
 
 
-def split_window(view: WindowView, quota: Quota, patrol_share: Share) -> WindowSplit:
-    patrol_quota = Quota(round(patrol_share * quota))
+def split_window(
+    view: WindowView, quota: Quota, shares: BudgetSplit, generator: np.random.Generator
+) -> WindowSplit:
+    patrol_quota = Quota(round(shares.patrol * quota))
     pursued = select_pursuit(
         PursuitView(
             scores=view.scores,
@@ -126,8 +138,11 @@ def split_window(view: WindowView, quota: Quota, patrol_share: Share) -> WindowS
             cells=view.cells,
             hot=view.hot,
             novelty=view.novelty,
+            second_opinion=view.local,
+            spread_share=shares.spread,
         ),
         Quota(quota - patrol_quota),
+        generator,
     )
     remaining = view.cells[~pursued]
     return WindowSplit(
@@ -153,7 +168,9 @@ def _pursue_and_patrol(
     method: Method, view: WindowView, quota: Quota, generator: np.random.Generator
 ) -> Selection:
     settings = study_config()
-    split = split_window(view, quota, settings.patrol.patrol_share)
+    split = split_window(
+        view, quota, BudgetSplit(settings.baselines.patrol_share, Share(0)), generator
+    )
     if method is Method.LOCAL_PATROL:
         rates = plan_alone(split.profile, split.budget)
         return patrol_window(split, rates, settings.patrol.floor_share, generator)
@@ -168,26 +185,6 @@ def _local_view(method: Method, view: WindowView) -> FlowScores:
     if view.local is None:
         raise InvalidValueError(f"{method} needs scores from the model trained at the site")
     return view.local
-
-
-def _clustered_uncertain(
-    view: WindowView, quota: Quota, generator: np.random.Generator
-) -> RowIndices:
-    from sklearn.cluster import KMeans
-
-    local = _local_view(Method.LOGO, view)
-    doubt = np.exp(-np.logaddexp(0, np.abs(local.logits)))
-    clusters = KMeans(
-        n_clusters=ClusterCount(quota),
-        n_init=study_config().baselines.cluster_restarts,
-        random_state=generator.integers(np.iinfo(np.int32).max).item(),
-    ).fit_predict(local.embeddings.astype(np.float64) * doubt[:, None])
-    certainty = np.abs(view.scores)
-    by_cluster = np.lexsort((certainty, clusters))
-    _, first_places, sizes = np.unique(clusters[by_cluster], return_index=True, return_counts=True)
-    turns = np.empty(len(clusters), dtype=np.int64)
-    turns[by_cluster] = np.arange(len(clusters)) - np.repeat(first_places, sizes)
-    return np.lexsort((certainty, turns))[:quota]
 
 
 def _probability(scores: ScoreVector) -> ScoreVector:

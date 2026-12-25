@@ -24,6 +24,7 @@ from fedpatrol.types import (
     FlowCount,
     Method,
     Objective,
+    PursuitRule,
     Quota,
     RoundIndex,
 )
@@ -36,9 +37,9 @@ def _inputs(attack: Attack = Attack.OPPORTUNISTIC) -> list[SiteInput]:
 
 
 def _round(
-    readings: tuple[SiteReading, ...], quota: int, method: Method, patrol_share: float = 0.5
+    readings: tuple[SiteReading, ...], quota: int, method: Method, **changes: object
 ) -> InspectionRound:
-    options = run_options(patrol_share=patrol_share)
+    options = run_options(**{"patrol_share": 0.5, **changes})
     run = FederatedRun(run_request(method, options=options), small_setup())
     asked = run.ask_for_inspections(readings)
     hot = np.isin(np.arange(len(asked.views[0].hot)) % 5, 0)
@@ -127,7 +128,7 @@ def test_every_site_inspects_exactly_its_quota(method: Method, quota: int | None
 @pytest.mark.parametrize("patrol_share", [0, 0.5, 1])
 def test_the_patrol_share_divides_the_quota(patrol_share: float) -> None:
     readings = read_windows(_inputs())
-    current = _round(readings, 16, Method.FEDPATROL, patrol_share)
+    current = _round(readings, 16, Method.FEDPATROL, patrol_share=patrol_share)
     certain = 16 - round(16 * patrol_share)
     for chosen in inspect_windows(current):
         assert np.count_nonzero(chosen.mask) == 16
@@ -153,9 +154,11 @@ def test_fedpatrol_with_the_rates_of_local_patrol_inspects_the_same_flows(
 
     readings = read_windows(_inputs())
     local = inspect_windows(_round(readings, 15, Method.LOCAL_PATROL))
-    planned = inspect_windows(_round(readings, 15, Method.FEDPATROL))
+    planned = inspect_windows(
+        _round(readings, 15, Method.FEDPATROL, pursuit=PursuitRule.SHARED_MODEL)
+    )
     monkeypatch.setattr(inspection, "plan_patrol", plan_each_alone)
-    same = inspect_windows(_round(readings, 15, Method.FEDPATROL))
+    same = inspect_windows(_round(readings, 15, Method.FEDPATROL, pursuit=PursuitRule.SHARED_MODEL))
     for one, other in zip(local, same, strict=True):
         np.testing.assert_array_equal(one.mask, other.mask)
         np.testing.assert_array_equal(one.inclusion, other.inclusion)
@@ -169,9 +172,7 @@ def test_fedpatrol_with_the_rates_of_local_patrol_inspects_the_same_flows(
 def test_uncoordinated_patrol_is_fedpatrol_with_only_coordination_removed() -> None:
     readings = read_windows(_inputs())
     alone = _round(readings, 15, Method.UNCOORDINATED_PATROL)
-    options = run_options(coordination=CoordinationRule.UNCOORDINATED)
-    removed = _round(readings, 15, Method.FEDPATROL)
-    removed = replace(removed, request=removed.request.model_copy(update={"options": options}))
+    removed = _round(readings, 15, Method.FEDPATROL, coordination=CoordinationRule.UNCOORDINATED)
     coordinated = inspect_windows(_round(readings, 15, Method.FEDPATROL))
     for one, other in zip(inspect_windows(alone), inspect_windows(removed), strict=True):
         np.testing.assert_array_equal(one.mask, other.mask)

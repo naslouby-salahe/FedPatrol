@@ -332,3 +332,9 @@ def test_a_linear_plan_without_a_solution_is_reported() -> None:
     )
     with pytest.raises(PlanningError):
         plan_patrol(impossible, CoordinationRule.LINEAR)
+
+
+def test_the_uniform_plan_gives_every_cell_the_budget_of_its_site() -> None:
+    problem = federation(5, 40)
+    rates = plan_patrol(problem, CoordinationRule.UNIFORM).rates
+    np.testing.assert_array_equal(rates, np.repeat(problem.budgets[:, None], 40, axis=1))

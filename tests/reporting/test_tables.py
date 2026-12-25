@@ -82,7 +82,7 @@ def test_the_comparison_table_shows_every_comparison_and_withheld_condition() ->
     assert {row["direction"] for row in rows} == {"reference_better"}
     assert float(rows[0]["difference"]) == pytest.approx(-0.026)
     withheld = _rows(comparisons_table(plan, [], plan.contrasts))
-    assert len(withheld) == 4
+    assert len(withheld) == 6
     assert {row["p_value"] for row in withheld} == {"missing"}
     assert {row["direction"] for row in withheld} == {"missing"}
 
@@ -113,7 +113,7 @@ def test_the_latex_comparison_reports_losses_and_the_size_of_the_family() -> Non
     text = comparisons_latex(plan, compared, [])
     assert "Holm-adjusted over the 2 comparisons" in text
     assert text.count("FedPatrol worse") == 2
-    assert comparisons_latex(plan, [], plan.contrasts).count("Local patrol & missing") == 2
+    assert comparisons_latex(plan, [], plan.contrasts).count("Local patrol & missing") == 3
     assert not comparisons_latex(small_plan(Method.FEDPATROL), [], [])
 
 

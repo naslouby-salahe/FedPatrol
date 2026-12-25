@@ -231,7 +231,7 @@ class CentralizedSettings(FrozenRecord):
 class BaselineSettings(FrozenRecord):
     top_score_share: Share
     coverage_floor_share: Share
-    cluster_restarts: RestartCount
+    patrol_share: Share
     disagreement: DisagreementSettings
     novelty: NoveltySamplingSettings
     conformal_deferral: ConformalDeferralSettings
@@ -322,6 +322,9 @@ class HotCellSettings(FrozenRecord):
 
 class PursuitSettings(FrozenRecord):
     hot_share: Share
+    spread_share: Share
+    cluster_restarts: RestartCount
+    opinion_weight: PriorityWeight
     boundary_weight: PriorityWeight
     novelty_weight: PriorityWeight
     normal_consistency: DeviationScale

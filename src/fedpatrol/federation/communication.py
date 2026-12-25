@@ -48,7 +48,7 @@ def _patrol_planning(request: RunRequest, cells: CellCount) -> ByteCount:
     if request.coordination is None or not request.options.patrol_share:
         return ByteCount(0)
     match request.coordination:
-        case CoordinationRule.UNCOORDINATED:
+        case CoordinationRule.UNCOORDINATED | CoordinationRule.UNIFORM:
             return ByteCount(0)
         case CoordinationRule.LINEAR:
             profile_and_budget, rates = cells + 1, cells

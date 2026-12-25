@@ -164,7 +164,10 @@ def test_a_study_runs_from_raw_data_to_published_results() -> None:
     write_study_config(
         study_config_path()
         .read_text(encoding="utf-8")
-        .replace("development_seeds: [1, 2, 3]", "development_seeds: [1, 2]")
+        .replace(
+            "development_seeds: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]",
+            "development_seeds: [1, 2]",
+        )
     )
     roles = study_config().datasets.families[Dataset.TON_IOT]
     write_hosts(every_host_flow((*roles.known, *roles.validation, *roles.test)))

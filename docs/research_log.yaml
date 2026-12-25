@@ -16,7 +16,8 @@
 # Evidence levels
 #   proof_of_concept: the earlier simulator, whose splits and scaling differ from the study code
 #   smoke:            one seed, enough to see that something runs, not enough for a claim
-#   development:      seeds 1-3 with validation families, used for tuning
+#   development:      validation families. Entries dated 2026-12-24 use seeds 1-3. Since 2026-12-25, seeds 1-3 are for
+#                     tuning, seeds 4-10 for deciding what to keep, and seeds 11-20 for the studies.
 #   confirmation:     seeds 201-230 with test families, run once at the end
 #
 # Missed malware is better when lower, detection is better when higher.
@@ -182,6 +183,67 @@ changes:
       bit-identical.
     status: in_use
 
+  - id: second_opinion
+    date: 2026-12-25
+    area: pursuit
+    before: Pursuit ranked flows by nearness to the threshold of the shared model and by novelty.
+    after: >-
+      Each site also trains a model on its own data only, which never leaves the site. Pursuit adds the standing of the
+      difference between the logits of the site model and the shared model, with weight 0.6. A third of the pursuit
+      budget left after the hot cells goes to doubtful flows from different clusters, the rule of LoGo.
+    reason: >-
+      A flow that evades the shared model, or a family only one site has met, can look clean to the shared model and
+      suspicious to the site's own. The model stays at the site, so traffic does not change.
+    known_cost: One more local training per site and round, the same as LoGo.
+    applies_to: FedPatrol and uncoordinated patrol. The other methods keep their own rules.
+    effect: See second_opinion_selected.
+    status: in_use
+
+  - id: smaller_patrol_share
+    date: 2026-12-25
+    area: patrol
+    before: Half of the budget went to patrol.
+    after: 15% goes to patrol in FedPatrol and uncoordinated patrol. Local and random patrol keep half.
+    reason: >-
+      With the second opinion, pursuit finds most new malware and patrol mainly guards against total misses. Local and
+      random patrol were tried with 15% too (seeds 1-3). Missed malware falls from 0.091 to 0.085 and from 0.110 to
+      0.089, matched detection falls from 0.956 to 0.943 and from 0.951 to 0.945, so the change does not clearly help
+      them.
+    known_cost: >-
+      Patrol carries the main theory of the method and now decides only 15% of the inspections. A share of zero does
+      about as well on average, see second_opinion_selected.
+    status: in_use
+
+  - id: more_local_epochs
+    date: 2026-12-25
+    area: learning
+    before: Sites trained for 2 epochs per round.
+    after: Sites train for 4 epochs per round in every method.
+    reason: >-
+      It raises detection for all methods tried. On seeds 4-10, LoGo goes from 0.065 to 0.056 missed malware and
+      from 0.975 to 0.981 matched detection. The baselines gain from it as well, so the comparison stays fair.
+    status: in_use
+
+  - id: matched_detection_reported
+    date: 2026-12-25
+    area: evaluation
+    before: The paper tables gave detection at each site's own threshold only.
+    after: Detection at exactly 5% false positives is reported and compared beside it.
+    reason: >-
+      Own thresholds let through 10-14% false positives on Gotham, so detection there cannot be compared with the other
+      datasets without matching the rate.
+    status: in_use
+
+  - id: separate_seeds_for_tuning_and_reporting
+    date: 2026-12-25
+    area: evaluation
+    before: Seeds 1-3 served for tuning and for the development studies.
+    after: Seeds 1-3 are for tuning, 4-10 for deciding, and the development studies use seeds 11-20.
+    reason: >-
+      The method was tuned heavily, so results on the tuning seeds are too good. Seeds 11-20 took no part in any choice.
+    limit: All of these seeds share the validation families. Only the confirmation run uses the test families.
+    status: in_use
+
 decisions:
   - id: camouflage_exposure
     date: 2026-12-24
@@ -313,16 +375,82 @@ approaches:
     status: dropped
 
   - id: skip_alerted_flows
-    area: patrol
-    idea: Patrol flows that already raised an alert only at the minimum rate, since they are not misses.
+    area: pursuit
+    idea: Spend no pursuit on flows that already raised an alert, since they are not misses.
     risk: It may hurt training, and the audit estimate must stay unbiased.
-    status: untested
+    result: >-
+      Missed malware falls from 0.097 to 0.073 without the second opinion and from 0.054 to 0.045 with it, but matched
+      detection drops from 0.966 to 0.958 with it, because verdicts on alerted flows teach the model.
+    evidence: development, seeds 1-3, four datasets and three attacks
+    status: rejected
 
   - id: hot_cells_use_all_pursuit
     area: pursuit
     idea: Let hot cells use the whole pursuit budget, to catch misses after a campaign is discovered.
     risk: False hot-cell reports would redirect more of the budget.
-    status: untested
+    result: >-
+      No gain, 0.099 against 0.097 missed malware. With the second opinion it is worse, 0.083 against 0.054. Using none
+      gives 0.141, so half stays.
+    evidence: development, seeds 1-3, four datasets and three attacks
+    status: rejected
+
+  - id: pursuit_tuning
+    area: pursuit
+    tried: >-
+      About fifty versions of pursuit, patrol share and training on seeds 1-3, four datasets and three attacks. Each
+      pair below is missed malware and matched detection, averaged over the 36 runs.
+    settings_of_reference: Half of the budget to patrol, no second opinion, 2 epochs.
+    results:
+      reference: [0.097, 0.953]
+      logo: [0.068, 0.973]
+      local_patrol: [0.094, 0.941]
+      without_second_opinion:
+        patrol_share_25: [0.087, 0.934]
+        patrol_share_75: [0.123, 0.955]
+        weighted_buffer: [0.103, 0.958]
+        flows_spread_over_cells: [0.077, 0.959]
+        high_scores_added_to_the_priority: [0.074, 0.953]
+        spread_over_cells_and_no_alerted_flows: [0.062, 0.957]
+      with_a_site_model:
+        its_score_only: [0.071, 0.950]
+        its_score_added: [0.080, 0.958]
+        difference_weight_0.6: [0.054, 0.966]
+        difference_weight_1: [0.063, 0.966]
+        difference_only: [0.076, 0.964]
+        difference_and_flows_spread_over_cells: [0.063, 0.965]
+        difference_and_flows_spread_over_clusters: [0.066, 0.965]
+        difference_and_uncertainty_of_the_site_model: [0.059, 0.965]
+        difference_and_hot_share_0.3: [0.057, 0.967]
+        difference_and_weighted_buffer: [0.059, 0.963]
+      with_difference_and_smaller_patrol:
+        patrol_share_15: [0.038, 0.967]
+        no_patrol: [0.041, 0.970]
+        patrol_share_25: [0.041, 0.965]
+      with_difference_and_patrol_share_25:
+        difference_weight_0.4: [0.046, 0.956]
+        difference_weight_0.8: [0.044, 0.967]
+        no_hot_cell_sharing: [0.054, 0.968]
+        no_coordination: [0.043, 0.967]
+        a_third_spread_as_in_logo: [0.050, 0.969]
+        two_thirds_spread_as_in_logo: [0.052, 0.969]
+      with_4_epochs:
+        reference: [0.089, 0.964]
+        logo: [0.057, 0.983]
+        patrol_share_15: [0.039, 0.976]
+        patrol_share_15_and_a_third_spread: [0.034, 0.978]
+        no_patrol: [0.036, 0.978]
+        patrol_share_15_and_proximal_replay: [0.041, 0.951]
+        patrol_share_15_and_weighted_buffer: [0.040, 0.972]
+        patrol_share_15_and_hot_cells_ranked_by_both_models: [0.038, 0.975]
+      with_6_epochs:
+        logo: [0.049, 0.984]
+        patrol_share_15: [0.036, 0.977]
+    notes: >-
+      Shares of 0.10 and 0.15 give the same runs, because the quota rounds to the same count. The versions differ by
+      less than the noise between neighbours in this list, so the exact weights should not be read as optimal. Six
+      epochs help LoGo more than FedPatrol and cost half as much again. They were not checked on seeds 4-10.
+    evidence: development, seeds 1-3
+    status: kept
 
   - id: exact_cell_counts
     area: patrol
@@ -762,6 +890,33 @@ findings:
       Three seeds shared by all conditions. No comparison changes only exactness: score ranking also picks flows
       differently from conformal deferral.
 
+  - id: second_opinion_selected
+    date: 2026-12-25
+    status: preliminary
+    evidence: development, seeds 4-10, validation families, four datasets and three attacks, 84 runs per method
+    setup: >-
+      The finalists of the tuning on seeds 1-3 were run once on seeds 4-10. Each pair is missed malware and matched
+      detection.
+    result: >-
+      The new pursuit, 15% patrol, a third spread and 4 epochs miss less malware than every version before it and less
+      than LoGo with the same epochs, 0.037 against 0.056, better in 54 and worse in 13 of 84 runs. LoGo keeps a small
+      lead in matched detection, 0.981 against 0.978, all of it on TON-IoT. No budget was exceeded.
+    table:
+      before: [0.092, 0.957]
+      before_with_4_epochs: [0.090, 0.965]
+      logo: [0.065, 0.975]
+      logo_with_4_epochs: [0.056, 0.981]
+      adopted: [0.037, 0.978]
+      adopted_without_spreading: [0.042, 0.977]
+      adopted_without_patrol_and_spreading: [0.041, 0.982]
+      adopted_in_the_study_code: [0.038, 0.978]
+      study_code_without_second_opinion: [0.093, 0.946]
+    losses:
+      - LoGo misses less on N-BaIoT under the boundary attack, 0.139 against 0.178, and about as little on TON-IoT under
+        the opportunistic attack.
+      - Leaving out patrol does not hurt the averages. Its value has to come from attackers that pursuit cannot see.
+    limits: The study code ranks only the flows that are still available, so it differs slightly from the tuning code.
+
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
@@ -785,13 +940,19 @@ questions:
     question: >-
       Holm correction covers the comparisons within one dataset, attack and measure.
       Should it also cover the conditions of a study?
-    status: open
+    status: answered
+    answer: >-
+      It already does. Each family holds every condition and comparator of a study for one dataset, attack and measure,
+      such as 50 comparisons in the robustness study. The question described the correction wrongly.
 
   - id: gotham_thresholds
     question: >-
       How should Gotham be reported, given its false positives? Options are matched thresholds, thresholds
       renewed during the stream, or stating the limit only.
-    status: open
+    status: answered
+    answer: >-
+      Matched thresholds are the main figure for Gotham, with the false positives of the sites' own thresholds stated as
+      a limit. See matched_detection_reported.
 
   - id: value_of_coordination
     question: >-

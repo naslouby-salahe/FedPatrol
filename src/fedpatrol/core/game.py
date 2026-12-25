@@ -230,6 +230,10 @@ def plan_patrol(problem: PatrolProblem, rule: CoordinationRule) -> PatrolPlan:
     if rule is CoordinationRule.LINEAR:
         return _plan_linear(problem)
     federation = np.array([len(problem.profiles)])
+    if rule is CoordinationRule.UNIFORM:
+        flat = np.repeat(problem.budgets[:, None], len(problem.profiles.T), axis=1)
+        reply = _reply_to_log_escape(_sum_groups(_reported_credit(flat, problem), federation))
+        return PatrolPlan(flat, reply.mixes.ravel(), Objective(np.max(reply.objectives)))
     if rule is CoordinationRule.UNCOORDINATED:
         honest = replace(problem, overclaiming=np.zeros_like(problem.overclaiming))
         found = _iterate(honest, rule, np.ones_like(federation, shape=len(problem.budgets)))

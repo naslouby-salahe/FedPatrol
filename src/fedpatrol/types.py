@@ -458,6 +458,18 @@ class CoordinationRule(StrEnum):
     MIXTURE = "mixture"
     LINEAR = "linear"
     UNCOORDINATED = "uncoordinated"
+    UNIFORM = "uniform"
+
+
+class PursuitRule(StrEnum):
+    SECOND_OPINION = "second_opinion"
+    UNSPREAD = "unspread"
+    SHARED_MODEL = "shared_model"
+
+
+class LocalModelRule(StrEnum):
+    LATEST = "latest"
+    SEPARATE = "separate"
 
 
 class LearnerRule(StrEnum):
@@ -497,6 +509,7 @@ class RunOption(StrEnum):
     COORDINATION = "coordination"
     SHARING = "sharing"
     PATROL_SHARE = "patrol_share"
+    PURSUIT = "pursuit"
     LEARNER = "learner"
     PROXIMITY = "proximity"
     ARRIVALS = "arrivals"
@@ -618,6 +631,9 @@ class Setting(StrEnum):
     LINEAR_CREDIT = "linear_credit"
     MIXTURE_COORDINATION = "mixture_coordination"
     ENTROPIC_COORDINATION = "entropic_coordination"
+    UNPLANNED_PATROL = "unplanned_patrol"
+    NO_SECOND_OPINION = "no_second_opinion"
+    NO_SPREADING = "no_spreading"
     PURSUIT_ONLY = "pursuit_only"
     PATROL_ONLY = "patrol_only"
     PROXIMAL_LEARNER = "proximal_learner"
@@ -848,7 +864,14 @@ type LogFields = Mapping[
 type ResourceReading = dict[LogField, Percent | Gibibytes]
 
 type OptionChange = Mapping[
-    RunOption, CoordinationRule | HotCellSharing | LearnerRule | ArrivalPattern | Share | Proximity
+    RunOption,
+    CoordinationRule
+    | HotCellSharing
+    | PursuitRule
+    | LearnerRule
+    | ArrivalPattern
+    | Share
+    | Proximity,
 ]
 
 type StoredArray = NDArray[np.generic]

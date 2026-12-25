@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from fedpatrol.core.pursuit import PursuitView, robust_standing, select_pursuit
-from fedpatrol.types import DetectionThreshold, Quota
+from fedpatrol.learning.network import FlowScores
+from fedpatrol.types import DetectionThreshold, Quota, SelectionMask, Share
 
 
 def view(flows: int, seed: int = 0, hot_cells: tuple[int, ...] = ()) -> PursuitView:
@@ -15,20 +18,35 @@ def view(flows: int, seed: int = 0, hot_cells: tuple[int, ...] = ()) -> PursuitV
         cells=generator.integers(0, 6, flows),
         hot=hot,
         novelty=generator.random(flows),
+        second_opinion=None,
+        spread_share=Share(0),
     )
+
+
+def _select(watched: PursuitView, quota: int) -> SelectionMask:
+    return select_pursuit(watched, Quota(quota), np.random.default_rng(0))
+
+
+def _with_opinion(watched: PursuitView, spread_share: float) -> PursuitView:
+    generator = np.random.default_rng(9)
+    flows = len(watched.scores)
+    opinion = FlowScores(
+        generator.normal(size=flows), generator.normal(size=(flows, 4)).astype(np.float32)
+    )
+    return replace(watched, second_opinion=opinion, spread_share=Share(spread_share))
 
 
 @pytest.mark.parametrize("flows", [0, 1, 2, 37])
 @pytest.mark.parametrize("quota", [0, 1, 2, 9, 60])
 def test_selection_has_exactly_the_quota(flows: int, quota: int) -> None:
     for hot_cells in ((), (1, 3), (0, 1, 2, 3, 4, 5)):
-        selected = select_pursuit(view(flows, quota, hot_cells), Quota(quota))
+        selected = _select(view(flows, quota, hot_cells), quota)
         assert np.count_nonzero(selected) == min(flows, quota)
 
 
 def test_half_of_the_quota_goes_to_the_highest_quiet_scores_in_hot_cells() -> None:
     watched = view(80, seed=3, hot_cells=(2,))
-    selected = select_pursuit(watched, Quota(8))
+    selected = _select(watched, 8)
     candidates = np.flatnonzero(np.equal(watched.cells, 2) & (watched.scores < 1))
     best = candidates[np.argsort(-watched.scores[candidates])[:4]]
     assert selected[best].all()
@@ -38,7 +56,7 @@ def test_the_rest_goes_to_flows_near_the_threshold_or_unlike_benign_traffic() ->
     watched = view(80, seed=4)
     nearness = -np.abs(watched.scores - 1)
     priority = 0.6 * robust_standing(nearness) + 0.4 * robust_standing(watched.novelty)
-    selected = select_pursuit(watched, Quota(7))
+    selected = _select(watched, 7)
     assert priority[selected].min() >= priority[~selected].max()
 
 
@@ -49,3 +67,34 @@ def test_standing_is_centred_scaled_and_limited() -> None:
     )
     np.testing.assert_array_equal(robust_standing(np.ones(4)), np.zeros(4))
     assert not len(robust_standing(np.array([], dtype=np.float64)))
+
+
+@pytest.mark.parametrize("spread_share", [0, 0.33, 1])
+@pytest.mark.parametrize("quota", [1, 2, 9, 36, 60])
+def test_a_second_opinion_keeps_the_quota_exact(spread_share: float, quota: int) -> None:
+    for hot_cells in ((), (1, 3)):
+        watched = _with_opinion(view(37, quota, hot_cells), spread_share)
+        assert np.count_nonzero(_select(watched, quota)) == min(37, quota)
+
+
+def test_flows_that_only_the_site_model_suspects_are_pursued() -> None:
+    watched = _with_opinion(view(80, seed=4), 0)
+    opinion = watched.second_opinion
+    assert opinion is not None
+    logits = watched.scores.copy()
+    logits[[5, 40]] += 50
+    fooled = replace(watched, second_opinion=replace(opinion, logits=logits))
+    assert _select(fooled, 4)[[5, 40]].all()
+    assert not _select(replace(fooled, second_opinion=None), 4)[[5, 40]].any()
+
+
+def test_the_spread_part_takes_doubtful_flows_from_different_groups() -> None:
+    generator = np.random.default_rng(0)
+    groups = np.repeat(np.arange(4), 10)
+    embeddings = (np.eye(4)[groups] * 20 + generator.normal(size=(40, 4)) / 10).astype(np.float32)
+    watched = replace(
+        view(40, seed=1),
+        second_opinion=FlowScores(np.zeros(40), embeddings),
+        spread_share=Share(1),
+    )
+    assert set(groups[_select(watched, 4)]) == {0, 1, 2, 3}

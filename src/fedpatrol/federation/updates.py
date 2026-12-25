@@ -15,7 +15,7 @@ from fedpatrol.types import (
     FlowCount,
     FlowMatrix,
     LearnerRule,
-    Method,
+    LocalModelRule,
     ModelBatch,
     ModelWeights,
     Proximity,
@@ -29,9 +29,12 @@ from fedpatrol.types import (
 
 class SiteLearners:
     def __init__(
-        self, setup: FederationSetup, method: Method, generator: np.random.Generator
+        self,
+        setup: FederationSetup,
+        local_model: LocalModelRule | None,
+        generator: np.random.Generator,
     ) -> None:
-        self.method: Method = method
+        self.local_model: LocalModelRule | None = local_model
         self.weights: ModelWeights = setup.first_weights
         self.held: ModelBatch = np.repeat(self.weights[np.newaxis], setup.site_count, axis=0)
         self.latest: ModelBatch = self.held.copy()
@@ -47,12 +50,12 @@ class SiteLearners:
         self.held[present] = self.weights
 
     def local_models(self) -> ModelBatch | None:
-        match self.method:
-            case Method.KAFAL:
+        match self.local_model:
+            case LocalModelRule.LATEST:
                 return self.latest
-            case Method.LOGO:
+            case LocalModelRule.SEPARATE:
                 return self.separate
-            case _:
+            case None:
                 return None
 
 
@@ -124,7 +127,7 @@ def _train_from_buffers(
 
 
 def _train_separately(runs: Sequence[RunLessons], options: RunOptions) -> None:
-    chosen = [run for run in runs if run.learners.method is Method.LOGO]
+    chosen = [run for run in runs if run.learners.local_model is LocalModelRule.SEPARATE]
     if not chosen:
         return
     sites = [[lesson.site for lesson in run.lessons] for run in chosen]

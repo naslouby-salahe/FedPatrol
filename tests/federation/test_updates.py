@@ -9,12 +9,12 @@ from fedpatrol.federation.updates import (
     training_plan,
 )
 from fedpatrol.learning.buffer import Verdicts
-from fedpatrol.types import LearnerRule, Method, Seed, SiteIndex
-from tests.support.federation import SITES, run_options, small_setup
+from fedpatrol.types import LearnerRule, Method, PursuitRule, Seed, SiteIndex
+from tests.support.federation import SITES, run_options, run_request, small_setup
 
 
 def _learners(method: Method = Method.FEDPATROL) -> SiteLearners:
-    return SiteLearners(small_setup(), method, np.random.default_rng(0))
+    return SiteLearners(small_setup(), run_request(method).local_model, np.random.default_rng(0))
 
 
 def _lesson(learners: SiteLearners, site: int, *, is_wrong: bool = False) -> SiteLesson:
@@ -87,9 +87,17 @@ def test_separate_models_learn_only_from_their_own_site() -> None:
 
 
 @pytest.mark.parametrize("method", list(Method))
-def test_only_two_baselines_look_at_models_trained_at_the_site(method: Method) -> None:
+def test_only_these_methods_look_at_models_trained_at_the_site(method: Method) -> None:
     learners = _learners(method)
-    assert (learners.local_models() is not None) == (method in {Method.KAFAL, Method.LOGO})
+    assert (learners.local_models() is not None) == (
+        method in {Method.KAFAL, Method.LOGO, Method.FEDPATROL, Method.UNCOORDINATED_PATROL}
+    )
+
+
+@pytest.mark.parametrize("method", [Method.FEDPATROL, Method.UNCOORDINATED_PATROL])
+def test_without_a_second_opinion_the_site_trains_no_model_of_its_own(method: Method) -> None:
+    alone = run_request(method, options=run_options(pursuit=PursuitRule.SHARED_MODEL))
+    assert alone.local_model is None
 
 
 def test_nothing_to_train_changes_nothing() -> None:
@@ -106,9 +114,9 @@ def test_proximal_training_uses_the_verdicts_of_the_window() -> None:
 
 def test_the_plan_follows_the_learner() -> None:
     buffered = training_plan(run_options())
-    assert (buffered.epochs, buffered.proximity, buffered.inclusion_power) == (2, 0, 0)
+    assert (buffered.epochs, buffered.proximity, buffered.inclusion_power) == (4, 0, 0)
     weighted = training_plan(run_options(learner=LearnerRule.WEIGHTED_BUFFER))
-    assert (weighted.epochs, weighted.inclusion_power) == (2, 0.5)
+    assert (weighted.epochs, weighted.inclusion_power) == (4, 0.5)
     proximal = training_plan(run_options(learner=LearnerRule.PROXIMAL))
     assert (proximal.epochs, proximal.proximity) == (3, 0.01)
     assert training_plan(run_options(proximity=0.02)).proximity == 0.02

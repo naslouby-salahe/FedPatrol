@@ -63,7 +63,9 @@ class FederatedRun:
         self.setup: FederationSetup = setup
         self.randomness: Randomness = open_randomness(request.seed)
         self.stream: RunStream = open_stream(request, setup, self.randomness.schedule)
-        self.learners: SiteLearners = SiteLearners(setup, request.method, self.randomness.training)
+        self.learners: SiteLearners = SiteLearners(
+            setup, request.local_model, self.randomness.training
+        )
         self.desk: VerdictDesk = VerdictDesk(
             request, self.stream.dishonest, setup.codebook.cell_count
         )

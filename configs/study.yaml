@@ -97,7 +97,7 @@ attacks:
 baselines:
   top_score_share: 0.70
   coverage_floor_share: 0.05
-  cluster_restarts: 2
+  patrol_share: 0.5
   disagreement:
     entropy_weight: 0.5
     probability_floor: 0.00001
@@ -135,11 +135,12 @@ statistics:
     - conformal_deferral
     - score_and_random
     - score_ranking
-  compared_measures: [missed_malware, novel_detection]
+  compared_measures: [missed_malware, novel_detection, matched_detection]
 reporting:
   paper_measures:
     missed_malware: Missed malware
     novel_detection: Detection at 5% false positives
+    matched_detection: Detection at matched 5% false positives
     false_positive_rate: False positive rate
     largest_budget_violation: Largest budget violation
   dataset_labels:
@@ -176,6 +177,9 @@ reporting:
     linear_credit: Linear credit
     mixture_coordination: Mixture coordination
     entropic_coordination: Entropic coordination
+    unplanned_patrol: Unplanned patrol
+    no_second_opinion: No second opinion
+    no_spreading: No spreading of doubtful flows
     pursuit_only: Pursuit only
     patrol_only: Patrol only
     proximal_learner: Proximal training
@@ -225,13 +229,16 @@ hot_cells:
   largest_site_count: 5
 pursuit:
   hot_share: 0.5
+  spread_share: 0.33
+  cluster_restarts: 2
+  opinion_weight: 0.6
   boundary_weight: 0.6
   novelty_weight: 0.4
   normal_consistency: 1.4826
   deviation_floor: 1.0e-4
   largest_standing: 5
 patrol:
-  patrol_share: 0.5
+  patrol_share: 0.15
   floor_share: 0.3
   campaign_horizon: 10
   expected_victims: 2
@@ -313,13 +320,13 @@ federation:
     benign_flows: 120
     known_flows: 40
   training:
-    epochs: 2
+    epochs: 4
     proximal_epochs: 3
     learning_rate: 0.001
     smallest_proximity: 0.01
     inclusion_power: 0.5
 experiments:
-  development_seeds: [1, 2, 3]
+  development_seeds: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   confirmation_seeds: [201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
     211, 212, 213, 214, 215, 216, 217, 218, 219, 220,
     221, 222, 223, 224, 225, 226, 227, 228, 229, 230]
