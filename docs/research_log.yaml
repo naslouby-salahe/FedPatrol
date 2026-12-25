@@ -43,11 +43,22 @@ overview:
       Seeds 11-20, with the coordinated plan. Their folders in results still use the names of that version, where
       uncoordinated_patrol and no_coordination appear.
     studies: [components, heterogeneity, budgets, robustness, learners, scaling]
-  not_done:
-    - The six studies above for the current method. The user chose not to run them now.
-    - Confirmation on seeds 201-230 with test families. No result here is confirmed.
-    - The controls of the second opinion on other datasets and attacks.
-    - A comparison with IFAL, FedMADS and CELEST, see closest_rules_not_compared.
+  remaining:
+    status: Work stopped on 2026-12-25 at the user's request. Nothing below has been started.
+    decisions:
+      - The main claim of the paper, see claim_after_second_opinion.
+      - Whether the theorems stay as an analysis of planned_patrol or are left out, see theorems_describe_the_planned_patrol.
+    studies_for_the_current_method:
+      - Components, except TON-IoT under camouflage, which is done. This includes the controls of the second opinion on
+        Gotham and under the other attacks, which decide whether subtracting the shared model's score is needed.
+      - Heterogeneity, budgets, robustness, learners and scaling.
+    comparisons: IFAL, FedMADS and CELEST are not compared, see closest_rules_not_compared.
+    reading: >-
+      FALCON and the unnecessary budget reduction paper were only read as abstracts. Read both in full before submitting.
+    weaknesses:
+      - LoGo misses less on N-BaIoT against the informed evader, 0.165 against 0.222.
+      - False positives on Gotham are 9.5% at the sites' own thresholds, not the intended 5%.
+    last_step: Confirmation on seeds 201-230 with test families, once and only after the points above are settled.
   read_first: [same_rate_patrol, detection_with_same_rate_patrol, components_with_same_rate_patrol, second_opinion_novelty]
   waiting_for_the_user: [claim_after_second_opinion, theorems_describe_the_planned_patrol]
 
