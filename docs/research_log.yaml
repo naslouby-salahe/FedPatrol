@@ -258,6 +258,16 @@ changes:
     limit: All of these seeds share the validation families. Only the confirmation run uses the test families.
     status: in_use
 
+  - id: components_under_boundary
+    date: 2026-12-25
+    area: evaluation
+    before: The components study covered the opportunistic and camouflage attacks.
+    after: >-
+      It also covers the boundary attack, and removes the second opinion, the spreading of doubtful flows and the patrol
+      plan (every cell then gets the same rate) one at a time.
+    reason: Each part added to the method needs a test of what it is worth, under the attack it was added for.
+    status: in_use
+
 decisions:
   - id: camouflage_exposure
     date: 2026-12-24

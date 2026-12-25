@@ -342,7 +342,7 @@ experiments:
       confirmation_seeds: 30
     components:
       datasets: [ton_iot, gotham]
-      attacks: [opportunistic, camouflage]
+      attacks: [opportunistic, camouflage, boundary]
       methods: [fedpatrol]
       confirmation_seeds: 10
     heterogeneity:
