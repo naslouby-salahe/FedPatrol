@@ -11,6 +11,8 @@
 #   changes:     in_use | replaced | reverted
 #   approaches:  kept | rejected | dropped | untested
 #   findings:    preliminary | confirmed | replaced
+#   theory:      open | settled
+#   literature:  no status, each paper says how much of it was read
 #   questions:   open | answered
 #
 # Evidence levels
@@ -22,6 +24,32 @@
 #   confirmation:     seeds 201-230 with test families, run once at the end
 #
 # Missed malware is better when lower, detection is better when higher.
+
+overview:
+  date: 2026-12-25
+  method_now: >-
+    Each site inspects an exact number of flows per window. 85% goes to pursuit, which ranks flows by nearness to the
+    threshold, novelty and the second opinion of a model that never leaves the site, with a third of it spread over groups
+    of doubtful flows. 15% goes to patrol at the same rate for every cell. Sites share weights and hot cells.
+  main_results: [detection_with_same_rate_patrol, components_with_same_rate_patrol]
+  what_carries_the_method: The second opinion. Without it missed malware more than doubles.
+  what_does_not_help: Planning the patrol, together or alone. Patrol itself does not lower the averages either.
+  closest_competitor: LoGo. It misses more overall, but less on N-BaIoT against the informed evader, and detects equally well.
+  results_of_the_current_method:
+    - detection, complete
+    - components, only TON-IoT under camouflage
+  results_of_the_version_before:
+    note: >-
+      Seeds 11-20, with the coordinated plan. Their folders in results still use the names of that version, where
+      uncoordinated_patrol and no_coordination appear.
+    studies: [components, heterogeneity, budgets, robustness, learners, scaling]
+  not_done:
+    - The six studies above for the current method. The user chose not to run them now.
+    - Confirmation on seeds 201-230 with test families. No result here is confirmed.
+    - The controls of the second opinion on other datasets and attacks.
+    - A comparison with IFAL, FedMADS and CELEST, see closest_rules_not_compared.
+  read_first: [same_rate_patrol, detection_with_same_rate_patrol, components_with_same_rate_patrol, second_opinion_novelty]
+  waiting_for_the_user: [claim_after_second_opinion, theorems_describe_the_planned_patrol]
 
 changes:
   - id: scaler_from_site_summaries
@@ -301,6 +329,9 @@ changes:
     paper_must_state: >-
       The patrol step is now that of random_patrol, with a smaller share of the budget. It is not a contribution.
     decided_by: the user
+    effect: >-
+      See detection_with_same_rate_patrol. Matched detection on TON-IoT under camouflage is 0.946 against 0.924 with the
+      plan. Hot-cell reports are the only extra traffic, about 0.3 instead of 10.5 KiB per site and round.
     status: in_use
 
   - id: fresh_seeds_after_same_rate_patrol
@@ -312,6 +343,7 @@ changes:
       The patrol rule was chosen on seeds 11-20, so the same seeds cannot test it fairly. Seeds 21-30 took no part in any
       choice when the studies were started.
     cost: Results on seeds 11-20 and 21-30 cannot be compared run by run.
+    used_so_far: The full detection study, and the components study on TON-IoT under camouflage.
     status: in_use
 
   - id: second_opinion_controls
@@ -325,7 +357,7 @@ changes:
     reason: >-
       The direction of the difference is the only part of the rule that second_opinion_novelty did not find in earlier
       work. It was added before any result on seeds 21-30 was seen.
-    cost: 120 more runs, and a stricter correction because each family of comparisons grows from 13 to 15.
+    cost: 120 more runs in a full study, and each family of comparisons grows from 13 to 15, which makes the correction stricter.
     status: in_use
 
 decisions:
@@ -548,6 +580,14 @@ approaches:
     area: patrol
     idea: Let the verdicts of other sites set the attacker prior in the patrol plan.
     risk: Dishonest counts would then affect patrol, so the bound on false reports needs a new proof.
+    status: untested
+
+  - id: closest_rules_not_compared
+    area: baselines
+    idea: >-
+      Add the rules of IFAL, FedMADS and CELEST as methods. They are the closest found in second_opinion_novelty that the
+      studies do not compare.
+    reason: A reviewer may ask for them. unsigned_opinion covers the main idea of IFAL and FedMADS only roughly.
     status: untested
 
 findings:
@@ -1054,7 +1094,8 @@ findings:
   - id: detection_after_second_opinion
     date: 2026-12-25
     commit: d174fa9
-    status: preliminary
+    status: replaced
+    replaced_by: detection_with_same_rate_patrol
     evidence: >-
       development, seeds 11-20, validation families, four datasets and four attacks, 2400 runs. These seeds took no part
       in tuning or in any choice.
@@ -1100,6 +1141,9 @@ findings:
     date: 2026-12-25
     commit: d174fa9
     status: preliminary
+    version: >-
+      The method with the coordinated plan, before same_rate_patrol. Not repeated for the current method, except on TON-IoT
+      under camouflage, see components_with_same_rate_patrol.
     evidence: development, seeds 11-20, validation families, TON-IoT and Gotham, three attacks, 60 runs per version
     setup: >-
       One part is removed or swapped at a time. Each entry is missed malware, matched detection, and in how many runs
@@ -1138,6 +1182,9 @@ findings:
     date: 2026-12-25
     commit: d174fa9
     status: preliminary
+    version: >-
+      The method with the coordinated plan, before same_rate_patrol. Not repeated for the current method. Planned and
+      unplanned patrol missed about the same in these studies, so large changes are not expected, but this is not checked.
     evidence: >-
       development, seeds 11-20, validation families, camouflage attack. Heterogeneity on TON-IoT, budgets and robustness
       on TON-IoT and Gotham, scaling on Gotham. 1920 runs, none missing.
@@ -1180,7 +1227,124 @@ findings:
       - The comparisons of the robustness study cannot be significant with 10 seeds, see more_robustness_seeds.
       - LoGo is not part of these four studies. A small check with it is in harsh_conditions.
 
+  - id: detection_with_same_rate_patrol
+    date: 2026-12-25
+    commit: b8c5a4c
+    status: preliminary
+    evidence: >-
+      development, seeds 21-30, validation families, four datasets and four attacks, 2400 runs, none missing. These seeds
+      took no part in tuning or in any choice.
+    setup: >-
+      Each pair is missed malware and matched detection, averaged over the 160 runs of a method. The study was stopped
+      and resumed from its cache once, with the same code and settings.
+    result: >-
+      FedPatrol misses the least malware of all methods with the same budget, level with its planned version. It misses
+      less than local patrol in 140 of 160 runs and more in 6, and less than LoGo in 110 and more in 33. After
+      correction, the 16 settings give 10 significant wins over local patrol and none against it, and six wins and one
+      loss against LoGo. No method with an exact budget overspent.
+    table:
+      fedpatrol: [0.056, 0.969]
+      planned_patrol: [0.056, 0.968]
+      logo: [0.071, 0.971]
+      cell_coverage: [0.115, 0.951]
+      local_patrol: [0.118, 0.952]
+      random_patrol: [0.137, 0.941]
+      kafal: [0.221, 0.932]
+      score_ranking: [0.235, 0.926]
+      score_and_random: [0.264, 0.935]
+      conformal_deferral: [0.291, 0.931]
+      novelty_sampling: [0.297, 0.926]
+      static_model: [0.499, 0.751]
+      full_inspection: [0.000, 0.985]
+      centralized_network: [not measured, 0.991]
+      centralized_trees: [not measured, 1.000]
+    missed_by_setting:
+      note: FedPatrol, planned patrol, LoGo, local patrol.
+      ton_iot:
+        opportunistic: [0.029, 0.029, 0.049, 0.063]
+        camouflage: [0.037, 0.041, 0.056, 0.069]
+        boundary: [0.102, 0.103, 0.158, 0.233]
+        informed: [0.102, 0.098, 0.127, 0.233]
+      nbaiot:
+        opportunistic: [0.001, 0.001, 0.000, 0.005]
+        camouflage: [0.001, 0.003, 0.001, 0.003]
+        boundary: [0.151, 0.140, 0.159, 0.295]
+        informed: [0.222, 0.234, 0.165, 0.295]
+      edge_iiot:
+        opportunistic: [0.000, 0.000, 0.005, 0.005]
+        camouflage: [0.001, 0.001, 0.010, 0.005]
+        boundary: [0.046, 0.046, 0.054, 0.061]
+        informed: [0.051, 0.051, 0.057, 0.061]
+      gotham:
+        opportunistic: [0.009, 0.009, 0.046, 0.038]
+        camouflage: [0.010, 0.010, 0.044, 0.037]
+        boundary: [0.056, 0.056, 0.128, 0.239]
+        informed: [0.071, 0.072, 0.075, 0.239]
+    same_rate_against_planned: >-
+      Missed malware is a tie, 34 runs better and 33 worse, with one significant win and one significant loss, both on
+      N-BaIoT. Matched detection is significantly better on TON-IoT under camouflage, 0.946 against 0.924. This repeats on
+      new seeds the reason for same_rate_patrol, with a smaller gap than on seeds 11-20 (0.947 against 0.895).
+    losses:
+      - LoGo misses significantly less on N-BaIoT against the informed evader, 0.165 against 0.222.
+      - LoGo's matched detection is a little higher on average, 0.971 against 0.969, but no difference is significant.
+      - >-
+        At each site's own threshold, four other methods and the planned patrol detect significantly more in single
+        N-BaIoT settings. All of those gaps are at most 0.003.
+      - Planned patrol misses significantly less on N-BaIoT under the boundary attack, 0.140 against 0.151.
+      - Networks trained on pooled data still detect more (0.991), and boosted trees more again (1.000).
+    limits: >-
+      Validation families only, not confirmed. False positives on Gotham are 9.5% at the sites' own thresholds, not the
+      intended 5%. Edge-IIoTset is a secondary dataset.
+
+  - id: components_with_same_rate_patrol
+    date: 2026-12-25
+    commit: b8c5a4c
+    status: preliminary
+    evidence: >-
+      development, seeds 21-30, validation families, only TON-IoT under camouflage, 160 runs, none missing. The full
+      study was not run. This setting was chosen before its results were seen, because the patrol decision rests on it.
+    setup: >-
+      One part is removed or swapped at a time. Each entry is missed malware, matched detection, and in how many of 10
+      runs the full method misses less and more.
+    result: >-
+      The second opinion is again the part that matters. Its direction helps: with the size of the difference alone,
+      matched detection falls from 0.946 to 0.918, significantly (0.029 after correction). Missed malware rises from 0.037
+      to 0.048, worse in 9 of 10 runs but not significant after correction (0.076).
+    table:
+      full_method: [0.037, 0.946]
+      no_second_opinion: [0.098, 0.862, 10, 0]
+      unsigned_opinion: [0.048, 0.918, 9, 1]
+      site_score_only: [0.043, 0.935, 7, 2]
+      no_spreading: [0.043, 0.933, 7, 2]
+      no_sharing: [0.054, 0.952, 8, 2]
+      pursuit_only: [0.034, 0.946, 3, 5]
+      patrol_only: [0.208, 0.826, 10, 0]
+      coordinated_patrol: [0.041, 0.924, 6, 4]
+      site_planned_patrol: [0.044, 0.918, 6, 2]
+      linear_credit: [0.029, 0.936, 5, 5]
+      mixture_coordination: [0.045, 0.927, 6, 3]
+      entropic_coordination: [0.041, 0.924, 5, 4]
+      weighted_buffer: [0.036, 0.938, 4, 5]
+      proximal_replay: [0.039, 0.913, 6, 3]
+      proximity_penalty: [0.037, 0.946, 4, 2]
+    losses:
+      - >-
+        The score of the site's model alone does nearly as well. The full rule is better on average, but not
+        significantly, so subtracting the shared model's score is not shown to be needed.
+      - Without patrol the method is as good, 0.034 missed.
+    limits: One dataset, one attack and 10 seeds. The answer may differ elsewhere, above all under the boundary attacks.
+
 theory:
+  - id: theorems_describe_the_planned_patrol
+    date: 2026-12-25
+    problem: >-
+      Since same_rate_patrol, FedPatrol no longer uses the planner that the lemma, the theorems and most propositions are
+      about. The exact budget of the rounding step still applies to it.
+    options:
+      - Move the theory to an analysis of planned_patrol, and say that it did not pay off in the studies.
+      - Leave the theory out and keep only the exact budget.
+    status: open
+
   - id: uniform_patrol_is_optimal_only_for_identical_sites
     problem: >-
       True for the minimax objective. False at the aversion in use (4), where identical sites still gain
@@ -1348,7 +1512,9 @@ questions:
       Without this test the paper cannot claim it.
     evidence: [second_opinion_novelty]
     status: answered
-    answer: They were added, see second_opinion_controls. The result is in components_with_same_rate_patrol.
+    answer: >-
+      Yes, see second_opinion_controls. On TON-IoT under camouflage the direction helps detection significantly, but the
+      site model's score alone is not significantly worse. See components_with_same_rate_patrol.
 
   - id: claim_after_second_opinion
     question: >-
@@ -1359,6 +1525,12 @@ questions:
     note: >-
       The literature check allows it as an adaptation for malware detection under exact budgets, not as a new principle.
       See second_opinion_novelty and controls_for_the_second_opinion.
+    evidence_since: >-
+      The result holds on new seeds in detection_with_same_rate_patrol. components_with_same_rate_patrol supports the use of a
+      separate site model and the direction, but not yet the subtraction of the shared model's score.
+    recommendation: >-
+      Claim exact budgets plus a private site model that finds malware the shared model misses. Do not claim the
+      difference itself as the contribution before the controls have run on more datasets and attacks.
     status: open
 
   - id: planned_or_uniform_patrol
