@@ -10,12 +10,16 @@ from fedpatrol.federation.communication import has_shared_hot_cells
 from fedpatrol.federation.setup import RunRequest
 from fedpatrol.federation.stream import Window
 from fedpatrol.learning.buffer import VerdictBuffer, Verdicts
+from fedpatrol.learning.thresholds import DeploymentCalibration, RoundFeedback
 from fedpatrol.types import (
+    CalibrationRule,
     CellCount,
     CellCounts,
     CellMask,
     LabelVector,
+    Method,
     RoundIndex,
+    SelectionMask,
     Share,
     SiteCellMatrix,
     SiteCount,
@@ -30,6 +34,7 @@ class SiteInspection:
     window: Window
     selection: Selection
     reported: LabelVector
+    alerted: SelectionMask
 
     @property
     def verdicts(self) -> Verdicts:
@@ -58,6 +63,11 @@ class VerdictDesk:
         self._hot: HotCells = HotCells(cells)
         self._pending: list[_Delivery] = []
         self.visits: CellCounts = np.zeros(cells, dtype=np.float64)
+        has_propensities = request.method in {Method.FEDPATROL, Method.PLANNED_PATROL}
+        rule = request.options.calibration if has_propensities else CalibrationRule.FIXED
+        self.calibration: DeploymentCalibration = DeploymentCalibration(
+            rule, SiteCount(len(dishonest))
+        )
 
     def hot_cells(self) -> CellMask:
         hot = self._hot.mask()
@@ -91,6 +101,15 @@ class VerdictDesk:
         for inspection in arrived:
             buffers[inspection.site].add(inspection.verdicts)
             chosen = inspection.selection.mask
+            self.calibration.update(
+                inspection.site,
+                RoundFeedback(
+                    alerted=inspection.alerted,
+                    inspected=chosen,
+                    inclusion=inspection.selection.inclusion,
+                    reported=inspection.reported,
+                ),
+            )
             malicious[inspection.site] += self._count(inspection, chosen & inspection.reported)
             benign[inspection.site] += self._count(inspection, chosen & ~inspection.reported)
         malicious = add_false_counts(malicious, self._dishonest, generator)

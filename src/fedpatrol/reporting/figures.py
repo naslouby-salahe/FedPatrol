@@ -299,10 +299,12 @@ def _draw(chart: IntervalChart) -> Element:
 
 
 @step
-def render_chart(chart: IntervalChart, extension: FigureFormat) -> FigureBytes:
+def render_charts(chart: IntervalChart) -> dict[FigureFormat, FigureBytes]:
     from vl_convert import svg_to_pdf, svg_to_png
 
     drawing = tostring(_draw(chart), encoding="unicode")
-    if extension is FigureFormat.PDF:
-        return FigureBytes(svg_to_pdf(drawing))
-    return FigureBytes(svg_to_png(drawing, ppi=study_config().reporting.figures.resolution))
+    resolution = study_config().reporting.figures.resolution
+    return {
+        FigureFormat.PDF: FigureBytes(svg_to_pdf(drawing)),
+        FigureFormat.PNG: FigureBytes(svg_to_png(drawing, ppi=resolution)),
+    }

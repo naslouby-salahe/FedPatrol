@@ -10,6 +10,7 @@ from fedpatrol.datasets.sites import (
     MeasuredTraffic,
     PreparedDataset,
     assemble,
+    configure_query_db,
     first_occurrences,
     without_gaps,
 )
@@ -23,6 +24,7 @@ from fedpatrol.types import (
     FeatureMatrix,
     FeatureName,
     FlowCount,
+    LabelTexts,
     Share,
     SiteName,
 )
@@ -40,7 +42,7 @@ def _read_table(path: Path, most_flows: FlowCount) -> DeviceTable:
 
     limit = FlowCount(most_flows * study_config().datasets.devices.rows_read_per_kept_flow)
     with duckdb.connect() as db:
-        db.execute("set threads = 1")
+        configure_query_db(db)
         db.execute("set variable source = ?", [path.as_posix()])
         db.execute("set variable most_rows = ?", [limit])
         table = db.sql("""
@@ -56,18 +58,20 @@ def _read_table(path: Path, most_flows: FlowCount) -> DeviceTable:
 
 def _attack_pools(paths: tuple[Path, ...]) -> Mapping[FamilyName, AttackPool]:
     most_flows = study_config().datasets.devices.most_attacks_per_file
-    pools: dict[FamilyName, AttackPool] = {}
+    grouped_rows: dict[FamilyName, list[FeatureMatrix]] = {}
+    grouped_origins: dict[FamilyName, list[LabelTexts]] = {}
     for path in paths:
         botnet, _, _ = path.parent.name.partition("_")
         family = FamilyName(f"{botnet}_{path.stem}")
         rows = _read_table(path, most_flows).rows
         unique = rows[first_occurrences(rows)][:most_flows]
         origins = np.repeat(np.array([path.parent.parent.name], dtype=np.str_), len(unique))
-        if family in pools:
-            unique = np.concatenate([pools[family].rows, unique])
-            origins = np.concatenate([pools[family].origins, origins])
-        pools[family] = AttackPool(unique, origins)
-    return pools
+        grouped_rows.setdefault(family, []).append(unique)
+        grouped_origins.setdefault(family, []).append(origins)
+    return {
+        family: AttackPool(np.concatenate(parts), np.concatenate(grouped_origins[family]))
+        for family, parts in grouped_rows.items()
+    }
 
 
 def load_nbaiot() -> PreparedDataset:

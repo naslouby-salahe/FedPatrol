@@ -34,6 +34,7 @@ from fedpatrol.federation.verdicts import SiteInspection, VerdictDesk, reported_
 from fedpatrol.runtime.logs import stage, step, tracked
 from fedpatrol.types import (
     BudgetShare,
+    CellMask,
     CellRates,
     FlowCount,
     ItemCount,
@@ -56,6 +57,20 @@ def _window_result(reading: SiteReading, found: SiteInspection | None) -> Window
     )
 
 
+def _window_view(reading: SiteReading, hot: CellMask, desk: VerdictDesk) -> WindowView:
+    return WindowView(
+        scores=reading.scores.logits,
+        cells=reading.window.cells,
+        hot=hot,
+        threshold=reading.threshold,
+        novelty=reading.novelty,
+        visits=desk.visits,
+        local=reading.local,
+        shared_embeddings=reading.scores.embeddings,
+        anomaly=reading.anomaly,
+    )
+
+
 class FederatedRun:
     def __init__(self, request: RunRequest, setup: FederationSetup) -> None:
         self.request: RunRequest = request
@@ -65,6 +80,8 @@ class FederatedRun:
         self.learners: SiteLearners = SiteLearners(
             setup, request.local_model, self.randomness.training
         )
+        if request.method is Method.CELEST:
+            self.learners.fit_anomaly(setup, self.randomness.selection)
         self.desk: VerdictDesk = VerdictDesk(
             request, self.stream.dishonest, setup.codebook.cell_count
         )
@@ -81,9 +98,8 @@ class FederatedRun:
         )
         self.site_rounds = ItemCount(self.site_rounds + len(self.present_indices()))
         self.learners.distribute(self.present)
-        moment = StreamMoment(round_index, self.credit)
-        windows = draw_windows(self.stream, moment, self.randomness)
-        local = self.learners.local_models()
+        windows = draw_windows(self.stream, StreamMoment(round_index, self.credit), self.randomness)
+        local, scorers = self.learners.local_models(), self.learners.anomaly_scorers
         return [
             SiteInput(
                 held=self.learners.held[[site]].ravel(),
@@ -93,6 +109,8 @@ class FederatedRun:
                 window=windows[site],
                 codebook=self.setup.codebook,
                 attack=self.request.attack,
+                ood=self.request.options.ood,
+                anomaly_scorer=scorers[site] if scorers else None,
                 evasion=self.randomness.evasion,
             )
             for site, flows in enumerate(self.setup.sites)
@@ -117,16 +135,7 @@ class FederatedRun:
             request=self.request,
             federation=self.setup.site_count,
             views=tuple(
-                WindowView(
-                    scores=readings[site].scores.logits,
-                    cells=readings[site].window.cells,
-                    hot=hot,
-                    threshold=readings[site].threshold,
-                    novelty=readings[site].novelty,
-                    visits=self.desk.visits,
-                    local=readings[site].local,
-                )
-                for site in self.present_indices()
+                _window_view(readings[site], hot, self.desk) for site in self.present_indices()
             ),
             quotas=self.quotas(readings),
             overclaimed=claims_in_attacked_cells(
@@ -146,7 +155,9 @@ class FederatedRun:
             reported_labels(reading.window, wrong, self.randomness.noise) for reading in readings
         ]
         inspections = {
-            site: SiteInspection(site, readings[site].window, selection, reported[site])
+            site: SiteInspection(
+                site, readings[site].window, selection, reported[site], readings[site].alerted
+            )
             for site, selection in zip(self.present_indices(), selections, strict=True)
         }
         self._record(round_index, readings, inspections)

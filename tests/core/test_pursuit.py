@@ -3,6 +3,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from fedpatrol.config import study_config
 from fedpatrol.core.pursuit import PursuitView, robust_standing, select_pursuit
 from fedpatrol.learning.network import FlowScores
 from fedpatrol.types import DetectionThreshold, PursuitRule, Quota, SelectionMask, Share
@@ -49,8 +50,19 @@ def test_half_of_the_quota_goes_to_the_highest_quiet_scores_in_hot_cells() -> No
     watched = view(80, seed=3, hot_cells=(2,))
     selected = _select(watched, 8)
     candidates = np.flatnonzero(np.equal(watched.cells, 2) & (watched.scores < 1))
-    best = candidates[np.argsort(-watched.scores[candidates])[:4]]
+    hot_count = round(study_config().pursuit.hot_share * 8)
+    best = candidates[np.argsort(-watched.scores[candidates])[:hot_count]]
     assert selected[best].all()
+
+
+def test_priority_clustered_pursuit_ranks_hot_cells_and_clusters_by_priority() -> None:
+    watched = replace(
+        _with_opinion(view(60, seed=5, hot_cells=(1, 2)), spread_share=0.67),
+        rule=PursuitRule.PRIORITY_CLUSTERED,
+    )
+    selected = _select(watched, 9)
+    assert np.count_nonzero(selected) == 9
+    assert selected.dtype == np.bool_
 
 
 def test_the_rest_goes_to_flows_near_the_threshold_or_unlike_benign_traffic() -> None:

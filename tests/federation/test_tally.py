@@ -97,7 +97,7 @@ def test_the_estimate_of_quiet_malware_is_logged_next_to_the_truth() -> None:
         campaigns=np.array([0, 0, -1, 0]),
     )
     selection = Selection(_flags("x..x"), np.array([0.5, 0.5, 0.5, 0.5]), np.zeros(1))
-    inspection = SiteInspection(SiteIndex(0), window, selection, window.malicious)
+    inspection = SiteInspection(SiteIndex(0), window, selection, window.malicious, _flags("...x"))
     tally.add_estimate(inspection, _flags("...x"))
     tally.report_estimate(Method.FEDPATROL)
     (record,) = logged(LogEvent.QUIET_MALWARE_ESTIMATED)

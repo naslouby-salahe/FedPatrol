@@ -33,6 +33,7 @@ from fedpatrol.types import (
     Attack,
     BudgetShare,
     CachedStage,
+    CalibrationRule,
     CellRadius,
     CellVector,
     Concentration,
@@ -54,6 +55,7 @@ from fedpatrol.types import (
     LocalModelRule,
     Method,
     ModelWeights,
+    OodRule,
     Proximity,
     PursuitRule,
     RowIndices,
@@ -80,6 +82,8 @@ class RunOptions(FrozenRecord):
     sharing: HotCellSharing
     patrol_share: Share
     pursuit: PursuitRule
+    ood: OodRule
+    calibration: CalibrationRule
     learner: LearnerRule
     proximity: Proximity
     arrivals: ArrivalPattern
@@ -119,9 +123,9 @@ class RunRequest(FrozenRecord):
     @property
     def local_model(self) -> LocalModelRule | None:
         match self.method:
-            case Method.KAFAL:
+            case Method.KAFAL | Method.FEDMADS:
                 return LocalModelRule.LATEST
-            case Method.LOGO:
+            case Method.LOGO | Method.IFAL:
                 return LocalModelRule.SEPARATE
             case Method.FEDPATROL | Method.PLANNED_PATROL:
                 is_alone = self.options.pursuit is PursuitRule.SHARED_MODEL
@@ -193,7 +197,9 @@ def standard_options() -> RunOptions:
         coordination=CoordinationRule.UNIFORM,
         sharing=HotCellSharing.SHARED,
         patrol_share=settings.patrol.patrol_share,
-        pursuit=PursuitRule.SECOND_OPINION,
+        pursuit=PursuitRule.PRIORITY_CLUSTERED,
+        ood=OodRule.LOCAL_MANIFOLD,
+        calibration=CalibrationRule.COMPLEMENTARY_HT,
         learner=LearnerRule.BUFFERED,
         proximity=Proximity(0),
         arrivals=ArrivalPattern.STEADY,

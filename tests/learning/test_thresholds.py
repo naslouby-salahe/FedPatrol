@@ -3,8 +3,19 @@ import math
 import numpy as np
 import pytest
 
-from fedpatrol.learning.thresholds import conformal_threshold, novelty_distance
-from fedpatrol.types import FalsePositiveRate, InvalidValueError
+from fedpatrol.learning.thresholds import (
+    DeploymentCalibration,
+    RoundFeedback,
+    conformal_threshold,
+    novelty_distance,
+)
+from fedpatrol.types import (
+    CalibrationRule,
+    FalsePositiveRate,
+    InvalidValueError,
+    SiteCount,
+    SiteIndex,
+)
 
 
 @pytest.mark.parametrize("rate", [0.05, 0.01, 0.2])
@@ -60,3 +71,29 @@ def test_novelty_is_silent_without_enough_reference_flows() -> None:
 def test_constant_embeddings_still_give_finite_distances() -> None:
     constant = np.ones((6, 2), dtype=np.float32)
     assert np.isfinite(novelty_distance(constant + 1, constant)).all()
+
+
+def test_deployment_calibration_adjusts_pooled_fpr_and_clamps_bounds() -> None:
+    fixed = DeploymentCalibration(CalibrationRule.FIXED, SiteCount(2))
+    many_alerts = RoundFeedback(
+        alerted=np.ones(10, dtype=np.bool_),
+        inspected=np.zeros(10, dtype=np.bool_),
+        inclusion=np.ones(10),
+        reported=np.zeros(10, dtype=np.bool_),
+    )
+    fixed.update(SiteIndex(0), many_alerts)
+    assert fixed.target_rates() == (0.05, 0.05)
+
+    adaptive = DeploymentCalibration(CalibrationRule.COMPLEMENTARY_HT, SiteCount(2))
+    assert adaptive.target_rates() == (0.05, 0.05)
+    adaptive.update(SiteIndex(0), many_alerts)
+    no_alerts = RoundFeedback(
+        alerted=np.zeros(10, dtype=np.bool_),
+        inspected=np.zeros(10, dtype=np.bool_),
+        inclusion=np.ones(10),
+        reported=np.zeros(10, dtype=np.bool_),
+    )
+    adaptive.update(SiteIndex(1), no_alerts)
+    first, second = adaptive.target_rates()
+    assert first == pytest.approx(0.005)
+    assert second == pytest.approx(0.10)

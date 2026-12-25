@@ -53,6 +53,8 @@ def _limit_memory() -> None:
     limit = runtime_settings().worker_memory_gib
     allowance = ByteCount(round(limit * Unit.BYTES_PER_GIBIBYTE))
     _, ceiling = resource.getrlimit(resource.RLIMIT_DATA)
+    if ceiling != resource.RLIM_INFINITY:
+        allowance = ByteCount(min(allowance, ceiling))
     resource.setrlimit(resource.RLIMIT_DATA, (allowance, ceiling))
 
 

@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -7,6 +8,8 @@ from fedpatrol.core.cells import cell_profile
 from fedpatrol.core.game import plan_alone
 from fedpatrol.core.pursuit import (
     PursuitView,
+    cluster_order,
+    cluster_points,
     robust_standing,
     select_pursuit,
     spread_over_doubt,
@@ -22,6 +25,7 @@ from fedpatrol.types import (
     CellRates,
     CellVector,
     DetectionThreshold,
+    EmbeddingMatrix,
     InclusionVector,
     InvalidValueError,
     Method,
@@ -43,6 +47,8 @@ class WindowView:
     novelty: ScoreVector
     visits: CellCounts
     local: FlowScores | None
+    shared_embeddings: EmbeddingMatrix
+    anomaly: ScoreVector | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +102,12 @@ def _ranked_rows(
             return spread_over_doubt(_local_view(method, view), view.scores, quota, generator)
         case Method.KAFAL:
             return _highest(_disagreement(view), quota)
+        case Method.CELEST:
+            return _celest_rows(view, quota)
+        case Method.FEDMADS:
+            return _fedmads_rows(view, quota)
+        case Method.IFAL:
+            return _ifal_rows(view, quota, generator)
         case Method.SCORE_RANKING:
             return _highest(view.scores, quota)
         case _:
@@ -193,17 +205,75 @@ def _local_view(method: Method, view: WindowView) -> FlowScores:
     return view.local
 
 
-def _probability(scores: ScoreVector) -> ScoreVector:
-    floor = study_config().baselines.disagreement.probability_floor
+def _probability(scores: ScoreVector, floor: Share) -> ScoreVector:
     return np.clip(np.exp(-np.logaddexp(0, -scores)), floor, 1 - floor)
 
 
+def _binary_entropy(probabilities: ScoreVector) -> ScoreVector:
+    return -probabilities * np.log(probabilities) - (1 - probabilities) * np.log(1 - probabilities)
+
+
 def _disagreement(view: WindowView) -> ScoreVector:
-    local = _probability(_local_view(Method.KAFAL, view).logits)
-    shared = _probability(view.scores)
+    settings = study_config().baselines.disagreement
+    local = _probability(_local_view(Method.KAFAL, view).logits, settings.probability_floor)
+    shared = _probability(view.scores, settings.probability_floor)
     divergence = local * np.log(local / shared) + (1 - local) * np.log((1 - local) / (1 - shared))
-    entropy = -shared * np.log(shared) - (1 - shared) * np.log(1 - shared)
-    return divergence + study_config().baselines.disagreement.entropy_weight * entropy
+    return divergence + settings.entropy_weight * _binary_entropy(shared)
+
+
+def _celest_rows(view: WindowView, quota: Quota) -> RowIndices:
+    top_count = Quota(round(study_config().baselines.celest.global_share * quota))
+    top_global = _highest(view.scores, top_count)
+    selected = np.zeros(len(view.scores), dtype=np.bool_)
+    selected[top_global] = True
+    remaining = Quota(quota - np.count_nonzero(selected).item())
+    if not remaining:
+        return np.flatnonzero(selected)
+    anomaly = view.novelty if view.anomaly is None else view.anomaly
+    available = np.flatnonzero(~selected)
+    selected[available[_highest(anomaly[available], remaining)]] = True
+    return np.flatnonzero(selected)
+
+
+def _softmax(matrix: ScoreVector) -> ScoreVector:
+    settings = study_config().baselines.fedmads
+    shifted = matrix - matrix.max(axis=1, keepdims=True)
+    exps = np.exp(shifted)
+    total = np.maximum(exps.sum(axis=1, keepdims=True), settings.sum_floor)
+    return np.clip(exps / total, settings.embedding_floor, 1)
+
+
+def _fedmads_rows(view: WindowView, quota: Quota) -> RowIndices:
+    settings = study_config().baselines.fedmads
+    local_view = _local_view(Method.FEDMADS, view)
+    local_prob = _probability(local_view.logits, settings.probability_floor)
+    shared_prob = _probability(view.scores, settings.probability_floor)
+    cross_entropy = -local_prob * np.log(shared_prob) - (1 - local_prob) * np.log(1 - shared_prob)
+    local_dist = _softmax(local_view.embeddings.astype(np.float64))
+    shared_dist = _softmax(view.shared_embeddings.astype(np.float64))
+    latent_kl = np.sum(local_dist * (np.log(local_dist) - np.log(shared_dist)), axis=1)
+    return _highest(latent_kl + cross_entropy, quota)
+
+
+def _ifal_rows(view: WindowView, quota: Quota, generator: np.random.Generator) -> RowIndices:
+    settings = study_config().baselines.ifal
+    local_view = _local_view(Method.IFAL, view)
+    local_prob = _probability(local_view.logits, settings.probability_floor)
+    shared_prob = _probability(view.scores, settings.probability_floor)
+    midpoint = (local_prob + shared_prob) / 2
+    js_divergence = (
+        local_prob * np.log(local_prob / midpoint)
+        + (1 - local_prob) * np.log((1 - local_prob) / (1 - midpoint))
+        + shared_prob * np.log(shared_prob / midpoint)
+        + (1 - shared_prob) * np.log((1 - shared_prob) / (1 - midpoint))
+    ) / 2
+    local_ent = _binary_entropy(local_prob)
+    shared_ent = _binary_entropy(shared_prob)
+    unit_ent = math.log(2)
+    inter = js_divergence * (1 - settings.entropy_weight * (local_ent + shared_ent) / unit_ent)
+    priority = robust_standing(inter) + robust_standing(shared_ent / unit_ent)
+    clusters = cluster_points(local_view.embeddings.astype(np.float64), quota, generator)
+    return cluster_order(clusters, -priority, quota)
 
 
 def _sample_novelty(view: WindowView, quota: Quota, generator: np.random.Generator) -> Selection:

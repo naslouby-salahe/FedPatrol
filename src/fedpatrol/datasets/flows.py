@@ -7,9 +7,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from fedpatrol.config import NetworkFlowSettings, runtime_settings, study_config
-from fedpatrol.datasets.sites import AttackPool
-from fedpatrol.paths import query_spill_directory
+from fedpatrol.config import NetworkFlowSettings, study_config
+from fedpatrol.datasets.sites import AttackPool, configure_query_db
 from fedpatrol.runtime.logs import step
 from fedpatrol.runtime.reuse import reuse_arrays
 from fedpatrol.runtime.storage import file_digest
@@ -258,7 +257,7 @@ def _total_packets(db: DuckDBPyConnection) -> None:
         create temp table flows as
         select
             * exclude (squared_bytes, squared_gaps),
-            packets * squared_bytes - bytes * bytes as size_dispersion,
+            greatest(packets * squared_bytes - bytes * bytes, 0) as size_dispersion,
             greatest((packets - 1) * squared_gaps - span::hugeint * span, 0) as gap_dispersion
         from totals
     """)
@@ -365,13 +364,8 @@ def _collect(db: DuckDBPyConnection, dataset: Dataset) -> CaptureFlows:
 def _measure_capture(capture: Capture) -> Mapping[ArrayName, StoredArray]:
     import duckdb
 
-    settings = runtime_settings()
-    spill = query_spill_directory()
-    spill.mkdir(parents=True, exist_ok=True)
     with duckdb.connect() as db:
-        db.execute("set threads = ?", [settings.query_threads])
-        db.execute("set memory_limit = ?", [f"{settings.query_memory_gib}GiB"])
-        db.execute("set temp_directory = ?", [spill.as_posix()])
+        configure_query_db(db)
         build_flows(db, capture)
         _keep_unique_flows(db, capture)
         found = _collect(db, capture.dataset)

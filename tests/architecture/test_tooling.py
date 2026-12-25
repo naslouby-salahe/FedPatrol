@@ -204,7 +204,19 @@ def test_each_semgrep_rule_flags_its_violation(tmp_path: Path) -> None:
     for rule, source in VIOLATIONS.items():
         (package / f"{rule.replace('-', '_')}.py").write_text(source, encoding="utf-8")
     result = subprocess.run(
-        ["uvx", SEMGREP, "--config", str(RULES), "--vim", "--no-git-ignore", "."],
+        [
+            "uvx",
+            SEMGREP,
+            "--config",
+            str(RULES),
+            "--vim",
+            "--no-git-ignore",
+            "--metrics=off",
+            "--disable-version-check",
+            "--jobs",
+            "1",
+            ".",
+        ],
         cwd=tmp_path,
         capture_output=True,
         text=True,

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from fedpatrol.learning.buffer import Verdicts
-from fedpatrol.learning.network import FlowScores, score_flows
+from fedpatrol.learning.network import FlowScores
 from fedpatrol.learning.proximal import (
     ProximalJob,
     impute_labels,
@@ -17,6 +17,7 @@ from tests.support.models import (
     fresh_model,
     fresh_models,
     labelled_flows,
+    score_flows,
     training_plan,
 )
 

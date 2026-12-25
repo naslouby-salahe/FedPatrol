@@ -15,7 +15,6 @@ from fedpatrol.federation.inspection import (
     site_quota,
 )
 from fedpatrol.federation.rounds import FederatedRun
-from fedpatrol.learning.network import score_flows
 from fedpatrol.learning.thresholds import conformal_threshold
 from fedpatrol.types import (
     Attack,
@@ -29,6 +28,7 @@ from fedpatrol.types import (
     RoundIndex,
 )
 from tests.support.federation import SITES, run_options, run_request, small_setup
+from tests.support.models import score_flows
 
 
 def _inputs(attack: Attack = Attack.OPPORTUNISTIC) -> list[SiteInput]:
@@ -104,7 +104,7 @@ def test_an_informed_evader_changes_only_the_flows_of_its_own_site() -> None:
         return [
             replace(
                 site,
-                local=-site.held,
+                local=-site.held * np.float32(0.5),
                 evasion=np.random.default_rng(0),
                 attack=Attack.INFORMED_BOUNDARY if index == informed else Attack.BOUNDARY,
             )

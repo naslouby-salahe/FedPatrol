@@ -83,11 +83,14 @@ def fit_codebook(pools: Sequence[FlowMatrix], seed: Seed) -> Codebook:
     if not sites:
         raise DataIntegrityError("No site has enough benign flows to build the codebook")
     uploaded = np.concatenate([site.centroids for site in sites])
+    weights = np.concatenate([site.flow_counts for site in sites])
+    unique_rows, inverse = np.unique(uploaded + 0.0, axis=0, return_inverse=True)
+    merged_weights = np.bincount(inverse, weights=weights).astype(np.float64)
     fitted = KMeans(
-        n_clusters=min(settings.centroids, len(uploaded)),
+        n_clusters=min(settings.centroids, len(unique_rows)),
         random_state=seed,
         n_init=settings.server_restarts,
-    ).fit(uploaded, sample_weight=np.concatenate([site.flow_counts for site in sites]))
+    ).fit(unique_rows, sample_weight=merged_weights)
     centroids = fitted.cluster_centers_.astype(np.float32)
     distances = np.concatenate([_find_nearest(pool, centroids).distances for pool in pools])
     return Codebook(centroids, CellRadius(np.quantile(distances, settings.core_share)))

@@ -431,6 +431,9 @@ class Method(StrEnum):
     CELL_COVERAGE = "cell_coverage"
     LOGO = "logo"
     KAFAL = "kafal"
+    CELEST = "celest"
+    FEDMADS = "fedmads"
+    IFAL = "ifal"
     NOVELTY_SAMPLING = "novelty_sampling"
     CONFORMAL_DEFERRAL = "conformal_deferral"
     SCORE_AND_RANDOM = "score_and_random"
@@ -467,11 +470,22 @@ class CoordinationRule(StrEnum):
 
 
 class PursuitRule(StrEnum):
+    PRIORITY_CLUSTERED = "priority_clustered"
     SECOND_OPINION = "second_opinion"
     UNSPREAD = "unspread"
     UNSIGNED = "unsigned"
     SITE_SCORE = "site_score"
     SHARED_MODEL = "shared_model"
+
+
+class OodRule(StrEnum):
+    LOCAL_MANIFOLD = "local_manifold"
+    GLOBAL = "global"
+
+
+class CalibrationRule(StrEnum):
+    COMPLEMENTARY_HT = "complementary_ht"
+    FIXED = "fixed"
 
 
 class LocalModelRule(StrEnum):
@@ -490,6 +504,7 @@ class CachedStage(StrEnum):
     OUTCOMES = "outcomes"
     CAPTURES = "captures"
     STARTING_POINTS = "starting_points"
+    MIXTURES = "mixtures"
 
 
 class StartingArray(StrEnum):
@@ -517,6 +532,8 @@ class RunOption(StrEnum):
     SHARING = "sharing"
     PATROL_SHARE = "patrol_share"
     PURSUIT = "pursuit"
+    OOD = "ood"
+    CALIBRATION = "calibration"
     LEARNER = "learner"
     PROXIMITY = "proximity"
     ARRIVALS = "arrivals"
@@ -641,6 +658,9 @@ class Setting(StrEnum):
     COORDINATED_PATROL = "coordinated_patrol"
     NO_SECOND_OPINION = "no_second_opinion"
     NO_SPREADING = "no_spreading"
+    DOUBT_SPREADING = "doubt_spreading"
+    GLOBAL_OOD = "global_ood"
+    FIXED_THRESHOLD = "fixed_threshold"
     UNSIGNED_OPINION = "unsigned_opinion"
     SITE_SCORE_ONLY = "site_score_only"
     PURSUIT_ONLY = "pursuit_only"
@@ -877,6 +897,8 @@ type OptionChange = Mapping[
     CoordinationRule
     | HotCellSharing
     | PursuitRule
+    | OodRule
+    | CalibrationRule
     | LearnerRule
     | ArrivalPattern
     | Share

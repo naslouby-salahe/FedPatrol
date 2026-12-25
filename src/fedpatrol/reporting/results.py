@@ -13,7 +13,7 @@ from fedpatrol.paths import published_figure, published_table
 from fedpatrol.reporting.figures import (
     IntervalChart,
     comparison_chart,
-    render_chart,
+    render_charts,
     summary_chart,
 )
 from fedpatrol.reporting.tables import (
@@ -29,7 +29,6 @@ from fedpatrol.runtime.logs import emit, stage
 from fedpatrol.runtime.storage import write_figure, write_text
 from fedpatrol.types import (
     DataIntegrityError,
-    FigureFormat,
     FigureKind,
     ItemCount,
     LogEvent,
@@ -78,8 +77,7 @@ def _incomplete(plan: StudyPlan, missing: Sequence[MissingRuns]) -> tuple[Contra
 
 
 def _publish_chart(chart: IntervalChart, measure: Measure, kind: FigureKind) -> None:
-    for extension in FigureFormat:
-        image = render_chart(chart, extension)
+    for extension, image in render_charts(chart).items():
         write_figure(published_figure(chart.plan.name, measure, kind, extension), image)
 
 

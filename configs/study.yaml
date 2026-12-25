@@ -101,6 +101,17 @@ baselines:
   disagreement:
     entropy_weight: 0.5
     probability_floor: 0.00001
+  celest:
+    global_share: 0.5
+    trees: 100
+    sample_limit: 256
+  fedmads:
+    probability_floor: 0.00001
+    embedding_floor: 1.0e-9
+    sum_floor: 1.0e-12
+  ifal:
+    probability_floor: 0.00001
+    entropy_weight: 0.5
   novelty:
     boundary_weight: 0.50
     distance_weight: 0.35
@@ -131,6 +142,9 @@ statistics:
     - cell_coverage
     - logo
     - kafal
+    - celest
+    - fedmads
+    - ifal
     - novelty_sampling
     - conformal_deferral
     - score_and_random
@@ -158,6 +172,9 @@ reporting:
     cell_coverage: Cell coverage
     logo: LoGo
     kafal: KAFAL
+    celest: CELEST
+    fedmads: FedMADS
+    ifal: IFAL
     novelty_sampling: Novelty sampling
     conformal_deferral: Conformal deferral
     score_and_random: Score and random
@@ -181,6 +198,9 @@ reporting:
     coordinated_patrol: Coordinated patrol
     no_second_opinion: No second opinion
     no_spreading: No spreading of doubtful flows
+    doubt_spreading: Doubt spreading without priority selection
+    global_ood: Global novelty distance
+    fixed_threshold: Fixed split-conformal threshold
     unsigned_opinion: Second opinion without its direction
     site_score_only: Score of the site model alone
     pursuit_only: Pursuit only
@@ -231,8 +251,8 @@ hot_cells:
   least_malicious_share: 0
   largest_site_count: 5
 pursuit:
-  hot_share: 0.5
-  spread_share: 0.33
+  hot_share: 0.35
+  spread_share: 0.67
   cluster_restarts: 2
   opinion_weight: 0.6
   boundary_weight: 0.6
@@ -306,6 +326,11 @@ learning:
 detection:
   false_positive_rate: 0.05
   strict_false_positive_rate: 0.01
+  smallest_target_rate: 0.005
+  largest_target_rate: 0.15
+  denominator_floor: 0.1
+  calibration_step: 1.0
+  propensity_floor: 1.0e-6
 federation:
   rounds: 20
   budget: 0.05
@@ -329,7 +354,7 @@ federation:
     smallest_proximity: 0.01
     inclusion_power: 0.5
 experiments:
-  development_seeds: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+  development_seeds: [31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
   confirmation_seeds: [201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
     211, 212, 213, 214, 215, 216, 217, 218, 219, 220,
     221, 222, 223, 224, 225, 226, 227, 228, 229, 230]
@@ -339,6 +364,7 @@ experiments:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]
       attacks: [opportunistic, camouflage, boundary, informed_boundary]
       methods: [fedpatrol, planned_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
+        celest, fedmads, ifal,
         novelty_sampling, conformal_deferral, score_and_random, score_ranking, static_model, full_inspection,
         centralized_network, centralized_trees]
       confirmation_seeds: 30

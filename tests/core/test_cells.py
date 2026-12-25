@@ -52,6 +52,13 @@ def test_a_tiny_federation_gets_fewer_cells() -> None:
     assert codebook.assign(np.zeros((0, 4), dtype=np.float32)).shape == (0,)
 
 
+def test_codebook_merges_duplicate_site_centroids() -> None:
+    identical = benign_pools(sites=1, flows=40)[0]
+    codebook = fit_codebook([identical, identical.copy()], Seed(0))
+    assert codebook.cell_count > 0
+    assert np.isfinite(codebook.centroids).all()
+
+
 def test_profile_gives_empty_cells_a_positive_share() -> None:
     profile = cell_profile(np.array([0, 0, 2]), CellCount(4))
     np.testing.assert_allclose(profile, np.array([2.5, 0.5, 1.5, 0.5]) / 5)

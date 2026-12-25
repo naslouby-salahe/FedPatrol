@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import batched
 from typing import TYPE_CHECKING
@@ -77,6 +77,8 @@ class _JoinedWork:
     weights: Tensor
     dropout_scales: Tensor
     active: tuple[ItemCount, ...]
+    softplus: Callable[[Tensor], Tensor]
+    autograd_grad: Callable[[Tensor, Tensor], tuple[Tensor, ...]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +127,7 @@ def _dropout_scales(load: Workload) -> DropoutScales:
 
 def _joined(loads: Sequence[Workload]) -> _JoinedWork:
     import torch
+    from torch.nn.functional import softplus
 
     steps = [len(load.schedule) for load in loads]
     longest = next(iter(loads)).schedule
@@ -151,31 +154,28 @@ def _joined(loads: Sequence[Workload]) -> _JoinedWork:
         active=tuple(
             ItemCount(sum(count > taken for count in steps)) for taken in range(len(longest))
         ),
+        softplus=softplus,
+        autograd_grad=torch.autograd.grad,
     )
 
 
 def _loss_gradient(models: Tensor, batch: _JoinedWork, index: StepIndex) -> Tensor:
-    import torch
-    from torch.nn.functional import softplus
-
     active = len(models)
     rows = batch.schedule[:active, index]
     leaves = models.detach().requires_grad_()
     logits = activate(leaves, batch.flows[rows], batch.dropout_scales[:active, index]).logits
     pull = batch.anchor_strengths[rows] * (logits - batch.anchors[rows]).square() / 2
-    losses = softplus(logits) - batch.targets[rows] * logits + pull
-    (gradient,) = torch.autograd.grad((batch.weights[:active, index] * losses).sum(), leaves)
+    losses = batch.softplus(logits) - batch.targets[rows] * logits + pull
+    (gradient,) = batch.autograd_grad((batch.weights[:active, index] * losses).sum(), leaves)
     return gradient
 
 
 def _descend(
     state: _OptimizerState, gradient: Tensor, rate: LearningRate, index: StepIndex
 ) -> None:
-    import torch
-
     settings = study_config().learning.optimizer
     norms = gradient.square().sum(dim=1, keepdim=True).sqrt()
-    gradient = gradient * torch.clamp(settings.largest_gradient_norm / norms, max=1)
+    gradient = gradient * (settings.largest_gradient_norm / norms).clamp(max=1)
     active, taken = len(gradient), index + 1
     models = state.models[:active]
     mean = state.gradient_mean[:active]

@@ -228,11 +228,26 @@ class CentralizedSettings(FrozenRecord):
     tree_learning_rate: LearningRate
 
 
+class CelestSettings(FrozenRecord):
+    global_share: Share
+    trees: TreeCount
+    sample_limit: FlowCount
+
+
+class FedmadsSettings(FrozenRecord):
+    probability_floor: Share
+    embedding_floor: Tolerance
+    sum_floor: Tolerance
+
+
 class BaselineSettings(FrozenRecord):
     top_score_share: Share
     coverage_floor_share: Share
     patrol_share: Share
     disagreement: DisagreementSettings
+    celest: CelestSettings
+    fedmads: FedmadsSettings
+    ifal: DisagreementSettings
     novelty: NoveltySamplingSettings
     conformal_deferral: ConformalDeferralSettings
     centralized: CentralizedSettings
@@ -423,6 +438,11 @@ class LearningSettings(FrozenRecord):
 class DetectionSettings(FrozenRecord):
     false_positive_rate: FalsePositiveRate
     strict_false_positive_rate: FalsePositiveRate
+    smallest_target_rate: FalsePositiveRate
+    largest_target_rate: FalsePositiveRate
+    denominator_floor: Share
+    calibration_step: Share
+    propensity_floor: Share
 
 
 class FirstModelSettings(FrozenRecord):

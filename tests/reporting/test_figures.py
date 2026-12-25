@@ -7,7 +7,7 @@ from fedpatrol.evaluation.statistics import compare_treatments, summarize
 from fedpatrol.reporting.figures import (
     IntervalChart,
     comparison_chart,
-    render_chart,
+    render_charts,
     summary_chart,
 )
 from fedpatrol.types import FigureColor, FigureFormat, Measure, Method, TableEntry
@@ -55,15 +55,18 @@ def test_the_same_chart_gives_the_same_undated_file(extension: FigureFormat, sta
     plan = small_plan()
     runs = tuple(planned_outcomes(plan))
     chart = summary_chart(plan, summarize(plan, runs[3:]), MISSED)
-    image = render_chart(chart, extension)
+    image = render_charts(chart)[extension]
     assert image.startswith(start)
-    assert render_chart(chart, extension) == image
+    assert render_charts(chart)[extension] == image
     assert b"CreationDate" not in image
 
 
 def _drawn_text(chart: IntervalChart) -> str:
-    with patch("vl_convert.svg_to_pdf", side_effect=str.encode):
-        return render_chart(chart, FigureFormat.PDF).decode()
+    with (
+        patch("vl_convert.svg_to_pdf", side_effect=str.encode),
+        patch("vl_convert.svg_to_png", return_value=b""),
+    ):
+        return render_charts(chart)[FigureFormat.PDF].decode()
 
 
 def test_ticks_are_round_numbers_that_cover_every_value() -> None:

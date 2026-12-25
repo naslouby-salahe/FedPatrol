@@ -19,6 +19,7 @@ from fedpatrol.federation.setup import standard_options
 from fedpatrol.types import (
     ArrivalPattern,
     Attack,
+    CalibrationRule,
     ComparisonRule,
     ConfigurationError,
     CoordinationRule,
@@ -28,6 +29,7 @@ from fedpatrol.types import (
     LearnerRule,
     Measurement,
     Method,
+    OodRule,
     PursuitRule,
     RunOption,
     Setting,
@@ -46,6 +48,9 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
     Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
+    Setting.DOUBT_SPREADING: {RunOption.PURSUIT: PursuitRule.SECOND_OPINION},
+    Setting.GLOBAL_OOD: {RunOption.OOD: OodRule.GLOBAL},
+    Setting.FIXED_THRESHOLD: {RunOption.CALIBRATION: CalibrationRule.FIXED},
     Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
     Setting.UNSIGNED_OPINION: {RunOption.PURSUIT: PursuitRule.UNSIGNED},
     Setting.SITE_SCORE_ONLY: {RunOption.PURSUIT: PursuitRule.SITE_SCORE},
@@ -104,7 +109,7 @@ def test_a_study_uses_development_seeds_and_families_by_default(study: Study) ->
     plan = plan_study(study, DEVELOPMENT)
     matrix = study_config().experiments.matrices[study]
     assert plan.name == f"validation_{study}"
-    assert plan.seeds == tuple(range(21, 31))
+    assert plan.seeds == tuple(range(31, 41))
     assert plan.families is FamilySplit.VALIDATION
     assert (plan.datasets, plan.attacks, plan.methods) == (
         matrix.datasets,

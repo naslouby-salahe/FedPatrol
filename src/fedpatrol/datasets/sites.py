@@ -1,10 +1,14 @@
+from __future__ import annotations
+
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from fedpatrol.config import study_config
-from fedpatrol.runtime.logs import emit
+from fedpatrol.config import runtime_settings, study_config
+from fedpatrol.paths import query_spill_directory
+from fedpatrol.runtime.logs import emit, step
 from fedpatrol.types import (
     DataIntegrityError,
     Dataset,
@@ -22,6 +26,9 @@ from fedpatrol.types import (
     SiteName,
     StoredArray,
 )
+
+if TYPE_CHECKING:
+    from duckdb import DuckDBPyConnection
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,9 +77,19 @@ class MeasuredTraffic:
     duplicate_share: Share
 
 
+@step
+def configure_query_db(db: DuckDBPyConnection) -> None:
+    settings = runtime_settings()
+    spill = query_spill_directory()
+    spill.mkdir(parents=True, exist_ok=True)
+    db.execute("set threads = ?", [settings.query_threads])
+    db.execute("set memory_limit = ?", [f"{settings.query_memory_gib}GiB"])
+    db.execute("set temp_directory = ?", [spill.as_posix()])
+
+
 def _row_keys(rows: FeatureMatrix) -> StoredArray:
     cells = np.ascontiguousarray(rows + 0.0)
-    return cells.view(np.dtype(f"V{cells.strides[0]}")).ravel()
+    return cells.view(np.dtype(f"V{cells.shape[1] * cells.itemsize}")).ravel()
 
 
 def first_occurrences(rows: FeatureMatrix) -> RowIndices:
@@ -143,17 +160,22 @@ def _report_loss(
 def _separate_families(traffic: MeasuredTraffic) -> LabelledFlows:
     settings = study_config().datasets
     roles = settings.families[traffic.dataset]
-    seen = np.empty((0, len(traffic.features)), dtype=np.float64)
-    absent = AttackPool(seen, np.empty(0, dtype=np.str_))
+    empty = np.empty((0, len(traffic.features)), dtype=np.float64)
+    seen_keys = _row_keys(empty)
+    absent = AttackPool(empty, np.empty(0, dtype=np.str_))
     flows: dict[FamilyName, FlowMatrix] = {}
     origins: dict[FamilyName, LabelTexts] = {}
     for family in (*roles.known, *roles.validation, *roles.test):
         pool = traffic.attacks.get(family, absent)
-        joined = np.concatenate([seen, pool.rows])
-        kept = first_occurrences(joined)
-        own = kept[kept >= len(seen)] - len(seen)
-        shared = FlowCount(len(first_occurrences(pool.rows)) - len(own))
-        seen = joined
+        if not len(pool.rows):
+            _report_loss(traffic, family, LogEvent.FAMILY_DROPPED, FlowCount(0))
+            continue
+        pool_keys = _row_keys(pool.rows)
+        unique_indices = np.sort(np.unique(pool_keys, return_index=True)[1]).astype(np.int64)
+        unique_keys = pool_keys[unique_indices]
+        own = unique_indices[~np.isin(unique_keys, seen_keys)]
+        shared = FlowCount(len(unique_indices) - len(own))
+        seen_keys = np.concatenate([seen_keys, pool_keys[own]])
         if shared:
             _report_loss(traffic, family, LogEvent.SHARED_FLOWS_DROPPED, shared)
         if len(own) < settings.fewest_attack_flows:

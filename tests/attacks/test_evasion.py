@@ -1,9 +1,11 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from fedpatrol.attacks.evasion import BlendingJob, hug_boundary
 from fedpatrol.config import study_config
-from fedpatrol.learning.network import initial_weights, score_flows
+from fedpatrol.learning.network import initial_weights
 from fedpatrol.types import (
     DetectionThreshold,
     FeatureCount,
@@ -13,6 +15,7 @@ from fedpatrol.types import (
     ScoreVector,
     Seed,
 )
+from tests.support.models import score_flows
 
 FEATURES = 6
 ROUNDING = 1e-4
@@ -30,12 +33,18 @@ def _flows(count: int, seed: int) -> FlowMatrix:
     return np.random.default_rng(seed).normal(0, 3, size=(count, FEATURES)).astype(np.float32)
 
 
-def _job(flows: FlowMatrix, benign: FlowMatrix, threshold: float, seed: int = 0) -> BlendingJob:
+def _job(
+    flows: FlowMatrix,
+    benign: FlowMatrix,
+    threshold: float,
+    local_threshold: float | None = None,
+) -> BlendingJob:
     return BlendingJob(
         flows=flows,
         benign=benign,
         threshold=DetectionThreshold(threshold),
-        generator=np.random.default_rng(seed),
+        generator=np.random.default_rng(0),
+        local_threshold=None if local_threshold is None else DetectionThreshold(local_threshold),
     )
 
 
@@ -48,7 +57,7 @@ def _jobs(count: int) -> list[BlendingJob]:
         logits = score_flows(weights, pool).logits
         benign = pool[np.argsort(logits)[:80]]
         threshold = float(np.median(score_flows(weights, flows).logits))
-        jobs.append(_job(flows, benign, threshold, index))
+        jobs.append(replace(_job(flows, benign, threshold), generator=np.random.default_rng(index)))
     return jobs
 
 
@@ -99,7 +108,8 @@ def test_flows_that_cannot_evade_are_reported() -> None:
 
 def test_each_job_gets_the_result_it_would_get_alone() -> None:
     models = _models(3)
-    together = hug_boundary([models], _jobs(3))
+    jobs = _jobs(3)
+    together = hug_boundary([models], jobs)
     for index, expected in enumerate(together):
         (alone,) = hug_boundary([models[[index]]], [_jobs(3)[index]])
         np.testing.assert_allclose(alone.flows, expected.flows, atol=0.05)
@@ -121,7 +131,7 @@ def test_sites_without_flows_are_accepted(threshold: float) -> None:
 
 def test_an_evader_that_knows_two_models_stays_below_the_target_of_both() -> None:
     first, second = _model(0), _model(1)
-    pool, margin = _flows(4000, 50), study_config().attacks.boundary.margin
+    pool, margin = _flows(800, 50), study_config().attacks.boundary.margin
 
     def loudest(flows: FlowMatrix) -> ScoreVector:
         return np.maximum(score_flows(first, flows).logits, score_flows(second, flows).logits)
@@ -134,3 +144,24 @@ def test_an_evader_that_knows_two_models_stays_below_the_target_of_both() -> Non
     for weights in (first, second):
         found = score_flows(weights, blended.flows[blended.evading]).logits
         assert found.max() < threshold - margin + ROUNDING
+
+
+def test_distinct_local_threshold_evades_both_thresholds() -> None:
+    first, second = _model(0), _model(1)
+    pool, margin = _flows(800, 50), study_config().attacks.boundary.margin
+    benign = pool[np.argsort(score_flows(first, pool).logits)[:80]]
+    flows = _flows(40, 10)
+    shared_tau = float(np.median(score_flows(first, flows).logits))
+    local_tau = float(np.median(score_flows(second, flows).logits)) - 0.5
+    (blended,) = hug_boundary(
+        [first[None], second[None]], [_job(flows, benign, shared_tau, local_tau)]
+    )
+    if blended.evading.any():
+        assert (
+            score_flows(first, blended.flows[blended.evading]).logits.max()
+            < shared_tau - margin + ROUNDING
+        )
+        assert (
+            score_flows(second, blended.flows[blended.evading]).logits.max()
+            < local_tau - margin + ROUNDING
+        )

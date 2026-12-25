@@ -1,9 +1,10 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from itertools import islice
 
 import numpy as np
 
+from fedpatrol.baselines.anomaly import fit_anomaly_scorer
 from fedpatrol.config import study_config
 from fedpatrol.federation.setup import FederationSetup, RunOptions, draw_seed
 from fedpatrol.learning.aggregation import aggregate
@@ -19,6 +20,7 @@ from fedpatrol.types import (
     ModelBatch,
     ModelWeights,
     Proximity,
+    ScoreVector,
     Seed,
     SelectionMask,
     Share,
@@ -43,8 +45,14 @@ class SiteLearners:
             VerdictBuffer(draw_seed(generator)) for _ in setup.sites
         )
         self.imputer_weights: list[Share] = [Share(1)] * setup.site_count
+        self.anomaly_scorers: tuple[Callable[[FlowMatrix], ScoreVector], ...] = ()
         for buffer, start in zip(self.buffers, setup.buffer_starts, strict=True):
             buffer.add(start)
+
+    def fit_anomaly(self, setup: FederationSetup, generator: np.random.Generator) -> None:
+        self.anomaly_scorers = tuple(
+            fit_anomaly_scorer(site.bootstrap, draw_seed(generator)) for site in setup.sites
+        )
 
     def distribute(self, present: SiteMask) -> None:
         self.held[present] = self.weights

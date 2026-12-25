@@ -18,7 +18,7 @@ from tests.support.federation import SITES, rows_of, run_request, small_setup
 def _model(setup: FederationSetup, attack: Attack, scale: float = 1) -> TrainedModel:
     request = run_request(attack=attack)
     weights = setup.first_weights * np.float32(scale)
-    return TrainedModel(request, setup, weights, np.random.default_rng(0))
+    return TrainedModel(request, setup, weights, np.random.default_rng(0), None)
 
 
 def _assess(model: TrainedModel) -> DetectionQuality:

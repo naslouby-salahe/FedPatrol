@@ -21,6 +21,7 @@ def site(offset: float = 0) -> SiteScores:
         },
         known_scores=np.array([500.0, 500.0, 500.0, 0.0]) + offset,
         evader_scores={},
+        target_rate=None,
     )
 
 

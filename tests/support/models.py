@@ -4,11 +4,12 @@ from typing import TYPE_CHECKING, Protocol
 import numpy as np
 
 from fedpatrol.learning.buffer import Verdicts
-from fedpatrol.learning.network import initial_weights
+from fedpatrol.learning.network import FlowScores, initial_weights, score_batch
 from fedpatrol.learning.training import TrainingJob, TrainingPlan, train_batch
 from fedpatrol.types import (
     EpochCount,
     FeatureCount,
+    FlowMatrix,
     LearningRate,
     ModelBatch,
     ModelWeights,
@@ -85,3 +86,7 @@ def train_alone(
     weights: ModelWeights, verdicts: Verdicts, plan: TrainingPlan, seed: Seed
 ) -> ModelWeights:
     return train_batch(weights[np.newaxis], [TrainingJob(verdicts, seed)], plan).reshape(-1)
+
+
+def score_flows(weights: ModelWeights, flows: FlowMatrix) -> FlowScores:
+    return score_batch(weights[np.newaxis], [flows])[0]

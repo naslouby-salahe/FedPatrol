@@ -131,7 +131,13 @@ def _run_federated(
     complete_rounds(runs)
     detections = assess_models(
         [
-            TrainedModel(run.request, setup, run.learners.weights, run.randomness.evasion)
+            TrainedModel(
+                run.request,
+                setup,
+                run.learners.weights,
+                run.randomness.evasion,
+                run.desk.calibration.target_rates(),
+            )
             for run in runs
         ]
     )

@@ -1,5 +1,5 @@
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -30,6 +30,7 @@ from fedpatrol.types import (
     FlowMatrix,
     ModelBatch,
     ModelWeights,
+    OodRule,
     PursuitRule,
     Quota,
     ScoreVector,
@@ -50,6 +51,8 @@ class SiteInput:
     window: Window
     codebook: Codebook
     attack: Attack
+    ood: OodRule
+    anomaly_scorer: Callable[[FlowMatrix], ScoreVector] | None
     evasion: np.random.Generator
 
     @property
@@ -66,6 +69,7 @@ class SiteReading:
     threshold: DetectionThreshold
     novelty: ScoreVector
     local: FlowScores | None
+    anomaly: ScoreVector | None
 
     @property
     def alerted(self) -> SelectionMask:
@@ -93,14 +97,35 @@ def _fooled_models(sites: Sequence[SiteInput]) -> list[ModelBatch]:
     return [shared] if np.array_equal(shared, others) else [shared, others]
 
 
-def _evade(inputs: Sequence[SiteInput], thresholds: Sequence[DetectionThreshold]) -> list[Window]:
+def _score_local_calibration(
+    inputs: Sequence[SiteInput],
+) -> list[FlowScores | None]:
+    models = {SiteIndex(i): site.local for i, site in enumerate(inputs) if site.local is not None}
+    if not models:
+        return [None] * len(inputs)
+    scored = score_batch(
+        np.stack(list(models.values())), [inputs[index].calibration for index in models]
+    )
+    by_site = dict(zip(models, scored, strict=True))
+    return [by_site.get(SiteIndex(index)) for index in range(len(inputs))]
+
+
+def _evade(
+    inputs: Sequence[SiteInput],
+    thresholds: Sequence[DetectionThreshold],
+    local_thresholds: Sequence[DetectionThreshold | None],
+) -> list[Window]:
     windows = [site.window for site in inputs]
     jobs: dict[SiteIndex, BlendingJob] = {}
-    for index, (site, threshold) in enumerate(zip(inputs, thresholds, strict=True)):
+    for index, (site, threshold, local_tau) in enumerate(
+        zip(inputs, thresholds, local_thresholds, strict=True)
+    ):
         novel = site.window.campaigns >= 0
         if site.attack.is_evading and np.any(novel):
-            flows = site.window.flows[novel]
-            jobs[SiteIndex(index)] = BlendingJob(flows, site.observed, threshold, site.evasion)
+            target_local = local_tau if site.attack is Attack.INFORMED_BOUNDARY else None
+            jobs[SiteIndex(index)] = BlendingJob(
+                site.window.flows[novel], site.observed, threshold, site.evasion, target_local
+            )
     if not jobs:
         return windows
     models = _fooled_models([inputs[index] for index in jobs])
@@ -127,13 +152,41 @@ def _score_locally(
     return [by_site.get(SiteIndex(index)) for index in range(len(inputs))]
 
 
+@dataclass(frozen=True, slots=True)
+class _CalibrationReferences:
+    shared: FlowScores
+    local: FlowScores | None
+
+
+def _score_anomaly(
+    scorer: Callable[[FlowMatrix], ScoreVector] | None, flows: FlowMatrix
+) -> ScoreVector | None:
+    return None if scorer is None else scorer(flows)
+
+
+def _novelty_for_site(
+    site: SiteInput,
+    shared: FlowScores,
+    local: FlowScores | None,
+    references: _CalibrationReferences,
+) -> ScoreVector:
+    if site.ood is OodRule.LOCAL_MANIFOLD and local is not None and references.local is not None:
+        return novelty_distance(local.embeddings, references.local.embeddings)
+    return novelty_distance(shared.embeddings, references.shared.embeddings)
+
+
 @step
 def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
     held = np.stack([site.held for site in inputs])
     calibration = score_batch(held, [site.calibration for site in inputs])
+    local_calibration = _score_local_calibration(inputs)
     rate = study_config().detection.false_positive_rate
     thresholds = [conformal_threshold(scores.logits, rate) for scores in calibration]
-    windows = _evade(inputs, thresholds)
+    local_thresholds = [
+        None if scores is None else conformal_threshold(scores.logits, rate)
+        for scores in local_calibration
+    ]
+    windows = _evade(inputs, thresholds, local_thresholds)
     scored = score_batch(held, [window.flows for window in windows])
     local = _score_locally(inputs, windows)
     return tuple(
@@ -141,8 +194,14 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
             window=windows[index],
             scores=scored[index],
             threshold=threshold,
-            novelty=novelty_distance(scored[index].embeddings, calibration[index].embeddings),
+            novelty=_novelty_for_site(
+                inputs[index],
+                scored[index],
+                local[index],
+                _CalibrationReferences(calibration[index], local_calibration[index]),
+            ),
             local=local[index],
+            anomaly=_score_anomaly(inputs[index].anomaly_scorer, windows[index].flows),
         )
         for index, threshold in enumerate(thresholds)
     )

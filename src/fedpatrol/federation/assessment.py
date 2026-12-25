@@ -22,6 +22,7 @@ from fedpatrol.learning.network import score_batch
 from fedpatrol.learning.thresholds import conformal_threshold
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
+    FalsePositiveRate,
     FlowCount,
     FlowMatrix,
     Method,
@@ -37,6 +38,7 @@ class TrainedModel:
     setup: FederationSetup
     weights: ModelWeights
     evasion: np.random.Generator
+    target_rates: tuple[FalsePositiveRate, ...] | None
 
 
 def evaluation_queries(setup: FederationSetup) -> tuple[FlowMatrix, ...]:
@@ -49,7 +51,10 @@ def evaluation_queries(setup: FederationSetup) -> tuple[FlowMatrix, ...]:
 
 
 def _site_scores(
-    setup: FederationSetup, scores: Sequence[ScoreVector], evaders: Sequence[ScoreVector]
+    setup: FederationSetup,
+    scores: Sequence[ScoreVector],
+    evaders: Sequence[ScoreVector],
+    target_rates: tuple[FalsePositiveRate, ...] | None,
 ) -> tuple[SiteScores, ...]:
     ordered = iter(scores)
     thresholds = [next(ordered) for _ in setup.sites]
@@ -57,6 +62,7 @@ def _site_scores(
     known = next(ordered)
     novel = dict(zip(setup.novel.evaluation, ordered, strict=True))
     evading = iter(evaders)
+    rates = [None] * len(setup.sites) if target_rates is None else list(target_rates)
     return tuple(
         SiteScores(
             threshold_scores=threshold_scores,
@@ -64,8 +70,9 @@ def _site_scores(
             family_scores=novel,
             known_scores=known,
             evader_scores={family: next(evading) for family in novel} if evaders else {},
+            target_rate=target_rate,
         )
-        for threshold_scores, test_scores in zip(thresholds, tests, strict=True)
+        for threshold_scores, test_scores, target_rate in zip(thresholds, tests, rates, strict=True)
     )
 
 
@@ -80,6 +87,7 @@ def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[Ble
             benign=site.stream,
             threshold=conformal_threshold(threshold_scores, rate),
             generator=model.evasion,
+            local_threshold=None,
         )
         for site, threshold_scores in zip(model.setup.sites, scores, strict=False)
         for flows in model.setup.novel.evaluation.values()
@@ -112,7 +120,7 @@ def assess_models(models: Sequence[TrainedModel]) -> tuple[DetectionQuality, ...
     scores = [[next(scored).logits for _ in own] for own in queries]
     evaders = _score_evaders(models, scores)
     return tuple(
-        measure_detection(_site_scores(model.setup, found, evading))
+        measure_detection(_site_scores(model.setup, found, evading, model.target_rates))
         for model, found, evading in zip(models, scores, evaders, strict=True)
     )
 
@@ -141,4 +149,4 @@ def assess_centralized(request: RunRequest, setup: FederationSetup) -> Detection
     )
     fit = centralized_trees if request.method is Method.CENTRALIZED_TREES else centralized_network
     scores: tuple[ScoreVector, ...] = fit(rows, evaluation_queries(setup), request.seed)
-    return measure_detection(_site_scores(setup, scores, ()))
+    return measure_detection(_site_scores(setup, scores, (), None))

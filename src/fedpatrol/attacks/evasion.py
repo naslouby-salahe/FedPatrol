@@ -23,6 +23,7 @@ class BlendingJob:
     benign: FlowMatrix
     threshold: DetectionThreshold
     generator: np.random.Generator
+    local_threshold: DetectionThreshold | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,13 +41,17 @@ class _Search:
     enough: BlendVector
 
 
-def _target(job: BlendingJob) -> DetectionThreshold:
-    return DetectionThreshold(job.threshold - study_config().attacks.boundary.margin)
+def _targets(job: BlendingJob) -> tuple[DetectionThreshold, DetectionThreshold]:
+    margin = study_config().attacks.boundary.margin
+    shared = DetectionThreshold(job.threshold - margin)
+    if job.local_threshold is None:
+        return shared, shared
+    return shared, DetectionThreshold(job.local_threshold - margin)
 
 
-def _begin(job: BlendingJob, logits: ScoreVector) -> _Search:
+def _begin(job: BlendingJob, margins: ScoreVector) -> _Search:
     partners = job.benign[job.generator.integers(len(job.benign), size=len(job.flows))]
-    rows = np.flatnonzero(logits >= _target(job))
+    rows = np.flatnonzero(margins >= 0)
     return _Search(
         rows=rows,
         malicious=job.flows[rows],
@@ -65,9 +70,10 @@ def _blend(search: _Search, amount: BlendVector) -> FlowMatrix:
     return ((1 - share) * search.malicious + share * search.partners).astype(np.float32)
 
 
-def _narrow(search: _Search, logits: ScoreVector, target: DetectionThreshold) -> _Search:
-    middle = _middle(search)
-    detected = logits >= target
+def _narrow(search: _Search, margins: ScoreVector, middle: BlendVector) -> _Search:
+    if not len(search.rows):
+        return search
+    detected = margins >= 0
     return replace(
         search,
         too_little=np.where(detected, middle, search.too_little),
@@ -75,37 +81,66 @@ def _narrow(search: _Search, logits: ScoreVector, target: DetectionThreshold) ->
     )
 
 
-def _finish(job: BlendingJob, search: _Search, logits: ScoreVector) -> BlendedFlows:
+def _finish(job: BlendingJob, search: _Search, margins: ScoreVector) -> BlendedFlows:
     flows = job.flows.copy()
-    flows[search.rows] = _blend(search, search.enough)
+    if len(search.rows):
+        flows[search.rows] = _blend(search, search.enough)
     evading = np.ones(len(flows), dtype=np.bool_)
-    evading[search.rows] = logits < _target(job)
+    if len(search.rows):
+        evading[search.rows] = margins < 0
     return BlendedFlows(flows=flows, evading=evading)
 
 
-def _most_suspicious_scores(
-    models: Sequence[ModelBatch], flows: Sequence[FlowMatrix]
+def _score_active(
+    models: Sequence[ModelBatch],
+    flows: Sequence[FlowMatrix],
+    targets: Sequence[tuple[DetectionThreshold, DetectionThreshold]],
 ) -> list[ScoreVector]:
-    by_model = [[scores.logits for scores in score_batch(batch, flows)] for batch in models]
-    return [np.maximum.reduce(logits) for logits in zip(*by_model, strict=True)]
+    active = [index for index, matrix in enumerate(flows) if len(matrix)]
+    margins: list[ScoreVector] = [np.empty(0, dtype=np.float64)] * len(flows)
+    if not active:
+        return margins
+    sub_models = [batch[active] for batch in models]
+    sub_flows = [flows[index] for index in active]
+    by_model = [[scores.logits for scores in score_batch(batch, sub_flows)] for batch in sub_models]
+    for offset, index in enumerate(active):
+        pair = targets[index]
+        shifted = [by_model[slot][offset] - pair[min(slot, 1)] for slot in range(len(models))]
+        margins[index] = np.maximum.reduce(shifted)
+    return margins
+
+
+def _refine(
+    models: Sequence[ModelBatch],
+    searches: list[_Search],
+    targets: Sequence[tuple[DetectionThreshold, DetectionThreshold]],
+) -> list[_Search]:
+    if not any(len(search.rows) for search in searches):
+        return searches
+    for _ in range(study_config().attacks.boundary.search_steps):
+        middles = [_middle(search) for search in searches]
+        blends = [_blend(search, middle) for search, middle in zip(searches, middles, strict=True)]
+        current = _score_active(models, blends, targets)
+        searches = [
+            _narrow(search, margins, middle)
+            for search, margins, middle in zip(searches, current, middles, strict=True)
+        ]
+    return searches
 
 
 @step
 def hug_boundary(
     models: Sequence[ModelBatch], jobs: Sequence[BlendingJob]
 ) -> tuple[BlendedFlows, ...]:
-    starting = _most_suspicious_scores(models, [job.flows for job in jobs])
-    searches = [_begin(job, logits) for job, logits in zip(jobs, starting, strict=True)]
-    for _ in range(study_config().attacks.boundary.search_steps):
-        middle = _most_suspicious_scores(
-            models, [_blend(search, _middle(search)) for search in searches]
-        )
-        searches = [
-            _narrow(search, logits, _target(job))
-            for job, search, logits in zip(jobs, searches, middle, strict=True)
-        ]
-    final = _most_suspicious_scores(models, [_blend(search, search.enough) for search in searches])
+    targets = [_targets(job) for job in jobs]
+    starting = _score_active(models, [job.flows for job in jobs], targets)
+    searches = _refine(
+        models,
+        [_begin(job, margins) for job, margins in zip(jobs, starting, strict=True)],
+        targets,
+    )
+    final = _score_active(models, [_blend(search, search.enough) for search in searches], targets)
     return tuple(
-        _finish(job, search, logits)
-        for job, search, logits in zip(jobs, searches, final, strict=True)
+        _finish(job, search, margins)
+        for job, search, margins in zip(jobs, searches, final, strict=True)
     )

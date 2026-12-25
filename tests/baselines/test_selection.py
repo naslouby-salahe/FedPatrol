@@ -23,7 +23,14 @@ RANDOM = (
     Method.NOVELTY_SAMPLING,
     Method.SCORE_AND_RANDOM,
 )
-DETERMINISTIC = (Method.LOGO, Method.KAFAL, Method.SCORE_RANKING)
+DETERMINISTIC = (
+    Method.LOGO,
+    Method.KAFAL,
+    Method.CELEST,
+    Method.FEDMADS,
+    Method.IFAL,
+    Method.SCORE_RANKING,
+)
 BUDGETED = (*RANDOM, *DETERMINISTIC)
 
 
@@ -41,6 +48,8 @@ def _window(flows: int, seed: int = 0) -> WindowView:
         novelty=generator.gamma(2, 1, flows),
         visits=generator.integers(0, 40, CELLS).astype(np.float64),
         local=_local(generator.normal(-2, 3, flows), generator.normal(size=(flows, 8))),
+        shared_embeddings=generator.normal(size=(flows, 8)).astype(np.float32),
+        anomaly=generator.gamma(2, 1, flows),
     )
 
 
@@ -82,6 +91,8 @@ def test_identical_flows_still_give_the_exact_quota(method: Method) -> None:
         cells=np.zeros(60, dtype=np.int64),
         novelty=np.zeros(60),
         local=_local(np.zeros(60), np.zeros((60, 8))),
+        shared_embeddings=np.zeros((60, 8), dtype=np.float32),
+        anomaly=np.zeros(60),
     )
     assert np.count_nonzero(_select(method, view, 7).mask) == 7
 
@@ -167,7 +178,7 @@ def test_disagreement_between_local_and_shared_models_is_inspected() -> None:
     np.testing.assert_array_equal(np.flatnonzero(chosen.mask), [3, 17])
 
 
-@pytest.mark.parametrize("method", [Method.KAFAL, Method.LOGO])
+@pytest.mark.parametrize("method", [Method.KAFAL, Method.LOGO, Method.FEDMADS, Method.IFAL])
 def test_local_models_are_required(method: Method) -> None:
     with pytest.raises(InvalidValueError, match="trained at the site"):
         _select(method, replace(_window(50), local=None), 5)
@@ -244,3 +255,14 @@ def test_conformal_deferral_prefers_high_scores_and_keeps_a_floor() -> None:
 def test_conformal_deferral_keeps_only_the_floor_when_it_sees_too_few_flows() -> None:
     chosen = _select(Method.CONFORMAL_DEFERRAL, _window(10), 1)
     np.testing.assert_allclose(chosen.inclusion, 0.03, atol=1e-6)
+
+
+def test_celest_combines_global_scores_and_local_anomaly() -> None:
+    scores = np.arange(50, dtype=np.float64)
+    anomaly = np.zeros(50)
+    anomaly[[2, 5, 8]] = 100.0
+    view = replace(_window(50), scores=scores, anomaly=anomaly)
+    chosen = _select(Method.CELEST, view, 6)
+    assert chosen.mask[[47, 48, 49, 2, 5, 8]].all()
+    fallback = _select(Method.CELEST, replace(view, anomaly=None, novelty=anomaly), 6)
+    np.testing.assert_array_equal(fallback.mask, chosen.mask)

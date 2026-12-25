@@ -172,6 +172,7 @@ def _stored(dataset: Dataset, inputs: FileDigest) -> PreparedDataset | None:
         manifest = PreparedManifest.model_validate_json(path.read_bytes())
         return _read_arrays(dataset, manifest) if manifest.inputs == inputs else None
     except (
+        EOFError,
         OSError,
         ValueError,
         KeyError,

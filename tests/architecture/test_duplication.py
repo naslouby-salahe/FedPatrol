@@ -1,5 +1,6 @@
 import textwrap
 from collections.abc import Callable
+from functools import cache
 
 import pytest
 
@@ -80,6 +81,7 @@ def test_a_class_holding_only_shared_settings_is_not_a_wrapper() -> None:
     assert not wrapper_only_classes((unit,))
 
 
+@cache
 def _units() -> tuple[SourceUnit, ...]:
     return read_units(production_files(), REPOSITORY_ROOT, TYPE_MODULE)
 

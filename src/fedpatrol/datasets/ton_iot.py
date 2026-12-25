@@ -3,20 +3,25 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from fedpatrol.config import study_config
+from fedpatrol.config import DatasetSettings, ScalingSettings, study_config
 from fedpatrol.core.scaling import fit_scaler
+from fedpatrol.datasets.flows import SourceStamp, source_stamp
 from fedpatrol.datasets.sites import (
     AttackPool,
     MeasuredTraffic,
     PreparedDataset,
     assemble,
     compress,
+    configure_query_db,
     first_occurrences,
     without_gaps,
 )
 from fedpatrol.paths import raw_source
 from fedpatrol.runtime.logs import step
+from fedpatrol.runtime.reuse import reuse_arrays
 from fedpatrol.types import (
+    ArrayName,
+    CachedStage,
     CategoryName,
     CellVector,
     Concentration,
@@ -24,6 +29,7 @@ from fedpatrol.types import (
     FamilyName,
     FeatureMatrix,
     FeatureName,
+    FrozenRecord,
     HostField,
     LabelTexts,
     Seed,
@@ -31,6 +37,7 @@ from fedpatrol.types import (
     SiteCount,
     SiteIndex,
     SiteName,
+    StoredArray,
     TrafficLabel,
 )
 
@@ -63,7 +70,7 @@ def read_host_traffic() -> HostTraffic:
 
     settings = study_config().datasets.hosts
     with duckdb.connect() as db:
-        db.execute("set threads = 1")
+        configure_query_db(db)
         db.execute("set variable source = ?", [raw_source(Dataset.TON_IOT).as_posix()])
         db.execute("set variable measures = ?", [list(settings.measures)])
         db.execute("""
@@ -136,11 +143,15 @@ def _assemble_sites(
 def load_ton_iot() -> PreparedDataset:
     traffic = read_host_traffic()
     is_benign = np.char.equal(traffic.families, TrafficLabel.BENIGN)
+    benign_rows = traffic.rows[is_benign]
+    hosts, inverse = np.unique(traffic.hosts[is_benign], return_inverse=True)
+    order = np.argsort(inverse, kind="stable")
+    cuts = np.flatnonzero(np.diff(inverse[order])) + 1
+    groups = np.split(order, cuts) if len(order) else []
     unique: dict[SiteName, FeatureMatrix] = {}
-    hosts = np.unique(traffic.hosts[is_benign])
-    for index in range(len(hosts)):
+    for index, group in zip(range(len(hosts)), groups, strict=True):
         host = SiteName(f"{hosts[index]}")
-        rows = traffic.rows[is_benign & np.char.equal(traffic.hosts, host)]
+        rows = benign_rows[group]
         unique[host] = rows[first_occurrences(rows)]
     largest = sorted(unique, key=lambda name: (-len(unique[name]), name))
     chosen = {name: unique[name] for name in largest[: study_config().datasets.hosts.hosts]}
@@ -174,14 +185,50 @@ def _deal_flows(
     return owners
 
 
-def mixed_sites(concentration: Concentration, seed: Seed, count: SiteCount) -> PreparedDataset:
-    traffic = read_host_traffic()
+class MixtureInputs(FrozenRecord):
+    source: SourceStamp
+    concentration: Concentration
+    seed: Seed
+    site_count: SiteCount
+    datasets: DatasetSettings
+    scaling: ScalingSettings
+
+
+def _mixture_arrays(
+    traffic: HostTraffic, concentration: Concentration, seed: Seed, count: SiteCount
+) -> dict[ArrayName, StoredArray]:
     benign = traffic.rows[np.char.equal(traffic.families, TrafficLabel.BENIGN)]
     unique = benign[first_occurrences(benign)]
     owners = _deal_flows(_behaviour_modes(unique, seed), concentration, seed, count)
+    return {
+        ArrayName(HostField.STATE): owners,
+        ArrayName(HostField.HOST): unique,
+        ArrayName(HostField.FAMILY): np.array([len(benign)], dtype=np.int64),
+    }
+
+
+def mixed_sites(concentration: Concentration, seed: Seed, count: SiteCount) -> PreparedDataset:
+    traffic = read_host_traffic()
+    settings = study_config()
+    inputs = MixtureInputs(
+        source=source_stamp(raw_source(Dataset.TON_IOT)),
+        concentration=concentration,
+        seed=seed,
+        site_count=count,
+        datasets=settings.datasets,
+        scaling=settings.scaling,
+    )
+    cached = reuse_arrays(
+        CachedStage.MIXTURES,
+        inputs,
+        lambda: _mixture_arrays(traffic, concentration, seed, count),
+    )
+    owners = np.asarray(cached[ArrayName(HostField.STATE)], dtype=np.int64)
+    unique = np.asarray(cached[ArrayName(HostField.HOST)], dtype=np.float64)
+    total = np.asarray(cached[ArrayName(HostField.FAMILY)], dtype=np.int64).item()
     generator = np.random.default_rng([seed, count])
     sites = {
         SiteName(f"mixture_{index}"): generator.permutation(unique[owners == index])
         for index in range(count)
     }
-    return _assemble_sites(traffic, sites, Share(1 - len(unique) / len(benign)))
+    return _assemble_sites(traffic, sites, Share(1 - len(unique) / total))

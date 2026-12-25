@@ -25,6 +25,7 @@ class SiteScores:
     family_scores: Mapping[FamilyName, ScoreVector]
     known_scores: ScoreVector
     evader_scores: Mapping[FamilyName, ScoreVector]
+    target_rate: FalsePositiveRate | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +129,18 @@ def _at_own_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate) -> 
     return _SiteAlerts(tuple(sites), tuple(thresholds))
 
 
+def _at_calibrated_thresholds(
+    sites: Sequence[SiteScores], fallback: FalsePositiveRate
+) -> _SiteAlerts:
+    thresholds = (
+        conformal_threshold(
+            site.threshold_scores, fallback if site.target_rate is None else site.target_rate
+        )
+        for site in sites
+    )
+    return _SiteAlerts(tuple(sites), tuple(thresholds))
+
+
 def _at_matched_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate) -> _SiteAlerts:
     thresholds = (_matched_threshold(site.test_scores, rate) for site in sites)
     return _SiteAlerts(tuple(sites), tuple(thresholds))
@@ -138,7 +151,8 @@ def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
     _require_scores(sites)
     rates = study_config().detection
     usual, strict = rates.false_positive_rate, rates.strict_false_positive_rate
-    own, own_strict = _at_own_thresholds(sites, usual), _at_own_thresholds(sites, strict)
+    own = _at_calibrated_thresholds(sites, usual)
+    own_strict = _at_own_thresholds(sites, strict)
     matched = _at_matched_thresholds(sites, usual)
     rankings = [
         [_family_ranking(site.test_scores, scores) for scores in site.family_scores.values()]

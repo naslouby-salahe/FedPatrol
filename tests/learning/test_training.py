@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from fedpatrol.learning.buffer import Verdicts
-from fedpatrol.learning.network import score_flows
 from fedpatrol.learning.training import (
     TrainingJob,
     TrainingPlan,
@@ -22,6 +21,7 @@ from tests.support.models import (
     fresh_models,
     labelled_flows,
     reference_network,
+    score_flows,
     train_alone,
     training_plan,
 )

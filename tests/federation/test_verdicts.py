@@ -22,7 +22,8 @@ def _inspection(site: int, cell: int, *, malicious: bool = True) -> SiteInspecti
     )
     mask = np.array([True, False, True, False])
     selection = Selection(mask, np.array([0.5, 0.5, 1, 0]), np.zeros(CELLS))
-    return SiteInspection(SiteIndex(site), window, selection, window.malicious)
+    alerted = np.zeros(4, dtype=np.bool_)
+    return SiteInspection(SiteIndex(site), window, selection, window.malicious, alerted)
 
 
 def _desk(method: Method = Method.FEDPATROL, dishonest: int = 0, **changes: object) -> VerdictDesk:
