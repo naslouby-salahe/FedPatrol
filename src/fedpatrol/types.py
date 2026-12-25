@@ -425,7 +425,7 @@ class Dataset(StrEnum):
 
 class Method(StrEnum):
     FEDPATROL = "fedpatrol"
-    UNCOORDINATED_PATROL = "uncoordinated_patrol"
+    PLANNED_PATROL = "planned_patrol"
     LOCAL_PATROL = "local_patrol"
     RANDOM_PATROL = "random_patrol"
     CELL_COVERAGE = "cell_coverage"
@@ -631,12 +631,12 @@ class Measure(StrEnum):
 
 class Setting(StrEnum):
     UNCHANGED = "unchanged"
-    NO_COORDINATION = "no_coordination"
+    SITE_PLANNED_PATROL = "site_planned_patrol"
     NO_SHARING = "no_sharing"
     LINEAR_CREDIT = "linear_credit"
     MIXTURE_COORDINATION = "mixture_coordination"
     ENTROPIC_COORDINATION = "entropic_coordination"
-    UNPLANNED_PATROL = "unplanned_patrol"
+    COORDINATED_PATROL = "coordinated_patrol"
     NO_SECOND_OPINION = "no_second_opinion"
     NO_SPREADING = "no_spreading"
     PURSUIT_ONLY = "pursuit_only"

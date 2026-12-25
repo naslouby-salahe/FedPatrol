@@ -36,7 +36,7 @@ class RunTraffic(FrozenRecord):
 def has_shared_hot_cells(request: RunRequest) -> bool:
     return request.options.sharing is HotCellSharing.SHARED and request.method in {
         Method.FEDPATROL,
-        Method.UNCOORDINATED_PATROL,
+        Method.PLANNED_PATROL,
         Method.LOCAL_PATROL,
         Method.RANDOM_PATROL,
         Method.CELL_COVERAGE,

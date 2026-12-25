@@ -39,12 +39,12 @@ DEVELOPMENT = StudyChoice(dataset=None, attack=None, families=FamilySplit.VALIDA
 CONFIRMATION = StudyChoice(dataset=None, attack=None, families=FamilySplit.CONFIRMATION)
 CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.UNCHANGED: {},
-    Setting.NO_COORDINATION: {RunOption.COORDINATION: CoordinationRule.UNCOORDINATED},
+    Setting.SITE_PLANNED_PATROL: {RunOption.COORDINATION: CoordinationRule.UNCOORDINATED},
     Setting.LINEAR_CREDIT: {RunOption.COORDINATION: CoordinationRule.LINEAR},
     Setting.MIXTURE_COORDINATION: {RunOption.COORDINATION: CoordinationRule.MIXTURE},
     Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
     Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
-    Setting.UNPLANNED_PATROL: {RunOption.COORDINATION: CoordinationRule.UNIFORM},
+    Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
     Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
     Setting.PURSUIT_ONLY: {RunOption.PATROL_SHARE: 0},
@@ -102,7 +102,7 @@ def test_a_study_uses_development_seeds_and_families_by_default(study: Study) ->
     plan = plan_study(study, DEVELOPMENT)
     matrix = study_config().experiments.matrices[study]
     assert plan.name == f"validation_{study}"
-    assert plan.seeds == tuple(range(11, 21))
+    assert plan.seeds == tuple(range(21, 31))
     assert plan.families is FamilySplit.VALIDATION
     assert (plan.datasets, plan.attacks, plan.methods) == (
         matrix.datasets,

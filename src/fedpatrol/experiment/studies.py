@@ -49,12 +49,12 @@ class StudyResult(FrozenRecord):
 def _fixed_change(setting: Setting) -> OptionChange:
     conditions = study_config().experiments.conditions
     changes: Mapping[Setting, OptionChange] = {
-        Setting.NO_COORDINATION: {RunOption.COORDINATION: CoordinationRule.UNCOORDINATED},
+        Setting.SITE_PLANNED_PATROL: {RunOption.COORDINATION: CoordinationRule.UNCOORDINATED},
         Setting.LINEAR_CREDIT: {RunOption.COORDINATION: CoordinationRule.LINEAR},
         Setting.MIXTURE_COORDINATION: {RunOption.COORDINATION: CoordinationRule.MIXTURE},
         Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
         Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
-        Setting.UNPLANNED_PATROL: {RunOption.COORDINATION: CoordinationRule.UNIFORM},
+        Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
         Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
         Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
         Setting.PURSUIT_ONLY: {RunOption.PATROL_SHARE: Share(0)},
@@ -111,12 +111,12 @@ def study_conditions(study: Study) -> tuple[RunCondition, ...]:
         Study.DETECTION: _alone(Setting.UNCHANGED),
         Study.COMPONENTS: _alone(
             Setting.UNCHANGED,
-            Setting.NO_COORDINATION,
+            Setting.SITE_PLANNED_PATROL,
             Setting.NO_SHARING,
             Setting.LINEAR_CREDIT,
             Setting.MIXTURE_COORDINATION,
             Setting.ENTROPIC_COORDINATION,
-            Setting.UNPLANNED_PATROL,
+            Setting.COORDINATED_PATROL,
             Setting.NO_SECOND_OPINION,
             Setting.NO_SPREADING,
             Setting.PURSUIT_ONLY,

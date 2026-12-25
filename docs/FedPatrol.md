@@ -35,7 +35,10 @@ The results in §11 come from the proof of concept, before these changes. Result
 | Local epochs | `2` | `4`, for every method |
 | Threat model | E1, E2 and E3 | Adds an informed boundary evader, which also knows the site's own model |
 | Reported detection | At each site's own threshold | Also at exactly 5% false positives |
-| Main claim | Coordination | Exact budgets, sharing of hot cells and the planner at each site. Coordination stays in the method |
+| Patrol rates | Planned by the sites together (Alg. 3) | The same rate for every cell of a site. Alg. 3 is kept as the compared method `planned_patrol` |
+| Main claim | Coordination | Under review: exact budgets and the second opinion. Coordination is no longer in the method |
+
+**What this means for the rest of the document.** The game in §6, its theorems and Alg. 3 describe `planned_patrol`, not the current FedPatrol. Contributions 1 and 2 in §3 no longer support the main method. Planning did not reduce missed malware in the development studies. The second opinion is an adaptation of known local and global disagreement, not a new principle; the literature check is in the `literature` part of the research log.
 
 ---
 
@@ -414,7 +417,7 @@ For round t = 0 .. T-1:
     3. B_k = floor(b_k * |X_k^t|); m_cov = round(kappa * B_k); m_pur = B_k - m_cov.
     4. Pursuit mask pm <- Alg. 2 (pi_i = 1.0). Non-pursued pool rem = ~pm.
     5. Compute Laplace profile q_k on c_t[rem] and bbar_k = m_cov / max(|rem|, 1).
-  Run Alg. 3 (COORDINATE-LOG-ESCAPE) across active sites -> rates r_k.
+  Set r_kc = bbar_k for every cell c. (planned_patrol runs Alg. 3 across active sites instead.)
   For each active site k in parallel:
     6. pi_rem <- Alg. 4A(r_k[c_t[rem]], m_cov, rho * bbar_k); pick <- Alg. 4B(pi_rem).
     7. Query Stage-2 oracle on (pm U rem[pick]) — EXACTLY B_k flows; push (x, y, pi) to VerdictBuffer.
@@ -446,7 +449,7 @@ Exact contents of `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) plus 
 | `rho` | $\rho$ | `0.30` | float | `(0, 1)` | Frozen | Positive patrol floor for E3 & HT |
 | `sigma_factor` | — | `2.0` | float | `(0, K/2]` | Frozen | $\sigma = \min(0.5, \text{factor}/K)$ |
 | `M` | $M$ | `10.0` | float | `1–50` | Frozen | Campaign horizon inside $\phi$ |
-| `coord_mode` | — | `"log_escape"` | str | `log_escape \| entropic \| mixture \| linear \| uncoord` | Frozen (dev) | PoC-A winner across all 3 datasets |
+| `coord_mode` | — | `"uniform"` | str | `uniform \| log_escape \| entropic \| mixture \| linear \| uncoord` | Development | Same rate for every cell (`log_escape` in the proof of concept) |
 | `beta_risk` | $\beta$ | `4.0` | float | `[0, inf)` | Frozen (dev) | Best E1/E2 balance in PoC-A |
 | `tau` | $\tau$ | `6.0` | float | `(0, inf)` | Ablation | Used only if `coord_mode='entropic'` |
 | `theta` | $\theta$ | `0.50` | float | `[0, 1]` | Ablation | Used only if `coord_mode='mixture'` |
@@ -554,8 +557,8 @@ All methods share identical `Stage1Net`, Round-0 $\theta_0$, `RobustScaler`, `Ve
 
 | ID | Method | Exact Inspection Selection Rule | E2 Cell-Rate $r_{k,\text{cell}}$ | Training Rule |
 |---|---|---|---|---|
-| `FP` | **`fedpatrol`** | Pursuit (`Alg. 2`) + `COORDINATE-LOG-ESCAPE` (`Alg. 3`) + `Alg. 4` | Exact $r_{kc}$ from Alg. 3 | `VerdictBuffer` + `FedAvg` |
-| none | `uncoordinated_patrol` (study code only, not in the PoC) | Same as `FP`, but Alg. 3 runs at each site alone. Isolates coordination, which `P1` does not: `P1` plans in one step with a fixed strength | Exact local $r_{kc}$ | `VerdictBuffer` + `FedAvg` |
+| `FP` | **`fedpatrol`** | Pursuit (`Alg. 2`) + uniform patrol `bbar` + `Alg. 4`. The PoC used `Alg. 3` for the patrol rates | Uniform `bbar` | `VerdictBuffer` + `FedAvg` |
+| none | `planned_patrol` (study code only) | Same as `FP`, but the patrol rates come from `COORDINATE-LOG-ESCAPE` (`Alg. 3`). Shows what planning together adds | Exact $r_{kc}$ from Alg. 3 | `VerdictBuffer` + `FedAvg` |
 | `P1` | `p1_local_rare_share` | Pursuit (`Alg. 2`) + single-site $K=1$ `best_response_saturating` (`p = 1/C`) + `Alg. 4` | Exact local $r_{kc}$ | `VerdictBuffer` + `FedAvg` |
 | `P2` | `p2_random_share` | Pursuit (`Alg. 2`) + uniform patrol `bbar = m_cov / n_rem` + `Alg. 4B` | Uniform `bbar` | `VerdictBuffer` + `FedAvg` |
 | `B1` | `b1_mohr_weinshall` | Pursuit (`Alg. 2`) + one-time cell weights `1 / (1 + server_cell_visits)` + floor `0.05 * bbar` + `Alg. 4` | Empirical cell mean (floor `0.05 * bbar`) | `VerdictBuffer` + `FedAvg` |

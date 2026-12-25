@@ -111,8 +111,8 @@ class RunRequest(FrozenRecord):
         match self.method:
             case Method.FEDPATROL:
                 return self.options.coordination
-            case Method.UNCOORDINATED_PATROL:
-                return CoordinationRule.UNCOORDINATED
+            case Method.PLANNED_PATROL:
+                return CoordinationRule.LOG_ESCAPE
             case _:
                 return None
 
@@ -123,7 +123,7 @@ class RunRequest(FrozenRecord):
                 return LocalModelRule.LATEST
             case Method.LOGO:
                 return LocalModelRule.SEPARATE
-            case Method.FEDPATROL | Method.UNCOORDINATED_PATROL:
+            case Method.FEDPATROL | Method.PLANNED_PATROL:
                 is_alone = self.options.pursuit is PursuitRule.SHARED_MODEL
                 return None if is_alone else LocalModelRule.SEPARATE
             case _:
@@ -190,7 +190,7 @@ def standard_options() -> RunOptions:
     return RunOptions(
         budget=settings.federation.budget,
         budget_spread=Share(0),
-        coordination=CoordinationRule.LOG_ESCAPE,
+        coordination=CoordinationRule.UNIFORM,
         sharing=HotCellSharing.SHARED,
         patrol_share=settings.patrol.patrol_share,
         pursuit=PursuitRule.SECOND_OPINION,

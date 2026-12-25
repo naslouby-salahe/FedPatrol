@@ -165,7 +165,7 @@ def test_a_study_runs_from_raw_data_to_published_results() -> None:
         study_config_path()
         .read_text(encoding="utf-8")
         .replace(
-            "development_seeds: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]",
+            "development_seeds: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30]",
             "development_seeds: [1, 2]",
         )
     )

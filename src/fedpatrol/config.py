@@ -249,7 +249,7 @@ class StatisticsSettings(FrozenRecord):
     @model_validator(mode="after")
     def every_patrol_baseline_is_compared(self) -> Self:
         required = {
-            Method.UNCOORDINATED_PATROL,
+            Method.PLANNED_PATROL,
             Method.LOCAL_PATROL,
             Method.RANDOM_PATROL,
         }

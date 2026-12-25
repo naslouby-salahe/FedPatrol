@@ -125,7 +125,7 @@ statistics:
   resampling_seed: 0
   tie_decimals: 12
   comparators:
-    - uncoordinated_patrol
+    - planned_patrol
     - local_patrol
     - random_patrol
     - cell_coverage
@@ -152,7 +152,7 @@ reporting:
     edge_iiot: Secondary dataset that supports no main claim, because the MQTT flag alone nearly separates benign from known attack flows
   method_labels:
     fedpatrol: FedPatrol
-    uncoordinated_patrol: FedPatrol without coordination
+    planned_patrol: FedPatrol with a coordinated plan
     local_patrol: Local patrol
     random_patrol: Random patrol
     cell_coverage: Cell coverage
@@ -173,12 +173,12 @@ reporting:
     informed_boundary: Informed boundary
   condition_labels:
     unchanged: Unchanged
-    no_coordination: No coordination
+    site_planned_patrol: Patrol planned at each site
     no_sharing: No sharing
     linear_credit: Linear credit
     mixture_coordination: Mixture coordination
     entropic_coordination: Entropic coordination
-    unplanned_patrol: Unplanned patrol
+    coordinated_patrol: Coordinated patrol
     no_second_opinion: No second opinion
     no_spreading: No spreading of doubtful flows
     pursuit_only: Pursuit only
@@ -327,7 +327,7 @@ federation:
     smallest_proximity: 0.01
     inclusion_power: 0.5
 experiments:
-  development_seeds: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+  development_seeds: [21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
   confirmation_seeds: [201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
     211, 212, 213, 214, 215, 216, 217, 218, 219, 220,
     221, 222, 223, 224, 225, 226, 227, 228, 229, 230]
@@ -336,7 +336,7 @@ experiments:
     detection:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]
       attacks: [opportunistic, camouflage, boundary, informed_boundary]
-      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
+      methods: [fedpatrol, planned_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
         novelty_sampling, conformal_deferral, score_and_random, score_ranking, static_model, full_inspection,
         centralized_network, centralized_trees]
       confirmation_seeds: 30
@@ -348,17 +348,17 @@ experiments:
     heterogeneity:
       datasets: [ton_iot]
       attacks: [camouflage]
-      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol]
+      methods: [fedpatrol, planned_patrol, local_patrol, random_patrol]
       confirmation_seeds: 10
     budgets:
       datasets: [ton_iot, gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol]
+      methods: [fedpatrol, planned_patrol, local_patrol, random_patrol]
       confirmation_seeds: 15
     robustness:
       datasets: [ton_iot, gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, conformal_deferral, score_ranking]
+      methods: [fedpatrol, planned_patrol, local_patrol, random_patrol, conformal_deferral, score_ranking]
       confirmation_seeds: 15
     learners:
       datasets: [ton_iot, gotham]
@@ -368,7 +368,7 @@ experiments:
     scaling:
       datasets: [gotham]
       attacks: [camouflage]
-      methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol]
+      methods: [fedpatrol, planned_patrol, local_patrol, random_patrol]
       confirmation_seeds: 10
   conditions:
     concentrations: [0.1, 0.5, 2, 50]

@@ -17,7 +17,8 @@
 #   proof_of_concept: the earlier simulator, whose splits and scaling differ from the study code
 #   smoke:            one seed, enough to see that something runs, not enough for a claim
 #   development:      validation families. Entries dated 2026-12-24 use seeds 1-3. Since 2026-12-25, seeds 1-3 are for
-#                     tuning, seeds 4-10 for deciding what to keep, and seeds 11-20 for the studies.
+#                     tuning, seeds 4-10 for deciding what to keep, and seeds 11-20 for the studies. The studies moved to
+#                     seeds 21-30 when same_rate_patrol was adopted, because that choice rests on seeds 11-20.
 #   confirmation:     seeds 201-230 with test families, run once at the end
 #
 # Missed malware is better when lower, detection is better when higher.
@@ -166,7 +167,8 @@ changes:
     effect: >-
       Each family of comparisons in the detection study grows from 8 to 9, which makes the Holm correction
       slightly stricter. The 870 earlier runs are bit-identical.
-    status: in_use
+    status: replaced
+    replaced_by: same_rate_patrol
 
   - id: conformal_deferral_compared
     date: 2026-12-24
@@ -278,6 +280,40 @@ changes:
     reason: Each part added to the method needs a test of what it is worth, under the attack it was added for.
     status: in_use
 
+  - id: same_rate_patrol
+    date: 2026-12-25
+    area: patrol
+    before: >-
+      The sites planned together which kinds of traffic each of them patrols and how often, with the log-escape planner.
+    after: >-
+      Each site patrols every cell at the same rate, its patrol budget divided by the flows left after pursuit. Nothing
+      is planned and nothing is sent for planning.
+    reason: >-
+      Planning did not reduce missed malware, and it lowered matched detection on TON-IoT under camouflage from 0.947
+      to 0.895. Decided after seeing components_after_second_opinion.
+    what_is_lost: >-
+      The theorems are about the planned patrol, so they no longer describe the proposed method. They describe the
+      compared method planned_patrol.
+    also_changed:
+      - The compared method uncoordinated_patrol is replaced by planned_patrol, which is FedPatrol with the coordinated plan.
+      - In the components study, no_coordination is now site_planned_patrol and unplanned_patrol is now coordinated_patrol.
+      - The other plans (linear_credit, mixture_coordination, entropic_coordination) still replace the patrol rule.
+    paper_must_state: >-
+      The patrol step is now that of random_patrol, with a smaller share of the budget. It is not a contribution.
+    decided_by: the user
+    status: in_use
+
+  - id: fresh_seeds_after_same_rate_patrol
+    date: 2026-12-25
+    area: evaluation
+    before: The development studies used seeds 11-20.
+    after: They use seeds 21-30.
+    reason: >-
+      The patrol rule was chosen on seeds 11-20, so the same seeds cannot test it fairly. Seeds 21-30 took no part in any
+      choice when the studies were started.
+    cost: Results on seeds 11-20 and 21-30 cannot be compared run by run.
+    status: in_use
+
 decisions:
   - id: camouflage_exposure
     date: 2026-12-24
@@ -347,6 +383,8 @@ decisions:
     known_cost: 10.5 instead of 0.3 KiB per site and round, and no reduction in missed malware.
     paper_must_state: >-
       What coordination adds and what it costs, next to uncoordinated patrol, and that it is not the main claim.
+    status: replaced
+    replaced_by: same_rate_patrol
 
 approaches:
   - id: patrol_objectives
@@ -1146,14 +1184,166 @@ theory:
     needed: Weaken the statement.
     status: open
 
+literature:
+  - id: second_opinion_novelty
+    date: 2026-12-25
+    question: Is choosing flows by the difference between a site's own model and the shared model new?
+    searched: >-
+      arXiv, a peer-reviewed paper index and the open web, for federated active learning with local and global models,
+      federated intrusion and malware detection with a labelling budget, one-sided disagreement between two models, and
+      personalised federated detection.
+    answer: >-
+      Partly. Choosing what to label by the disagreement between a local and a global model is known since 2022, and so
+      is keeping a model trained only on the site's own data. No paper found uses the signed difference, which favours
+      only flows that the site's own model finds more malicious than the shared model does, and none found applies it to
+      malware evasion under an exact inspection budget.
+    known_already:
+      - A separate model trained only on the site's data and used to choose what to label (LoGo).
+      - Disagreement between the local and the global model as the score (KAFAL, IFAL, FedMADS).
+      - Spreading the choice over clusters of the local model (LoGo, IFAL).
+      - Federated malware or intrusion detection with a labelling budget (CELEST, FALCON).
+      - Asking a local detector for part of the budget because it sees attacks the global model does not know (CELEST).
+    not_found_elsewhere:
+      - The signed difference. The disagreement scores that were read do not favour the malicious side.
+      - Showing that a separate site model finds flows built to evade the shared model.
+      - Testing it against an attacker who also knows the site's model.
+      - An exact number of inspections per window together with such a rule.
+    safe_claim: >-
+      In federated malware detection with exact inspection budgets, a model that never leaves the site finds malware the
+      shared model misses, including flows built to evade the shared model. The rule is an adaptation of known local and
+      global disagreement, not a new principle.
+    unsafe_claims:
+      - The first use of local and global disagreement to choose labels.
+      - The first federated active learning method for malware or intrusion detection.
+      - The first use of a site-only model.
+    papers:
+      - name: KAFAL
+        title: Knowledge-Aware Federated Active Learning with Non-IID Data
+        source: arXiv 2211.13579, ICCV 2023
+        read: the method and result pages
+        closeness: high
+        overlap: Labels the examples where the local and the global model differ most.
+        difference: >-
+          The divergence is symmetric and weighted towards the classes the site knows well. The local model is the one
+          sent to the server, not a separate one. Compared in the detection study as kafal.
+      - name: LoGo
+        title: Re-thinking Federated Active Learning based on Inter-class Diversity
+        source: arXiv 2303.12317, CVPR 2023
+        read: the method and result pages
+        closeness: high
+        overlap: Trains a separate model on the site's data only. FedPatrol takes its spreading rule from here.
+        difference: >-
+          The local model only forms the clusters. The global model picks the most uncertain example in each, and the two
+          are never compared on one example. Compared in the detection study as logo.
+      - name: IFAL
+        title: Inconsistency-Based Federated Active Learning
+        source: IJCAI 2025
+        read: the method and result pages
+        closeness: high
+        overlap: Scores disagreement between local, global and a distilled third model, then clusters.
+        difference: >-
+          Distances between predictions, without a direction. It avoids examples on which all models disagree. Made for
+          image classes. Not compared here.
+      - name: FedMADS
+        title: Dual-Space Discrepancy Sampling for Explainable Federated Active Learning
+        source: arXiv 2612.09536, accepted at AAAI 2027
+        read: the method and result pages
+        closeness: high
+        overlap: Scores the difference between local and global models in hidden layer and prediction. Published 2026-12-06.
+        difference: >-
+          A divergence plus a cross-entropy, which do not single out the malicious class. The local model is the one the
+          site last sent. Tested on six datasets, none on network traffic. Not compared here.
+      - name: FairFAL
+        title: Federated Active Learning Under Extreme Non-IID and Global Class Imbalance
+        source: arXiv 2603.10341, CVPR 2026
+        read: the method and result pages
+        closeness: medium
+        overlap: >-
+          Uses local and global differences to decide which of the two models should choose at each site. Finds the local
+          model better when sites differ, which supports the second opinion.
+        difference: One model chooses for the whole site. Examples are not scored by the difference.
+      - name: CELEST
+        title: "CELEST: Federated Learning for Globally Coordinated Threat Detection"
+        source: arXiv 2205.11459, IEEE TIFS 2025
+        read: the method and result pages
+        closeness: high for the application
+        overlap: >-
+          Federated malware detection with a small analyst budget. Half goes to the global model's most suspicious
+          samples and half to a local anomaly detector, to find attacks nobody has labelled.
+        difference: >-
+          The local detector is an unsupervised isolation forest and the two rankings are used one after the other, not
+          compared. No evading attacker and no exact budget guarantee is studied for the selection.
+      - name: FALCON
+        title: "FALCON: Federated Active Learning-Based Concept Drift Adaptation for Malware Detection"
+        source: IEEE Transactions on Mobile Computing 2026, doi 10.1109/TMC.2026.3684501
+        read: abstract only, the full text was not available
+        closeness: high for the application, unknown for the rule
+        overlap: Federated active learning for malware with a budget. Combines local diversity with global uncertainty.
+        difference: Android apps and drift, not network flows and evasion. The exact rule was not checked.
+      - name: CHASe
+        title: Client Heterogeneity-Aware Data Selection for Effective Federated Active Learning
+        source: arXiv 2504.17448, IEEE TKDE 2025
+        read: the method and result pages
+        closeness: medium
+        overlap: Labels examples whose prediction keeps changing during local training.
+        difference: Compares training epochs of one model, not a site model with the shared one.
+      - name: Unnecessary budget reduction
+        title: Unnecessary Budget Reduction in Federated Active Learning
+        source: ICTAI 2024
+        read: abstract only
+        closeness: medium
+        overlap: Sends examples on which local and global models disagree to the labeller.
+        difference: Uses agreement to create labels without a labeller. The exact rule was not checked.
+      - name: Mohr and Weinshall
+        title: "Coordination on a Budget: Federated Active Learning with Few Labels"
+        source: arXiv 2608.18634
+        read: known from the earlier design work
+        closeness: low for the second opinion, high for coordination
+        overlap: Coordinates which site labels what.
+        difference: No evading attacker. Compared as cell_coverage.
+      - name: FBID
+        title: Adaptive Personalized Federated Learning for Robust Out-of-Distribution Attack Detection in IoT Networks
+        source: arXiv 2608.04073
+        read: the method and result pages
+        closeness: low
+        overlap: Mixes the weights of a site's model and the global model to detect unknown attacks.
+        difference: Changes the detector, not what is inspected. No labelling budget.
+      - name: Anomaly-ranked confirmation
+        title: Anomaly-ranked confirmation slows new-class learning
+        source: arXiv 2611.03250
+        read: the method and result pages
+        closeness: low, but explains a result
+        overlap: >-
+          Labelling only the highest-ranked members of a new class teaches a model less than a varied sample does. This
+          fits the detection lost when patrol was planned and the gain from spreading.
+        difference: Not federated and not about security.
+    limits:
+      - A search can miss papers. No patents, theses or papers in other languages were searched.
+      - FALCON and the budget reduction paper have to be read in full before anything is submitted.
+    what_reviewers_will_ask:
+      - Is the sign of the difference what helps, or would the plain disagreement of KAFAL, IFAL and FedMADS do as well?
+      - Would the site model's own score, without the shared model's, do as well?
+
 questions:
+  - id: controls_for_the_second_opinion
+    question: >-
+      Should the components study add two versions of the second opinion, one that uses the size of the difference without
+      its sign, and one that uses only the site model's score?
+    reason: >-
+      The sign is the only part of the rule that was not found in earlier work, and it has not been tested on its own.
+      Without this test the paper cannot claim it.
+    evidence: [second_opinion_novelty]
+    status: open
+
   - id: claim_after_second_opinion
     question: >-
       The main claim names exact budgets, sharing hot cells and the planner at each site. With the second opinion, the
       planner no longer reduces missed malware and sharing helps a little. Most of the gain now comes from the second
       opinion. Should it become the main claim, next to exact budgets?
     evidence: [components_after_second_opinion, detection_after_second_opinion]
-    note: Whether the second opinion is new has to be checked against the literature before it is claimed.
+    note: >-
+      The literature check allows it as an adaptation for malware detection under exact budgets, not as a new principle.
+      See second_opinion_novelty and controls_for_the_second_opinion.
     status: open
 
   - id: planned_or_uniform_patrol
@@ -1162,7 +1352,8 @@ questions:
       detection on TON-IoT under camouflage from 0.895 to about 0.947. On seeds 4-10, leaving out patrol and spreading
       raised it from 0.899 to 0.952 too. The theory of the method is about the planned patrol, so it was kept.
     evidence: [components_after_second_opinion, second_opinion_selected]
-    status: open
+    status: answered
+    answer: Every cell gets the same rate, see same_rate_patrol. Patrol itself stays.
 
   - id: correction_across_conditions
     question: >-

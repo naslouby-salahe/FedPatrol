@@ -26,8 +26,8 @@ MODEL = 2 * 4 * 1000 + 4
 @pytest.mark.parametrize(
     ("method", "coordination", "model"),
     [
-        (Method.FEDPATROL, REPORTS + 4 * (21 * 64 + 20 * 64) + 4, MODEL),
-        (Method.UNCOORDINATED_PATROL, REPORTS, MODEL),
+        (Method.FEDPATROL, REPORTS, MODEL),
+        (Method.PLANNED_PATROL, REPORTS + 4 * (21 * 64 + 20 * 64) + 4, MODEL),
         (Method.LOCAL_PATROL, REPORTS, MODEL),
         (Method.CELL_COVERAGE, REPORTS + 4 * 64, MODEL),
         (Method.LOGO, 0, MODEL),
@@ -47,7 +47,8 @@ def test_each_method_sends_only_what_it_needs(
         ({"coordination": CoordinationRule.UNCOORDINATED}, REPORTS),
         ({"coordination": CoordinationRule.LINEAR}, REPORTS + 4 * (65 + 64)),
         ({"patrol_share": 0}, REPORTS),
-        ({"sharing": HotCellSharing.WITHHELD}, 4 * 41 * 64 + 4),
+        ({"sharing": HotCellSharing.WITHHELD}, 0),
+        ({"coordination": CoordinationRule.LOG_ESCAPE}, REPORTS + 4 * 41 * 64 + 4),
     ],
 )
 def test_removed_parts_send_nothing(changes: dict[str, object], expected: int) -> None:
@@ -59,7 +60,7 @@ def test_only_patrol_methods_share_hot_cells_and_only_when_allowed() -> None:
     sharing = {method for method in Method if has_shared_hot_cells(run_request(method))}
     assert sharing == {
         Method.FEDPATROL,
-        Method.UNCOORDINATED_PATROL,
+        Method.PLANNED_PATROL,
         Method.LOCAL_PATROL,
         Method.RANDOM_PATROL,
         Method.CELL_COVERAGE,

@@ -90,11 +90,11 @@ def test_separate_models_learn_only_from_their_own_site() -> None:
 def test_only_these_methods_look_at_models_trained_at_the_site(method: Method) -> None:
     learners = _learners(method)
     assert (learners.local_models() is not None) == (
-        method in {Method.KAFAL, Method.LOGO, Method.FEDPATROL, Method.UNCOORDINATED_PATROL}
+        method in {Method.KAFAL, Method.LOGO, Method.FEDPATROL, Method.PLANNED_PATROL}
     )
 
 
-@pytest.mark.parametrize("method", [Method.FEDPATROL, Method.UNCOORDINATED_PATROL])
+@pytest.mark.parametrize("method", [Method.FEDPATROL, Method.PLANNED_PATROL])
 def test_without_a_second_opinion_the_site_trains_no_model_of_its_own(method: Method) -> None:
     alone = run_request(method, options=run_options(pursuit=PursuitRule.SHARED_MODEL))
     assert alone.local_model is None

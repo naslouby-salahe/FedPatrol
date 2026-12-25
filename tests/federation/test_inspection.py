@@ -145,9 +145,7 @@ def test_only_novel_flows_evade_and_their_cells_follow() -> None:
     assert moved
 
 
-@pytest.mark.parametrize(
-    "method", [Method.FEDPATROL, Method.UNCOORDINATED_PATROL, Method.LOCAL_PATROL]
-)
+@pytest.mark.parametrize("method", [Method.FEDPATROL, Method.PLANNED_PATROL, Method.LOCAL_PATROL])
 @pytest.mark.parametrize("quota", [0, 1, 15, None])
 def test_every_site_inspects_exactly_its_quota(method: Method, quota: int | None) -> None:
     readings = read_windows(_inputs())
@@ -203,15 +201,23 @@ def test_fedpatrol_with_the_rates_of_local_patrol_inspects_the_same_flows(
     )
 
 
-def test_uncoordinated_patrol_is_fedpatrol_with_only_coordination_removed() -> None:
+def test_planned_patrol_is_fedpatrol_with_only_the_coordinated_plan_added() -> None:
     readings = read_windows(_inputs())
-    alone = _round(readings, 15, Method.UNCOORDINATED_PATROL)
-    removed = _round(readings, 15, Method.FEDPATROL, coordination=CoordinationRule.UNCOORDINATED)
-    coordinated = inspect_windows(_round(readings, 15, Method.FEDPATROL))
-    for one, other in zip(inspect_windows(alone), inspect_windows(removed), strict=True):
+    planned = inspect_windows(_round(readings, 15, Method.PLANNED_PATROL))
+    added = inspect_windows(
+        _round(readings, 15, Method.FEDPATROL, coordination=CoordinationRule.LOG_ESCAPE)
+    )
+    standard = inspect_windows(_round(readings, 15, Method.FEDPATROL))
+    for one, other in zip(planned, added, strict=True):
         np.testing.assert_array_equal(one.mask, other.mask)
         np.testing.assert_array_equal(one.inclusion, other.inclusion)
     assert any(
         not np.array_equal(one.inclusion, other.inclusion)
-        for one, other in zip(inspect_windows(alone), coordinated, strict=True)
+        for one, other in zip(planned, standard, strict=True)
     )
+
+
+def test_fedpatrol_patrols_every_cell_of_a_site_at_the_same_rate() -> None:
+    readings = read_windows(_inputs())
+    for chosen in inspect_windows(_round(readings, 15, Method.FEDPATROL)):
+        assert np.ptp(chosen.cell_rates) == 0
