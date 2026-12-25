@@ -89,6 +89,40 @@ def test_evading_flows_blend_with_streamed_and_never_with_calibration_flows() ->
     )
 
 
+def test_only_an_informed_evader_avoids_the_model_of_the_site() -> None:
+    for attack in Attack:
+        for site in _inputs(attack):
+            assert site.local is not None
+            is_informed = attack is Attack.INFORMED_BOUNDARY
+            avoided = site.local + 1 if is_informed else site.held
+            moved = replace(site, local=site.local + 1)
+            np.testing.assert_array_equal(moved.fooled, (site.held, avoided))
+
+
+def test_an_informed_evader_changes_only_the_flows_of_its_own_site() -> None:
+    def inputs(informed: int | None) -> list[SiteInput]:
+        return [
+            replace(
+                site,
+                local=-site.held,
+                evasion=np.random.default_rng(0),
+                attack=Attack.INFORMED_BOUNDARY if index == informed else Attack.BOUNDARY,
+            )
+            for index, site in enumerate(_inputs(Attack.BOUNDARY))
+        ]
+
+    plain = read_windows(inputs(None))
+    attacked = [index for index, one in enumerate(plain) if one.window.malicious.any()]
+    changed = [
+        index
+        for index, (one, other) in enumerate(
+            zip(plain, read_windows(inputs(attacked[0])), strict=True)
+        )
+        if not np.allclose(one.window.flows, other.window.flows, atol=0.05)
+    ]
+    assert changed == attacked[:1]
+
+
 def test_only_novel_flows_evade_and_their_cells_follow() -> None:
     inputs = _inputs(Attack.BOUNDARY)
     margin = study_config().attacks.boundary.margin

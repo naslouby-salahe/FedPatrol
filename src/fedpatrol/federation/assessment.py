@@ -22,7 +22,6 @@ from fedpatrol.learning.network import score_batch
 from fedpatrol.learning.thresholds import conformal_threshold
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
-    Attack,
     FlowCount,
     FlowMatrix,
     Method,
@@ -72,7 +71,7 @@ def _site_scores(
 
 def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[BlendingJob]:
     settings = study_config()
-    if model.request.attack is not Attack.BOUNDARY:
+    if not model.request.attack.is_evading:
         return []
     rate = settings.detection.false_positive_rate
     return [
@@ -90,7 +89,7 @@ def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[Ble
 def _score_blends(owners: ModelBatch, jobs: Sequence[BlendingJob]) -> list[ScoreVector]:
     if not jobs:
         return []
-    blended = hug_boundary(owners, jobs)
+    blended = hug_boundary([owners], jobs)
     return [scores.logits for scores in score_batch(owners, [found.flows for found in blended])]
 
 

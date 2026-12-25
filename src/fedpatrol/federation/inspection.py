@@ -22,11 +22,13 @@ from fedpatrol.learning.network import FlowScores, score_batch
 from fedpatrol.learning.thresholds import conformal_threshold, novelty_distance
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
+    Attack,
     BudgetShare,
     CoordinationRule,
     DetectionThreshold,
     FlowCount,
     FlowMatrix,
+    ModelBatch,
     ModelWeights,
     PursuitRule,
     Quota,
@@ -47,7 +49,14 @@ class SiteInput:
     observed: FlowMatrix
     window: Window
     codebook: Codebook
-    evasion: np.random.Generator | None
+    attack: Attack
+    evasion: np.random.Generator
+
+    @property
+    def fooled(self) -> tuple[ModelWeights, ModelWeights]:
+        if self.attack is Attack.INFORMED_BOUNDARY and self.local is not None:
+            return self.held, self.local
+        return self.held, self.held
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,17 +88,22 @@ def site_quota(budget: BudgetShare, flows: FlowCount) -> Quota:
     return Quota(nearest if math.isclose(allowed, nearest) else math.floor(allowed))
 
 
+def _fooled_models(sites: Sequence[SiteInput]) -> list[ModelBatch]:
+    shared, others = (np.stack(models) for models in zip(*[s.fooled for s in sites], strict=True))
+    return [shared] if np.array_equal(shared, others) else [shared, others]
+
+
 def _evade(inputs: Sequence[SiteInput], thresholds: Sequence[DetectionThreshold]) -> list[Window]:
     windows = [site.window for site in inputs]
     jobs: dict[SiteIndex, BlendingJob] = {}
     for index, (site, threshold) in enumerate(zip(inputs, thresholds, strict=True)):
         novel = site.window.campaigns >= 0
-        if site.evasion is not None and np.any(novel):
+        if site.attack.is_evading and np.any(novel):
             flows = site.window.flows[novel]
             jobs[SiteIndex(index)] = BlendingJob(flows, site.observed, threshold, site.evasion)
     if not jobs:
         return windows
-    models = np.stack([inputs[index].held for index in jobs])
+    models = _fooled_models([inputs[index] for index in jobs])
     for index, blended in zip(jobs, hug_boundary(models, tuple(jobs.values())), strict=True):
         window = windows[index]
         novel = window.campaigns >= 0

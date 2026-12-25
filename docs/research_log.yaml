@@ -234,6 +234,20 @@ changes:
       datasets without matching the rate.
     status: in_use
 
+  - id: informed_boundary_attack
+    date: 2026-12-25
+    area: threat_model
+    before: The boundary attacker knew the shared model only.
+    after: >-
+      A fourth attack, informed boundary, also knows the model trained at the site. It blends its flows with benign
+      ones until both models score them below the alert threshold. It is part of the detection study.
+    reason: The second opinion helps because the evader does not know it, so the case where it does must be shown.
+    note: >-
+      Methods without a model at the site face the plain boundary attack. LoGo and KAFAL do have one and face the
+      stronger attack too.
+    effect: See harsh_conditions.
+    status: in_use
+
   - id: separate_seeds_for_tuning_and_reporting
     date: 2026-12-25
     area: evaluation
@@ -916,6 +930,44 @@ findings:
         the opportunistic attack.
       - Leaving out patrol does not hurt the averages. Its value has to come from attackers that pursuit cannot see.
     limits: The study code ranks only the flows that are still available, so it differs slightly from the tuning code.
+
+  - id: harsh_conditions
+    date: 2026-12-25
+    status: preliminary
+    evidence: >-
+      development, validation families. Informed evader: four datasets, seeds 4-7. Other rows: TON-IoT and Gotham,
+      camouflage attack, seeds 4-6. These are small samples.
+    setup: >-
+      Conditions at or beyond the limits of the robustness study. Each pair is missed malware and matched detection for
+      FedPatrol, LoGo and local patrol, in this order.
+    result: >-
+      FedPatrol misses the least in every camouflage condition. Against the informed evader it is level with LoGo
+      (better in 9 and worse in 7 of 16 runs) and misses half as much as local patrol. No budget was exceeded.
+    table:
+      informed_evader: [[0.109, 0.959], [0.103, 0.961], [0.214, 0.964]]
+      normal: [[0.016, 0.953], [0.051, 0.978], [0.059, 0.917]]
+      three_dishonest_sites: [[0.018, 0.959], [0.051, 0.978], [0.119, 0.906]]
+      bursts: [[0.075, 0.951], [0.129, 0.971], [0.160, 0.919]]
+      verdicts_3_rounds_late: [[0.041, 0.958], [0.071, 0.962], [0.130, 0.901]]
+      verdicts_8_rounds_late: [[0.072, 0.899], [0.105, 0.914], [0.199, 0.819]]
+      wrong_verdicts_10_percent: [[0.051, 0.943], [0.075, 0.972], [0.207, 0.878]]
+      wrong_verdicts_25_percent: [[0.089, 0.913], [0.117, 0.934], [0.254, 0.835]]
+      half_of_the_sites_absent: [[0.085, 0.942], [0.120, 0.960], [0.181, 0.875]]
+      budget_1_percent: [[0.067, 0.945], [0.149, 0.916], [0.249, 0.751]]
+      budget_2_percent: [[0.045, 0.934], [0.106, 0.957], [0.124, 0.877]]
+      windows_of_60_benign_flows: [[0.037, 0.952], [0.109, 0.935], [0.229, 0.846]]
+    informed_evader_and_the_parts:
+      without_second_opinion: 0.198 missed
+      without_patrol: 0.107 missed
+      half_of_the_budget_to_patrol: 0.186 missed
+    equal_exposure: >-
+      When the camouflage attacker sees every inspection of FedPatrol and not only its patrol, FedPatrol misses 0.029
+      instead of 0.016 and still less than LoGo (0.051). Most of the advantage noted in camouflage_exposure is gone.
+      Before the second opinion it was 0.045 against 0.134 on TON-IoT.
+    losses:
+      - LoGo detects more in 10 of the 12 conditions of the table. FedPatrol detects more only when inspections are very scarce.
+      - The informed evader raises the missed malware of FedPatrol to its highest value on N-BaIoT, 0.217 against 0.153 for LoGo.
+      - Patrol does not help against the informed evader either.
 
 theory:
   - id: uniform_patrol_is_optimal_only_for_identical_sites

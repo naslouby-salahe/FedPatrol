@@ -170,6 +170,7 @@ reporting:
     opportunistic: Opportunistic
     camouflage: Camouflage
     boundary: Boundary
+    informed_boundary: Informed boundary
   condition_labels:
     unchanged: Unchanged
     no_coordination: No coordination
@@ -334,7 +335,7 @@ experiments:
   matrices:
     detection:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]
-      attacks: [opportunistic, camouflage, boundary]
+      attacks: [opportunistic, camouflage, boundary, informed_boundary]
       methods: [fedpatrol, uncoordinated_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
         novelty_sampling, conformal_deferral, score_and_random, score_ranking, static_model, full_inspection,
         centralized_network, centralized_trees]

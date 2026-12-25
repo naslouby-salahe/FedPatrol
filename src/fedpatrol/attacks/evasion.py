@@ -5,6 +5,7 @@ import numpy as np
 
 from fedpatrol.config import study_config
 from fedpatrol.learning.network import score_batch
+from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     BlendVector,
     DetectionThreshold,
@@ -82,17 +83,29 @@ def _finish(job: BlendingJob, search: _Search, logits: ScoreVector) -> BlendedFl
     return BlendedFlows(flows=flows, evading=evading)
 
 
-def hug_boundary(models: ModelBatch, jobs: Sequence[BlendingJob]) -> tuple[BlendedFlows, ...]:
-    starting = score_batch(models, [job.flows for job in jobs])
-    searches = [_begin(job, scores.logits) for job, scores in zip(jobs, starting, strict=True)]
+def _most_suspicious_scores(
+    models: Sequence[ModelBatch], flows: Sequence[FlowMatrix]
+) -> list[ScoreVector]:
+    by_model = [[scores.logits for scores in score_batch(batch, flows)] for batch in models]
+    return [np.maximum.reduce(logits) for logits in zip(*by_model, strict=True)]
+
+
+@step
+def hug_boundary(
+    models: Sequence[ModelBatch], jobs: Sequence[BlendingJob]
+) -> tuple[BlendedFlows, ...]:
+    starting = _most_suspicious_scores(models, [job.flows for job in jobs])
+    searches = [_begin(job, logits) for job, logits in zip(jobs, starting, strict=True)]
     for _ in range(study_config().attacks.boundary.search_steps):
-        middle = score_batch(models, [_blend(search, _middle(search)) for search in searches])
+        middle = _most_suspicious_scores(
+            models, [_blend(search, _middle(search)) for search in searches]
+        )
         searches = [
-            _narrow(search, scores.logits, _target(job))
-            for job, search, scores in zip(jobs, searches, middle, strict=True)
+            _narrow(search, logits, _target(job))
+            for job, search, logits in zip(jobs, searches, middle, strict=True)
         ]
-    final = score_batch(models, [_blend(search, search.enough) for search in searches])
+    final = _most_suspicious_scores(models, [_blend(search, search.enough) for search in searches])
     return tuple(
-        _finish(job, search, scores.logits)
-        for job, search, scores in zip(jobs, searches, final, strict=True)
+        _finish(job, search, logits)
+        for job, search, logits in zip(jobs, searches, final, strict=True)
     )

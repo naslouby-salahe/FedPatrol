@@ -445,6 +445,11 @@ class Attack(StrEnum):
     OPPORTUNISTIC = "opportunistic"
     CAMOUFLAGE = "camouflage"
     BOUNDARY = "boundary"
+    INFORMED_BOUNDARY = "informed_boundary"
+
+    @property
+    def is_evading(self) -> bool:
+        return self in {Attack.BOUNDARY, Attack.INFORMED_BOUNDARY}
 
 
 class FamilySplit(StrEnum):

@@ -33,7 +33,6 @@ from fedpatrol.federation.updates import RunLessons, SiteLearners, SiteLesson, t
 from fedpatrol.federation.verdicts import SiteInspection, VerdictDesk, reported_labels
 from fedpatrol.runtime.logs import stage, step, tracked
 from fedpatrol.types import (
-    Attack,
     BudgetShare,
     CellRates,
     FlowCount,
@@ -84,7 +83,6 @@ class FederatedRun:
         self.learners.distribute(self.present)
         moment = StreamMoment(round_index, self.credit)
         windows = draw_windows(self.stream, moment, self.randomness)
-        is_evading = self.request.attack is Attack.BOUNDARY
         local = self.learners.local_models()
         return [
             SiteInput(
@@ -94,7 +92,8 @@ class FederatedRun:
                 observed=flows.stream,
                 window=windows[site],
                 codebook=self.setup.codebook,
-                evasion=self.randomness.evasion if is_evading else None,
+                attack=self.request.attack,
+                evasion=self.randomness.evasion,
             )
             for site, flows in enumerate(self.setup.sites)
         ]

@@ -10,6 +10,7 @@ from fedpatrol.types import (
     FlowMatrix,
     ModelBatch,
     ModelWeights,
+    ScoreVector,
     Seed,
 )
 
@@ -54,7 +55,7 @@ def _jobs(count: int) -> list[BlendingJob]:
 def test_blended_flows_stay_below_the_target_and_quiet_flows_are_unchanged() -> None:
     margin = study_config().attacks.boundary.margin
     jobs = _jobs(4)
-    for seed, blended in enumerate(hug_boundary(_models(4), jobs)):
+    for seed, blended in enumerate(hug_boundary([_models(4)], jobs)):
         weights, job = _model(seed), jobs[seed]
         target = job.threshold - margin
         before = score_flows(weights, job.flows).logits
@@ -77,7 +78,7 @@ def test_blending_stops_close_to_the_boundary() -> None:
     loud, quiet = pool[[logits.argmax()]], pool[[logits.argmin()]]
     threshold = float(logits.max() + logits.min()) / 2
     settings = study_config().attacks.boundary
-    (blended,) = hug_boundary(models, [_job(loud, quiet, threshold)])
+    (blended,) = hug_boundary([models], [_job(loud, quiet, threshold)])
     share = (blended.flows - loud) / (quiet - loud)
     step = settings.largest_blend * 0.5**settings.search_steps
     less = np.add(loud, (share - step) * (quiet - loud), dtype=np.float32)
@@ -91,16 +92,16 @@ def test_blending_stops_close_to_the_boundary() -> None:
 def test_flows_that_cannot_evade_are_reported() -> None:
     models = _models(1)
     flows, benign = _flows(5, 2), _flows(9, 3)
-    (blended,) = hug_boundary(models, [_job(flows, benign, -1000.0)])
+    (blended,) = hug_boundary([models], [_job(flows, benign, -1000.0)])
     assert not blended.evading.any()
     assert np.all(np.isfinite(blended.flows))
 
 
 def test_each_job_gets_the_result_it_would_get_alone() -> None:
     models = _models(3)
-    together = hug_boundary(models, _jobs(3))
+    together = hug_boundary([models], _jobs(3))
     for index, expected in enumerate(together):
-        (alone,) = hug_boundary(models[[index]], [_jobs(3)[index]])
+        (alone,) = hug_boundary([models[[index]]], [_jobs(3)[index]])
         np.testing.assert_allclose(alone.flows, expected.flows, atol=0.05)
         np.testing.assert_array_equal(alone.evading, expected.evading)
 
@@ -111,8 +112,25 @@ def test_sites_without_flows_are_accepted(threshold: float) -> None:
     empty = np.zeros((0, FEATURES), dtype=np.float32)
     benign = _flows(9, 3)
     first, second = hug_boundary(
-        models, [_job(empty, benign, threshold), _job(benign[:2], benign, 1000.0)]
+        [models], [_job(empty, benign, threshold), _job(benign[:2], benign, 1000.0)]
     )
     assert first.flows.shape == (0, FEATURES)
     assert first.evading.shape == (0,)
     np.testing.assert_array_equal(second.flows, benign[:2])
+
+
+def test_an_evader_that_knows_two_models_stays_below_the_target_of_both() -> None:
+    first, second = _model(0), _model(1)
+    pool, margin = _flows(4000, 50), study_config().attacks.boundary.margin
+
+    def loudest(flows: FlowMatrix) -> ScoreVector:
+        return np.maximum(score_flows(first, flows).logits, score_flows(second, flows).logits)
+
+    benign = pool[np.argsort(loudest(pool))[:80]]
+    flows = _flows(60, 10)
+    threshold = float(np.median(loudest(flows)))
+    (blended,) = hug_boundary([first[None], second[None]], [_job(flows, benign, threshold)])
+    assert blended.evading.any()
+    for weights in (first, second):
+        found = score_flows(weights, blended.flows[blended.evading]).logits
+        assert found.max() < threshold - margin + ROUNDING
