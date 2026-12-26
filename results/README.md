@@ -9,6 +9,8 @@ Run `make results` from the repository root. Open `validation/index.html` locall
 
 In each rounds CSV, `novel`, `missed` and `inspected_novel` accumulate through the indexed round. The `round_` columns give increments and rates for that round alone. Both rates use that round's novel flow count and are blank when it is zero. Inspection and alerting can overlap. Use the final cumulative counts for run totals. Quota, inspection and alert-change counts already describe individual rounds.
 
+For detection runs with prepared arrays, `site_operating_points` counts benign test vectors matching bootstrap, calibration or stream vectors after scaling. Any-site counts include same-site matches. The unmatched FPR bounds hold the detector and threshold fixed and exclude all any-site matches. They describe possible rates given the aggregate false-positive count, not sampling uncertainty. Bounds are blank without remaining support. Feature collisions alone do not establish repeated events. Other study layouts are outside this diagnostic.
+
 LaTeX tables use `booktabs`. Tables longer than one preview page also use `longtable` and need a single-column layout.
 
 The catalog defines 50 figures and 61 tables. The index lists how many datasets have current gate records. Gate reports missing a source or manifest digest are omitted. When a summary has completed runs but zero measured seeds, the endpoint was unavailable. Use the reported measured count as the denominator.

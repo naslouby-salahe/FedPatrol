@@ -13,6 +13,7 @@ from fedpatrol.reporting.database import (
     run_purpose,
     seed_ranges,
 )
+from fedpatrol.reporting.overlap import BenignOverlap, detection_overlap
 from fedpatrol.runtime.execution import write_text
 from fedpatrol.types import (
     DataIntegrityError,
@@ -223,16 +224,16 @@ def _round_row(record: RoundEvidence) -> PaperRow:
 
 
 def round_rows(records: tuple[RoundEvidence, ...], key: PaperRow) -> Iterator[PaperRow]:
-    """Append within-round counts to the cumulative malware counters."""
-    previous = (0, 0, 0)
+    # Append within-round counts to the cumulative malware counters.
+    prior_totals = (0, 0, 0)
     for index, record in enumerate(records):
         if record.index != index:
             raise DataIntegrityError(f"{key} expected round {index}, received {record.index}")
         current = record.novel, record.missed, record.inspected_novel
-        novel, missed, inspected = (a - b for a, b in zip(current, previous, strict=True))
+        novel, missed, inspected = (a - b for a, b in zip(current, prior_totals, strict=True))
         if not (0 <= missed <= novel and 0 <= inspected <= min(novel, record.inspected)):
             raise DataIntegrityError(f"{key} inconsistent malware counts in round {index}")
-        previous = current
+        prior_totals = current
         yield (
             *key,
             *_round_row(record),
@@ -276,7 +277,26 @@ def _site_row(
     )
 
 
-def _site_points(run: RunOutcome, key: PaperRow) -> list[PaperRow]:
+_OVERLAP_COLUMNS = (
+    "scaled_same_site_matches",
+    "scaled_any_site_matches",
+    "unmatched_benign_count",
+    "unmatched_fpr_lower",
+    "unmatched_fpr_upper",
+)
+
+
+def _sensitivity(family: FamilyEvidence, counts: tuple[BenignOverlap, ...]) -> PaperRow:
+    if not counts:
+        return (PaperLabel(TableEntry.NOT_MEASURED),) * len(_OVERLAP_COLUMNS)
+    if family.site >= len(counts) or family.benign_count != counts[family.site].support:
+        raise DataIntegrityError(f"Detection support differs from prepared site {family.site}")
+    return counts[family.site].bounds(family.false_positives)
+
+
+def _site_points(
+    run: RunOutcome, key: PaperRow, counts: tuple[BenignOverlap, ...]
+) -> list[PaperRow]:
     audits = {} if run.inspection is None else {a.site: a for a in run.inspection.audits}
     groups: dict[SiteIndex, list[FamilyEvidence]] = {}
     for family in run.detection.families:
@@ -289,7 +309,13 @@ def _site_points(run: RunOutcome, key: PaperRow) -> list[PaperRow]:
     disparity = (PaperLabel(f"{peak:.17g}"), PaperLabel(f"{peak - fmean(rates):.17g}"))
     rows: list[PaperRow] = []
     for site, families in groups.items():
-        rows.append((*_site_row(families, audits.get(site), key), *disparity))
+        rows.append(
+            (
+                *_site_row(families, audits.get(site), key),
+                *disparity,
+                *_sensitivity(families[0], counts),
+            )
+        )
     return rows
 
 
@@ -305,6 +331,11 @@ def diagnostic_tables(
     audit_rows: list[PaperRow] = []
     family_rows: list[PaperRow] = []
     rounds: list[PaperRow] = []
+    overlaps = {
+        dataset: detection_overlap(dataset)
+        for dataset in {run.dataset for run in bundle.record.outcomes}
+        if bundle.study is Study.DETECTION
+    }
     for run in bundle.record.outcomes:
         key = (
             PaperLabel(run.dataset),
@@ -314,7 +345,9 @@ def diagnostic_tables(
             PaperLabel(run.method),
             PaperLabel(f"{run.seed}"),
         )
-        points.extend(_site_points(run, (PaperLabel(bundle.study), *key)))
+        points.extend(
+            _site_points(run, (PaperLabel(bundle.study), *key), overlaps.get(run.dataset, ()))
+        )
         family_rows.extend((*key, *_family_row(family)) for family in run.detection.families)
         if run.inspection is not None:
             if run.inspection.audits:
@@ -366,6 +399,7 @@ def workload_table(store: PublicationStore, rows: list[PaperRow], points: list[P
         "strict_matched_detection",
         "run_max_site_fpr",
         "run_max_minus_mean_site_fpr",
+        *_OVERLAP_COLUMNS,
     )
     store.write_table(
         RelationName("site_operating_points"), (*keys, *map(PaperLabel, headings)), points
