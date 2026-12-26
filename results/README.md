@@ -7,6 +7,8 @@ Run `make results` from the repository root. Open `validation/index.html` locall
 3. Use `figure_points` and `figure_labels` for plotted data, and the per-study runs, families, audits and rounds for independent calculations. The catalog defines drawings and captions.
 4. In site_operating_points, the maximum held-out FPR and its gap from the equal-site mean repeat for each site. Count each run once when summarizing these columns. Never combine development pilots, archived results and current study estimates.
 
+In each rounds CSV, `novel`, `missed` and `inspected_novel` accumulate through the indexed round. The `round_` columns give increments and rates for that round alone. Both rates use that round's novel flow count and are blank when it is zero. Inspection and alerting can overlap. Use the final cumulative counts for run totals. Quota, inspection and alert-change counts already describe individual rounds.
+
 LaTeX tables use `booktabs`. Tables longer than one preview page also use `longtable` and need a single-column layout.
 
 The catalog defines 50 figures and 61 tables. The index lists how many datasets have current gate records. Gate reports missing a source or manifest digest are omitted. When a summary has completed runs but zero measured seeds, the endpoint was unavailable. Use the reported measured count as the denominator.

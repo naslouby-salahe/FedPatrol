@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from pathlib import Path
 from statistics import fmean
 from xml.etree.ElementTree import Element, SubElement, tostring
@@ -14,6 +15,7 @@ from fedpatrol.reporting.database import (
 )
 from fedpatrol.runtime.execution import write_text
 from fedpatrol.types import (
+    DataIntegrityError,
     Dataset,
     DirectoryName,
     Extension,
@@ -220,6 +222,28 @@ def _round_row(record: RoundEvidence) -> PaperRow:
     )
 
 
+def round_rows(records: tuple[RoundEvidence, ...], key: PaperRow) -> Iterator[PaperRow]:
+    """Append within-round counts to the cumulative malware counters."""
+    previous = (0, 0, 0)
+    for index, record in enumerate(records):
+        if record.index != index:
+            raise DataIntegrityError(f"{key} expected round {index}, received {record.index}")
+        current = record.novel, record.missed, record.inspected_novel
+        novel, missed, inspected = (a - b for a, b in zip(current, previous, strict=True))
+        if not (0 <= missed <= novel and 0 <= inspected <= min(novel, record.inspected)):
+            raise DataIntegrityError(f"{key} inconsistent malware counts in round {index}")
+        previous = current
+        yield (
+            *key,
+            *_round_row(record),
+            PaperLabel(f"{novel}"),
+            PaperLabel(f"{missed}"),
+            PaperLabel(f"{inspected}"),
+            PaperLabel(f"{missed / novel:.17g}" if novel else TableEntry.NOT_MEASURED),
+            PaperLabel(f"{inspected / novel:.17g}" if novel else TableEntry.NOT_MEASURED),
+        )
+
+
 def _site_row(
     families: list[FamilyEvidence], audit: AuditEvidence | None, key: PaperRow
 ) -> PaperRow:
@@ -280,7 +304,7 @@ def diagnostic_tables(
     workload: list[PaperRow] = []
     audit_rows: list[PaperRow] = []
     family_rows: list[PaperRow] = []
-    round_rows: list[PaperRow] = []
+    rounds: list[PaperRow] = []
     for run in bundle.record.outcomes:
         key = (
             PaperLabel(run.dataset),
@@ -298,7 +322,7 @@ def diagnostic_tables(
                     (PaperLabel(bundle.study), *key, *_workload_totals(run.inspection.audits))
                 )
             audit_rows.extend((*key, *_audit_row(record)) for record in run.inspection.audits)
-            round_rows.extend((*key, *_round_row(record)) for record in run.inspection.rounds)
+            rounds.extend(round_rows(run.inspection.rounds, key))
     store.write_table(
         RelationName(f"table_{bundle.study}_audits"),
         (*keys, *map(PaperLabel, AuditEvidence.model_fields)),
@@ -311,8 +335,16 @@ def diagnostic_tables(
     )
     store.write_table(
         RelationName(f"table_{bundle.study}_rounds"),
-        (*keys, *map(PaperLabel, RoundEvidence.model_fields)),
-        round_rows,
+        (
+            *keys,
+            *map(PaperLabel, RoundEvidence.model_fields),
+            PaperLabel("round_novel"),
+            PaperLabel("round_missed"),
+            PaperLabel("round_inspected_novel"),
+            PaperLabel("round_miss_rate"),
+            PaperLabel("round_novel_inspection_rate"),
+        ),
+        rounds,
     )
     return workload
 

@@ -1,11 +1,13 @@
 from pathlib import Path
 
+import pytest
+
 from fedpatrol.config import study_config_path
 from fedpatrol.evaluation import AuditEvidence, FamilyEvidence
 from fedpatrol.reporting.catalog import library
-from fedpatrol.reporting.evidence import write_index
+from fedpatrol.reporting.evidence import round_rows, write_index
 from fedpatrol.reporting.views import prepare_database
-from fedpatrol.types import FamilySplit, Method, RelationName, Study, TableEntry
+from fedpatrol.types import DataIntegrityError, FamilySplit, Method, RelationName, Study, TableEntry
 from tests.support import run_outcome, write_study_config, write_study_record
 
 
@@ -116,3 +118,38 @@ def test_site_disparity_weights_sites_once_despite_unequal_family_counts() -> No
         row = dict(zip(map(str, table.columns), item, strict=True))
         assert float(row["run_max_site_fpr"]) == 0.25
         assert float(row["run_max_minus_mean_site_fpr"]) == 0.125
+
+
+def test_round_increments_use_the_current_window_denominator() -> None:
+    inspection = run_outcome(Method.FEDPATROL, 31).inspection
+    assert inspection is not None
+    first = inspection.rounds[0]
+    second = first.model_copy(
+        update={"index": 1, "novel": 504, "missed": 13, "inspected_novel": 12}
+    )
+    quiet = second.model_copy(update={"index": 2})
+    rows = list(round_rows((first, second, quiet), ()))
+    assert rows[0][-5:-2] == ("500", "12", "10")
+    assert rows[1][-5:] == ("4", "1", "2", "0.25", "0.5")
+    assert rows[2][-5:] == ("0", "0", "0", TableEntry.NOT_MEASURED, TableEntry.NOT_MEASURED)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"index": 2},
+        {"novel": 499},
+        {"missed": 11},
+        {"missed": 13},
+        {"inspected_novel": 9},
+        {"inspected_novel": 11},
+        {"novel": 530, "inspected_novel": 31},
+    ],
+)
+def test_round_increments_reject_invalid_records(change: dict[str, int]) -> None:
+    inspection = run_outcome(Method.FEDPATROL, 31).inspection
+    assert inspection is not None
+    first = inspection.rounds[0]
+    second = first.model_copy(update={"index": 1, **change})
+    with pytest.raises(DataIntegrityError, match="round"):
+        list(round_rows((first, second), ()))

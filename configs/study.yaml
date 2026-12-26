@@ -177,7 +177,7 @@ reporting:
   method_labels:
     fedpatrol: FedPatrol
     planned_patrol: FedPatrol with a coordinated plan
-    local_only: Local only
+    local_only: Local updates
     local_patrol: Local patrol
     random_patrol: Random patrol
     cell_coverage: Cell coverage

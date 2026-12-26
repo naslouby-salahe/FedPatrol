@@ -1,6 +1,6 @@
 # FedPatrol
 
-FedPatrol trains a collaborative IoT malware detector under a fixed inspection quota per site and traffic window. Pursuit ranks flows using the shared model, a local model and distance from known benign traffic. With whole patrol slots, pursuit also favors flows closer to previously inspected malicious examples than to benign examples at the same site. Patrol samples outside the shortlist. Sites exchange model updates and capped cell counts. Raw traffic, individual verdicts, local models and inspection probabilities stay at the site.
+FedPatrol trains a collaborative IoT malware detector under a fixed inspection quota per site and traffic window. Pursuit ranks flows using the shared model, a local model and distance from known benign traffic. With whole patrol slots, pursuit also favors flows closer to previously inspected malicious examples than to benign examples at the same site. Patrol samples uniformly outside the shortlist. The planned patrol comparator coordinates sampling rates across traffic cells. Sites exchange model updates and capped cell counts. Raw traffic, individual verdicts, local models and inspection probabilities stay at the site.
 
 When a positive patrol allocation rounds to zero, a randomized exchange preserves a chance of inspection for every flow without spending an extra slot. A zero quota offers no coverage. Site thresholds use benign calibration data and an evaluation-only adjustment from inspected verdicts. The 5% false-positive rate is a target. Matched detection uses evaluation benign scores for comparison only.
 
@@ -11,6 +11,10 @@ The same two policies can reassign an existing model alert to a highly novel flo
 At deployment, each site evaluates the final and initial shared models. The score moves toward the initial model by a bounded amount that decays with the magnitude of the initial logit. For flows above a low score cutoff, the site also uses distance to its fifth-nearest benign bootstrap example. The score increases with distance up to a fixed limit. Calibration flows and held-out traffic use the same adjustment. It does not change online training.
 
 The audit estimates the false-positive rate from selectively inspected traffic. Compare the original estimator, a version that constrains benign counts to be nonnegative, and a score-assisted version that uses inspected verdicts to correct predictions. Each estimate uses the same inspection decisions.
+
+## Comparison scope
+
+All online methods start with the same scaler, codebook and averaged model trained from site bootstrap data and known malware. The `local_only` comparator updates models locally after this shared initialization. It also omits hot-cell exchange, verdict-based extra alerts and alert reassignment. A difference against it cannot isolate the effect of model aggregation. Use the no-sharing comparison to measure hot-cell exchange and planned patrol to measure the effect of coordinated sampling. The shared-model-only variant also removes verdict affinity and shortlist spreading.
 
 ## Evidence
 
