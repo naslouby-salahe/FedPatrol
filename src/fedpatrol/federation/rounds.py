@@ -106,6 +106,7 @@ from fedpatrol.types import (
     Share,
     SiteIndex,
     SiteMask,
+    UpdateRule,
 )
 
 
@@ -245,6 +246,9 @@ def _merge(run: RunLessons, trained: ModelBatch) -> None:
 @step
 def train_sites(runs: Sequence[RunLessons], options: RunOptions) -> None:
     if not runs:
+        return
+    if options.updates is UpdateRule.LOCAL:
+        _train_separately(runs, options)
         return
     shared = [run for run in runs if run.method is not Method.LOCAL_ONLY]
     isolated = [run for run in runs if run.method is Method.LOCAL_ONLY]
@@ -392,50 +396,35 @@ def _distance_sites(
     return tuple(result)
 
 
-def _assess_detector(
+def _detector_sites(
     model: TrainedModel, queries: Sequence[FlowMatrix], final: list[ScoreVector]
-) -> DetectionQuality:
+) -> tuple[SiteScores, ...]:
     jobs = _evader_jobs(model, final)
     owners = np.repeat(model.weights[np.newaxis], len(jobs), axis=0)
     evading = _score_blends(model, owners, jobs)
     scores = deployment_scores(model, queries, final)
     sites = _site_scores(model, scores, evading.corrected)
     ordinary = ScoredFlows(queries, final, scores)
-    return measure_detection(_distance_sites(model, sites, ordinary, evading))
+    return _distance_sites(model, sites, ordinary, evading)
 
 
 def _assess_per_site(model: TrainedModel, weights: ModelBatch) -> DetectionQuality:
-    setup = model.setup
-    novel_names = list(setup.novel.evaluation)
-    novel_rows = list(setup.novel.evaluation.values())
-    known_rows = np.concatenate(list(setup.known.evaluation.values()))
-    rates = [None] * len(setup.sites) if model.target_rates is None else list(model.target_rates)
-    exposed = (
-        [None] * len(setup.sites) if model.exposed_by_site is None else list(model.exposed_by_site)
-    )
     sites: list[SiteScores] = []
-    for index, site in enumerate(setup.sites):
-        queries = (site.threshold, site.test, known_rows, *novel_rows)
-        owners = np.repeat(weights[[index]], len(queries), axis=0)
-        threshold_scores, test_scores, known_scores, *novel_scores = (
-            entry.logits for entry in score_batch(owners, queries)
-        )
-        evading = _score_blends(
+    common = evaluation_queries(model.setup)[2 * model.setup.site_count :]
+    for index, site in enumerate(model.setup.sites):
+        single = replace(
             model,
-            np.repeat(weights[[index]], len(novel_rows), axis=0),
-            _site_evader_jobs(model, site, threshold_scores),
-        ).corrected
-        sites.append(
-            SiteScores(
-                threshold_scores=threshold_scores,
-                test_scores=test_scores,
-                family_scores=dict(zip(novel_names, novel_scores, strict=True)),
-                known_scores=known_scores,
-                evader_scores=dict(zip(novel_names, evading, strict=True)) if evading else {},
-                target_rate=rates[index],
-                exposed_families=exposed[index],
-            )
+            setup=replace(model.setup, sites=(site,)),
+            weights=weights[index],
+            target_rates=None if model.target_rates is None else (model.target_rates[index],),
+            exposed_by_site=None
+            if model.exposed_by_site is None
+            else (model.exposed_by_site[index],),
         )
+        queries = (site.threshold, site.test, *common)
+        owners = np.repeat(weights[[index]], len(queries), axis=0)
+        final = [entry.logits for entry in score_batch(owners, queries)]
+        sites.extend(_detector_sites(single, queries, final))
     return measure_detection(sites)
 
 
@@ -448,7 +437,7 @@ def _assess_shared(shared: Sequence[TrainedModel]) -> list[DetectionQuality]:
     scored = iter(score_batch(owners, [flows for own in queries for flows in own]))
     scores = [[next(scored).logits for _ in own] for own in queries]
     return [
-        _assess_detector(model, own, final)
+        measure_detection(_detector_sites(model, own, final))
         for model, own, final in zip(shared, queries, scores, strict=True)
     ]
 
@@ -610,7 +599,7 @@ class FederatedRun:
             self.setup.site_count, self.request.options.dropout, self.randomness.dropout
         )
         self.site_rounds = ItemCount(self.site_rounds + len(self.present_indices()))
-        if self.request.method is Method.LOCAL_ONLY:
+        if self.request.has_local_updates:
             self.learners.distribute_local(self.present)
         else:
             self.learners.distribute(self.present)

@@ -92,6 +92,7 @@ from fedpatrol.types import (
     SiteCount,
     Study,
     StudyName,
+    UpdateRule,
     VerdictDelay,
 )
 
@@ -191,9 +192,7 @@ def _run_federated(
                 run.learners.weights,
                 run.randomness.evasion,
                 run.desk.calibration.target_rates(),
-                site_weights=run.learners.separate
-                if run.request.method is Method.LOCAL_ONLY
-                else None,
+                site_weights=run.learners.separate if run.request.has_local_updates else None,
                 exposed_by_site=_exposed_by_site(run),
             )
             for run in runs
@@ -325,6 +324,7 @@ def _fixed_change(setting: Setting) -> OptionChange:
         Setting.LINEAR_CREDIT: {RunOption.COORDINATION: CoordinationRule.LINEAR},
         Setting.MIXTURE_COORDINATION: {RunOption.COORDINATION: CoordinationRule.MIXTURE},
         Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
+        Setting.LOCAL_UPDATES: {RunOption.UPDATES: UpdateRule.LOCAL},
         Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
         Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
         Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
@@ -397,6 +397,7 @@ def study_conditions(study: Study) -> tuple[RunCondition, ...]:
         Study.COMPONENTS: _alone(
             Setting.UNCHANGED,
             Setting.SITE_PLANNED_PATROL,
+            Setting.LOCAL_UPDATES,
             Setting.NO_SHARING,
             Setting.LINEAR_CREDIT,
             Setting.MIXTURE_COORDINATION,

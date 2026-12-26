@@ -64,6 +64,7 @@ from fedpatrol.types import (
     Setting,
     SiteCount,
     Study,
+    UpdateRule,
 )
 from tests.support import (
     LAYOUT,
@@ -271,6 +272,7 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.LINEAR_CREDIT: {RunOption.COORDINATION: CoordinationRule.LINEAR},
     Setting.MIXTURE_COORDINATION: {RunOption.COORDINATION: CoordinationRule.MIXTURE},
     Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
+    Setting.LOCAL_UPDATES: {RunOption.UPDATES: UpdateRule.LOCAL},
     Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
     Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
@@ -530,3 +532,29 @@ def test_mismatched_cached_results_are_refused(*, wrong_unit: bool) -> None:
         DataIntegrityError, match="Cached study unit" if wrong_unit else "Cached outcome"
     ):
         studies.complete_unit(inputs)
+
+
+def test_local_component_keeps_the_stream_and_inspection_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    shorten_study()
+    digest = _use(monkeypatch, small_dataset())
+    choice = StudyChoice(
+        dataset=Dataset.TON_IOT, attack=Attack.OPPORTUNISTIC, families=FamilySplit.VALIDATION
+    )
+    plan = plan_study(Study.COMPONENTS, choice)
+    units = {
+        unit.condition.setting: unit for unit in study_units(plan) if unit.seed == plan.seeds[0]
+    }
+    shared, local = (
+        compute_unit(unit_inputs(units[setting], digest)).outcomes[0].inspection
+        for setting in (Setting.UNCHANGED, Setting.LOCAL_UPDATES)
+    )
+    assert shared is not None
+    assert local is not None
+    assert shared.coordination_kibibytes == local.coordination_kibibytes > 0
+    assert shared.model_kibibytes > local.model_kibibytes == 0
+    assert shared.novel_flows == local.novel_flows > 0
+    for first, second in zip(shared.rounds, local.rounds, strict=True):
+        assert first.novel == second.novel
+        assert first.inspected == first.quota == second.quota == second.inspected

@@ -37,6 +37,7 @@ from fedpatrol.types import (
     PursuitRule,
     Seed,
     SiteIndex,
+    UpdateRule,
 )
 from tests.support import (
     SITES,
@@ -397,7 +398,7 @@ def test_methods_run_together_see_the_streams_they_would_see_alone() -> None:
 
 
 def test_a_seed_repeats_a_run_exactly_and_another_seed_does_not() -> None:
-    shorten_study(rounds=3)
+    shorten_study(rounds=6)
     runs = [finished_run(run_request(seed=seed), small_setup()) for seed in (1, 1, 2)]
     weights = [run.learners.weights for run in runs]
     np.testing.assert_array_equal(weights[0], weights[1])
@@ -431,12 +432,34 @@ def test_a_run_with_every_disturbance_finishes_within_budget() -> None:
 
 
 def test_verdicts_that_arrive_after_the_last_round_teach_nothing() -> None:
-    shorten_study(rounds=2)
+    shorten_study(rounds=6)
     setup = small_setup()
-    run = finished_run(run_request(options=run_options(verdict_delay=3)), setup)
+    run = finished_run(run_request(options=run_options(verdict_delay=7)), setup)
     starts = [len(start) for start in setup.buffer_starts]
     assert [len(buffer) for buffer in run.learners.buffers] == starts
-    assert study_config().federation.rounds == 2
+    assert study_config().federation.rounds == 6
+
+
+def test_local_updates_keep_cell_traffic_without_model_exchange() -> None:
+    shorten_study(rounds=6)
+    setup = small_setup()
+    request = run_request(options=run_options(updates=UpdateRule.LOCAL))
+    run = finished_run(request, setup)
+    quality = run.finish()
+    assert quality.coordination_kibibytes > 0
+    assert quality.model_kibibytes == quality.largest_budget_violation == 0
+    np.testing.assert_array_equal(run.learners.weights, setup.first_weights)
+    assert not np.array_equal(run.learners.separate[[0]].ravel(), setup.first_weights)
+
+
+def test_site_and_shared_deployment_agree_for_identical_weights() -> None:
+    model = _model(small_setup(), Attack.OPPORTUNISTIC, scale=0.5)
+    weights = np.repeat(model.weights[np.newaxis], model.setup.site_count, axis=0)
+    request = run_request(
+        attack=Attack.OPPORTUNISTIC, options=run_options(updates=UpdateRule.LOCAL)
+    )
+    local = replace(model, request=request, site_weights=weights)
+    assert _assess(model) == _assess(local)
 
 
 def test_local_only_sends_zero_traffic_and_keeps_models_separate() -> None:
@@ -509,3 +532,10 @@ def test_extra_alerts_are_strict_and_do_not_reallocate_slots(
     assert first.inspected_malware == second.inspected_malware
     assert all(row.inspected == row.quota for row in first.rounds)
     np.testing.assert_array_equal(treatment.learners.weights, control.learners.weights)
+
+
+def test_local_updates_require_a_separate_buffered_patrol_model() -> None:
+    with pytest.raises(ValueError, match="separate buffered learner"):
+        run_request(Method.LOGO, options=run_options(updates=UpdateRule.LOCAL))
+    with pytest.raises(ValueError, match="separate buffered learner"):
+        run_request(options=run_options(updates=UpdateRule.LOCAL, pursuit=PursuitRule.SHARED_MODEL))

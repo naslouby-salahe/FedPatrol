@@ -102,6 +102,7 @@ from fedpatrol.types import (
     StartingArray,
     StoredArray,
     TextEncoding,
+    UpdateRule,
     VerdictDelay,
 )
 
@@ -124,6 +125,7 @@ class RunOptions(FrozenRecord):
     anchor_share: Share
     distance_share: Share
     calibration: CalibrationRule
+    updates: UpdateRule
     learner: LearnerRule
     proximity: Proximity
     arrivals: ArrivalPattern
@@ -149,6 +151,20 @@ class RunRequest(FrozenRecord):
     families: FamilySplit
     seed: Seed
     options: RunOptions
+
+    @model_validator(mode="after")
+    def validate_updates(self) -> Self:
+        if self.options.updates is UpdateRule.LOCAL and (
+            self.method is not Method.FEDPATROL
+            or self.local_model is not LocalModelRule.SEPARATE
+            or self.options.learner is not LearnerRule.BUFFERED
+        ):
+            raise ValueError("Local updates require FedPatrol with a separate buffered learner")
+        return self
+
+    @property
+    def has_local_updates(self) -> bool:
+        return self.method is Method.LOCAL_ONLY or self.options.updates is UpdateRule.LOCAL
 
     @property
     def coordination(self) -> CoordinationRule | None:
@@ -243,6 +259,7 @@ def standard_options() -> RunOptions:
         anchor_share=settings.detection.anchor_share,
         distance_share=settings.detection.distance_share,
         calibration=CalibrationRule.CURVED,
+        updates=UpdateRule.FEDERATED,
         learner=LearnerRule.BUFFERED,
         proximity=Proximity(0),
         arrivals=ArrivalPattern.STEADY,

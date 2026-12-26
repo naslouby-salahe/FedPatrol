@@ -542,6 +542,13 @@ class StudyConfig(FrozenRecord):
     reporting: ReportingSettings
 
     @model_validator(mode="after")
+    def campaign_starts_fit_the_observation_window(self) -> Self:
+        starts = self.attacks.campaigns
+        if not starts.earliest_start <= starts.latest_start < self.federation.rounds:
+            raise ValueError("campaign starts must be ordered and within the observed rounds")
+        return self
+
+    @model_validator(mode="after")
     def every_dataset_has_a_source(self) -> Self:
         missing = sorted(set(Dataset) - set(self.raw_sources))
         if missing:

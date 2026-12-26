@@ -202,6 +202,7 @@ reporting:
   condition_labels:
     unchanged: Unchanged
     site_planned_patrol: Patrol planned at each site
+    local_updates: No model aggregation after initialization
     no_sharing: No hot-cell sharing
     linear_credit: Linear credit
     mixture_coordination: Mixture coordination

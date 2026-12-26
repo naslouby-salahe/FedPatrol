@@ -163,7 +163,7 @@ def _cell_reports(request: RunRequest, cells: CellCount) -> ByteCount:
 def traffic_per_round(request: RunRequest, size: RunSize) -> SiteTraffic:
     one_model = size.parameters * np.dtype(np.float32).itemsize
     flow_count = np.dtype(np.uint32).itemsize
-    is_trained = request.method not in {Method.STATIC_MODEL, Method.LOCAL_ONLY}
+    is_trained = request.method is not Method.STATIC_MODEL and not request.has_local_updates
     return SiteTraffic(
         coordination=ByteCount(
             _patrol_planning(request, size.cells) + _cell_reports(request, size.cells)
@@ -174,7 +174,7 @@ def traffic_per_round(request: RunRequest, size: RunSize) -> SiteTraffic:
 
 def average_traffic(request: RunRequest, size: RunSize) -> RunTraffic:
     each_round = traffic_per_round(request, size)
-    has_final = request.method is not Method.LOCAL_ONLY
+    has_final = not request.has_local_updates
     final_download = (
         size.parameters * np.dtype(np.float32).itemsize * size.sites if has_final else 0
     )

@@ -53,3 +53,10 @@ def test_a_missing_file_is_a_configuration_error() -> None:
     reload_configuration()
     with pytest.raises(ConfigurationError, match=str(runtime_config_path())):
         _ = runtime_settings()
+
+
+@pytest.mark.parametrize("latest", [1, 20])
+def test_campaigns_must_start_in_the_observed_rounds(latest: int) -> None:
+    write_study_config(REPOSITORY_STUDY.replace("latest_start: 5", f"latest_start: {latest}"))
+    with pytest.raises(ConfigurationError, match="campaign starts"):
+        study_config()
