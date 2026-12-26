@@ -2,7 +2,6 @@
 
 import argparse
 import json
-from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -30,10 +29,28 @@ from fedpatrol.types import (
 PRIMARY = (Dataset.TON_IOT, Dataset.NBAIOT, Dataset.GOTHAM)
 SCENARIOS = (Attack.CAMOUFLAGE, Attack.INFORMED_BOUNDARY)
 BUDGET = 0.05
+SEEDS = range(1, 11)
+OUTPUTS = {
+    (dataset, seed, attack): Path("outputs/pocs/alert_cost") / f"{dataset}-{seed}-{attack}.json"
+    for dataset in PRIMARY
+    for seed in SEEDS
+    for attack in SCENARIOS
+}
 
 
 def original_priority(view: patrol.PursuitView, rows: RowIndices) -> ScoreVector:
-    return _priority_scores(replace(view, patrol_quota=Quota(0)), rows)
+    original = patrol.PursuitView(
+        scores=view.scores,
+        threshold=view.threshold,
+        cells=view.cells,
+        hot=view.hot,
+        novelty=view.novelty,
+        second_opinion=view.second_opinion,
+        spread_share=view.spread_share,
+        rule=view.rule,
+        patrol_quota=Quota(0),
+    )
+    return _priority_scores(original, rows)
 
 
 def measure(run: rounds.FederatedRun) -> rounds.TrainedModel:
@@ -100,14 +117,13 @@ def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--seed", type=int, choices=range(1, 11), required=True)
+    parser.add_argument("--seed", type=int, choices=SEEDS, required=True)
     parser.add_argument("--dataset", type=Dataset, choices=PRIMARY, required=True)
     parser.add_argument("--attack", type=Attack, choices=SCENARIOS, required=True)
     args = parser.parse_args()
     result = replay(
         args.dataset, Seed(args.seed), args.attack, sources_fingerprint(every_source_file())
     )
-    root = Path("outputs/pocs/alert_cost")
-    root.mkdir(parents=True, exist_ok=True)
-    path = root / f"{args.dataset}-{args.seed}-{args.attack}.json"
+    path = OUTPUTS[args.dataset, args.seed, args.attack]
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, indent=2), encoding="utf-8")
