@@ -35,11 +35,12 @@ from fedpatrol.federation.setup import (
     standard_options,
 )
 from fedpatrol.paths import study_report_path
-from fedpatrol.runtime.execution import fingerprint
+from fedpatrol.runtime.execution import fingerprint, reuse
 from fedpatrol.types import (
     AlertRule,
     ArrivalPattern,
     Attack,
+    CachedStage,
     CalibrationRule,
     ComparisonRule,
     Concentration,
@@ -77,6 +78,7 @@ from tests.support import (
     write_hosts,
     write_runtime_config,
     write_study_config,
+    write_study_record,
 )
 
 COMPARED = (Method.LOCAL_PATROL, Method.FEDPATROL)
@@ -449,6 +451,8 @@ def test_save_study_merges_filtered_runs_into_outputs(monkeypatch: pytest.Monkey
     gotham = StudyChoice(
         dataset=Dataset.GOTHAM, attack=Attack.CAMOUFLAGE, families=FamilySplit.VALIDATION
     )
+    revised = REPOSITORY_STUDY.replace("confirmation_seeds: 15", "confirmation_seeds: 16")
+    write_study_config(revised)
     merged = save_study(Study.DETECTION, gotham)
     assert len(merged.outcomes) == 20 * len(first.plan.methods)
     assert not (
@@ -459,6 +463,70 @@ def test_save_study_merges_filtered_runs_into_outputs(monkeypatch: pytest.Monkey
         return FileDigest("different")
 
     monkeypatch.setattr(studies, "sources_fingerprint", changed_source)
-    refreshed = save_study(Study.DETECTION, gotham)
-    assert {item.dataset for item in refreshed.outcomes} == {Dataset.GOTHAM}
+    path = study_report_path(FamilySplit.VALIDATION, Study.DETECTION)
+    original = path.read_bytes()
+    with pytest.raises(DataIntegrityError, match="incompatible"):
+        save_study(Study.DETECTION, gotham)
+    assert path.read_bytes() == original
+    refreshed = save_study(Study.DETECTION, DEVELOPMENT)
+    assert {item.dataset for item in refreshed.outcomes} == set(refreshed.plan.datasets)
     assert refreshed.code != merged.code
+
+    def concurrent_write(units: tuple[WorkUnit, ...]) -> tuple[UnitResult, ...]:
+        path.write_bytes(original)
+        return finish(units)
+
+    monkeypatch.setattr(studies, "complete_units", concurrent_write)
+    with pytest.raises(DataIntegrityError, match="record changed"):
+        save_study(Study.DETECTION, gotham)
+    assert path.read_bytes() == original
+
+
+def test_corrupt_or_duplicate_record_blocks_filtered_execution_before_training(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unexpected(_: object) -> None:
+        pytest.fail("Filtered execution started with a damaged study record")
+
+    monkeypatch.setattr(studies, "run_study", unexpected)
+    choice = StudyChoice(dataset=Dataset.TON_IOT, attack=None, families=FamilySplit.VALIDATION)
+    path = study_report_path(choice.families, Study.DETECTION)
+    outcome = run_outcome(Method.FEDPATROL, 31)
+    write_study_record(Study.DETECTION, (outcome, outcome))
+    original = path.read_bytes()
+    with pytest.raises(DataIntegrityError, match="two runs"):
+        save_study(Study.DETECTION, choice)
+    assert path.read_bytes() == original
+    path.write_bytes(b"{")
+    with pytest.raises(DataIntegrityError, match="Cannot read"):
+        save_study(Study.DETECTION, choice)
+    assert path.read_bytes() == b"{"
+
+
+def test_incomplete_units_do_not_replace_a_study(monkeypatch: pytest.MonkeyPatch) -> None:
+    def incomplete(_: object) -> tuple[()]:
+        return ()
+
+    monkeypatch.setattr(studies, "complete_units", incomplete)
+    choice = StudyChoice(dataset=Dataset.TON_IOT, attack=None, families=FamilySplit.VALIDATION)
+    path = study_report_path(choice.families, Study.DETECTION)
+    write_study_record(Study.DETECTION, (run_outcome(Method.FEDPATROL, 31),))
+    original = path.read_bytes()
+    with pytest.raises(DataIntegrityError, match="Incomplete"):
+        save_study(Study.DETECTION, choice)
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("wrong_unit", [True, False])
+def test_mismatched_cached_results_are_refused(*, wrong_unit: bool) -> None:
+    unit = _unit(methods=(Method.FEDPATROL,))
+    inputs = unit_inputs(unit, FileDigest("fixture"))
+    cached = UnitResult(
+        unit=unit.model_copy(update={"seed": Seed(2)}) if wrong_unit else unit,
+        outcomes=(run_outcome(Method.FEDPATROL, 2),),
+    )
+    reuse(CachedStage.OUTCOMES, inputs, UnitResult, lambda: cached)
+    with pytest.raises(
+        DataIntegrityError, match="Cached study unit" if wrong_unit else "Cached outcome"
+    ):
+        studies.complete_unit(inputs)

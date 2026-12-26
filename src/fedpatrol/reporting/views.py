@@ -22,7 +22,6 @@ from fedpatrol.reporting.database import (
     dataset_label,
     dataset_tables,
     init_store,
-    is_publishable_record,
     publication_inputs,
     range_tag,
     scenario_label,
@@ -769,7 +768,7 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
             coverage.append(coverage_row(study, plan, ItemCount(0)))
             continue
         record = read_record(path, StudyRecord)
-        if not is_publishable_record(record, study, plan, code):
+        if not record.is_current(study, plan, code):
             raise DataIntegrityError(f"Stale or mismatched {families} record for {study}")
         coverage.append(coverage_row(study, plan, ItemCount(len(record.outcomes))))
         if not record.outcomes:

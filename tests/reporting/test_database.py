@@ -1,22 +1,20 @@
 import pytest
 
-from fedpatrol.config import study_config, study_config_path
+from fedpatrol.config import study_config_path
 from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study
 from fedpatrol.paths import prepared_manifest_path, study_report_path
 from fedpatrol.reporting.database import (
     condition_label,
     csv_text,
-    is_publishable_record,
     level_text,
     missing_runs,
     run_purpose,
     scenario_label,
     seed_ranges,
     treatment_label,
-    validation_snapshot,
 )
 from fedpatrol.reporting.views import prepare_database
-from fedpatrol.runtime.execution import read_record, write_record
+from fedpatrol.runtime.execution import read_record
 from fedpatrol.types import (
     Attack,
     DataIntegrityError,
@@ -166,35 +164,29 @@ def test_publication_rejects_a_different_family_and_changed_manifest() -> None:
         prepare_database(db, FamilySplit.VALIDATION)
 
 
-def test_validation_reuse_requires_a_verified_snapshot_and_identical_scientific_inputs() -> None:
+def test_reuse_checks_the_actual_plan_and_scientific_inputs() -> None:
     study = Study.DETECTION
     write_prepared_and_gates()
     write_study_record(study, (run_outcome(Method.FEDPATROL, 31),))
     record = read_record(study_report_path(FamilySplit.VALIDATION, study), StudyRecord)
     plan = record.plan
-    baseline = study_config()
     original = study_config_path().read_text()
     revised = original.replace("confirmation_seeds: 15", "confirmation_seeds: 16")
+    assert revised != original
     write_study_config(revised)
-    assert not is_publishable_record(record, study, plan, record.code)
-    snapshot = validation_snapshot()
-    write_record(snapshot, study_config())
-    assert not is_publishable_record(record, study, plan, record.code)
-    write_record(snapshot, baseline)
-    assert is_publishable_record(record, study, plan, record.code)
-    assert not record.is_current(study, plan, record.code)
-    assert not is_publishable_record(record, study, plan, FileDigest("changed"))
-    assert not is_publishable_record(record, Study.LEARNERS, plan, record.code)
-    assert not is_publishable_record(
-        record.model_copy(update={"manifests": ()}), study, plan, record.code
-    )
+    assert record.is_current(study, plan, record.code)
+    assert not record.is_current(study, plan, FileDigest("changed"))
+    assert not record.is_current(Study.LEARNERS, plan, record.code)
+    assert not record.model_copy(update={"manifests": ()}).is_current(study, plan, record.code)
+    shorter = plan.model_copy(update={"seeds": plan.seeds[:-1]})
+    assert not record.is_current(study, shorter, record.code)
     confirmation = plan.model_copy(update={"families": FamilySplit.CONFIRMATION})
-    assert not is_publishable_record(record, study, confirmation, record.code)
+    assert not record.is_current(study, confirmation, record.code)
     write_study_config(
         revised.replace("development_seeds: [31, 32,", "development_seeds: [30, 32,")
     )
-    assert not is_publishable_record(record, study, plan, record.code)
+    assert not record.is_current(study, plan, record.code)
     write_study_config(revised.replace("datasets: [ton_iot, gotham]", "datasets: [ton_iot]"))
-    assert not is_publishable_record(record, study, plan, record.code)
+    assert not record.is_current(study, plan, record.code)
     write_study_config(revised.replace("patrol_share: 0.15", "patrol_share: 0.16"))
-    assert not is_publishable_record(record, study, plan, record.code)
+    assert not record.is_current(study, plan, record.code)

@@ -17,6 +17,7 @@ from fedpatrol.config import (
     PursuitSettings,
     ScalingSettings,
     study_config,
+    study_config_path,
 )
 from fedpatrol.evaluation import (
     DetectionQuality,
@@ -24,6 +25,7 @@ from fedpatrol.evaluation import (
     RunCondition,
     RunOutcome,
     StudyPlan,
+    runs_by_scenario,
 )
 from fedpatrol.federation.rounds import (
     FederatedRun,
@@ -54,7 +56,6 @@ from fedpatrol.runtime.execution import (
     write_record,
 )
 from fedpatrol.runtime.logs import (
-    emit,
     stage,
     step,
 )
@@ -72,16 +73,12 @@ from fedpatrol.types import (
     DataIntegrityError,
     Dataset,
     DishonestCount,
-    FailureDetail,
     FamilyName,
     FamilySplit,
     FileDigest,
     FrozenRecord,
     HotCellSharing,
     LearnerRule,
-    LogEvent,
-    LogField,
-    LogLevel,
     Measurement,
     Method,
     OodRule,
@@ -256,7 +253,15 @@ def compute_unit(inputs: UnitInputs) -> UnitResult:
 
 @stage
 def complete_unit(inputs: UnitInputs) -> UnitResult:
-    return reuse(CachedStage.OUTCOMES, inputs, UnitResult, lambda: compute_unit(inputs))
+    result = reuse(CachedStage.OUTCOMES, inputs, UnitResult, lambda: compute_unit(inputs))
+    unit = inputs.unit
+    if result.unit != unit or tuple(run.method for run in result.outcomes) != unit.methods:
+        raise DataIntegrityError("Cached study unit or method list differs from the request")
+    expected = (unit.layout.dataset, unit.attack, unit.condition, unit.families, unit.seed)
+    for run in result.outcomes:
+        if (run.dataset, run.attack, run.condition, run.families, run.seed) != expected:
+            raise DataIntegrityError("Cached outcome differs from its study unit")
+    return result
 
 
 @step
@@ -489,51 +494,48 @@ def study_units(plan: StudyPlan) -> tuple[WorkUnit, ...]:
     )
 
 
+def ordered_outcomes(plan: StudyPlan, outcomes: Sequence[RunOutcome]) -> tuple[RunOutcome, ...]:
+    runs = runs_by_scenario(outcomes)
+    ordered = tuple(
+        runs[scenario][treatment][seed]
+        for scenario in plan.scenarios
+        for treatment in plan.treatments
+        for seed in plan.seeds
+        if seed in runs.get(scenario, {}).get(treatment, {})
+    )
+    if len(ordered) != len(outcomes):
+        raise DataIntegrityError(f"Saved outcomes do not match the {plan.name} study plan")
+    return ordered
+
+
 def _existing_outcomes(study: Study, plan: StudyPlan, code: FileDigest) -> tuple[RunOutcome, ...]:
     path = study_report_path(plan.families, study)
     if not path.is_file():
         return ()
-    try:
-        saved = read_record(path, StudyRecord)
-    except DataIntegrityError as error:
-        fields = {
-            LogField.STUDY: plan.name,
-            LogField.DETAIL: FailureDetail(f"{error}"),
-        }
-        emit(LogLevel.WARNING, LogEvent.RESULT_UNREADABLE, fields)
-        return ()
+    saved = read_record(path, StudyRecord)
     if not saved.is_current(study, plan, code):
-        return ()
-    return saved.outcomes
+        raise DataIntegrityError(
+            f"Cannot merge incompatible {study} records. Rerun this study unfiltered."
+        )
+    return ordered_outcomes(plan, saved.outcomes)
 
 
-def _merged_outcomes(
-    plan: StudyPlan, existing: Sequence[RunOutcome], fresh: Sequence[RunOutcome]
+def _merge_selection(
+    plan: StudyPlan,
+    selected: StudyPlan,
+    existing: Sequence[RunOutcome],
+    fresh: Sequence[RunOutcome],
 ) -> tuple[RunOutcome, ...]:
-    by_unit = {
-        (
-            outcome.dataset,
-            outcome.attack,
-            outcome.condition,
-            outcome.method,
-            outcome.seed,
-        ): outcome
-        for outcome in (*existing, *fresh)
-    }
-    ordered: list[RunOutcome] = []
-    for scenario in plan.scenarios:
-        for treatment in plan.treatments:
-            for seed in plan.seeds:
-                key = (
-                    scenario.dataset,
-                    scenario.attack,
-                    treatment.condition,
-                    treatment.method,
-                    seed,
-                )
-                if key in by_unit:
-                    ordered.append(by_unit[key])
-    return tuple(ordered)
+    checked = ordered_outcomes(selected, fresh)
+    expected = len(selected.scenarios) * len(selected.treatments) * len(selected.seeds)
+    if len(checked) != expected or any(run.families is not plan.families for run in checked):
+        raise DataIntegrityError(f"Incomplete or mismatched execution of {selected.name}")
+    retained = (
+        run
+        for run in existing
+        if run.dataset not in selected.datasets or run.attack not in selected.attacks
+    )
+    return ordered_outcomes(plan, (*retained, *checked))
 
 
 @stage
@@ -545,14 +547,26 @@ def run_study(plan: StudyPlan) -> StudyResult:
 @stage
 def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
     code = sources_fingerprint(experiment_source_files())
-    result = run_study(plan_study(study, choice))
-    if code != sources_fingerprint(experiment_source_files()):
-        raise DataIntegrityError(f"Source changed while running {study}")
+    settings = file_digest(study_config_path())
+    selected = plan_study(study, choice)
     full_choice = StudyChoice(dataset=None, attack=None, families=choice.families)
     full_plan = plan_study(study, full_choice)
-    merged = _merged_outcomes(
-        full_plan, _existing_outcomes(study, full_plan, code), result.outcomes
+    path = study_report_path(choice.families, study)
+    initial = file_digest(path) if path.is_file() else None
+    existing = (
+        ()
+        if selected.scenarios == full_plan.scenarios
+        else _existing_outcomes(study, full_plan, code)
     )
+    manifests = study_manifests(existing)
+    result = run_study(selected)
+    merged = _merge_selection(full_plan, selected, existing, result.outcomes)
+    if code != sources_fingerprint(experiment_source_files()) or settings != file_digest(
+        study_config_path()
+    ):
+        raise DataIntegrityError(f"Source or configuration changed while running {study}")
+    if manifests != study_manifests(existing):
+        raise DataIntegrityError(f"Prepared data changed while merging {study}")
     record = StudyRecord(
         study=study,
         plan=full_plan,
@@ -561,5 +575,7 @@ def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
         code=code,
         manifests=study_manifests(merged),
     )
-    write_record(study_report_path(choice.families, study), record)
+    if initial != (file_digest(path) if path.is_file() else None):
+        raise DataIntegrityError(f"Study record changed while running {study}")
+    write_record(path, record)
     return record

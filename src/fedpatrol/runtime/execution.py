@@ -80,8 +80,17 @@ from fedpatrol.types import (
 
 
 def experiment_fingerprint() -> FileDigest:
-    text = study_config().model_dump_json(exclude={"reporting"}).encode(TextEncoding.UTF8)
-    return FileDigest(hashlib.sha256(text).hexdigest())
+    settings = study_config()
+    experiments = settings.experiments
+    parts = [
+        settings.model_dump_json(exclude={"reporting", "experiments"}),
+        experiments.model_dump_json(exclude={"matrices"}),
+        *(
+            f"{study} {matrix.model_dump_json(exclude={'confirmation_seeds'})}"
+            for study, matrix in sorted(experiments.matrices.items())
+        ),
+    ]
+    return FileDigest(hashlib.sha256("\n".join(parts).encode(TextEncoding.UTF8)).hexdigest())
 
 
 def fingerprint(record: FrozenRecord) -> FileDigest:

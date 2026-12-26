@@ -19,7 +19,7 @@ Differences are reference minus comparator on the same seeds. A negative differe
 
 With k nonzero pairs, the minimum exact two-sided p-value is min(1, 2^(1-k)). With m planned contrasts and n seeds, even the smallest first Holm step cannot be below min(1, m × 2^(1-n)). The CSV reports both bounds. In ten-seed development runs, neither the 26-contrast component family nor the 50-contrast robustness family can reject at 5%. This says nothing about equivalence.
 
-For reporting only, a validation record created before a change to confirmation seed counts can use a serialized copy of its original StudyConfig alongside the records at `outputs/studies/validation/study.json`. The snapshot must reproduce the recorded scientific configuration hash. The active model code, validation plan, manifests, statistics, and every other non-display setting must match. The publication manifest includes the snapshot. This exception does not apply to confirmation or experiment execution.
+Each study record carries the exact seed list, methods, scenarios and conditions in its plan. Reporting and resumption both check this plan, the experiment source digest, scientific settings and prepared manifests. Changing only a planned confirmation seed count leaves the validation plan unchanged. A filtered run refuses to overwrite incompatible or unreadable records. Regenerate an incompatible study with `make experiments EXP=<study>` after reviewing the reason for invalidation.
 
 ## Selector comparisons
 
