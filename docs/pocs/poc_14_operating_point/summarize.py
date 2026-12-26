@@ -23,6 +23,7 @@ METRICS = (
     "stream_false_positive_rate",
     "fpr_audit_error",
     "projected_fpr_audit_error",
+    "assisted_fpr_audit_error",
     "quiet_audit_error",
     "weakest_family_detection",
     "strict_matched_detection",

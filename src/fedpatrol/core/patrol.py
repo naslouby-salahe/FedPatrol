@@ -367,6 +367,26 @@ def verdict_affinity(flows: FlowMatrix, history: Verdicts) -> ScoreVector | None
     return np.clip(evidence, 0, settings.largest_standing)
 
 
+def passes_benign_reference(
+    flows: FlowMatrix, history: Verdicts, bootstrap: FlowMatrix, calibration: FlowMatrix
+) -> SelectionMask:
+    from scipy.spatial.distance import cdist
+
+    if not history.labels.any():
+        return np.zeros(len(flows), dtype=np.bool_)
+    settings = study_config().pursuit
+    floor = settings.deviation_floor
+    malicious = cdist(flows, history.flows[history.labels]).min(axis=1) + floor
+    benign = (
+        np.minimum(
+            cdist(flows, bootstrap).min(axis=1, initial=np.inf),
+            cdist(flows, calibration).min(axis=1, initial=np.inf),
+        )
+        + floor
+    )
+    return benign > settings.benign_distance_ratio * malicious
+
+
 def robust_standing(values: ScoreVector) -> ScoreVector:
     if not len(values):
         return values

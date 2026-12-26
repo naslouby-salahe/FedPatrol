@@ -636,3 +636,21 @@ def test_site_audit_totals_retain_unsupported_flows_and_quiet_errors() -> None:
     assert active.quiet_absolute_error == 0.5
     assert quality.quiet_audit_error == pytest.approx(0.25)
     assert (absent.site, absent.site_rounds, absent.eligible, absent.unsupported) == (1, 0, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("prediction", "reported", "mass"),
+    [("xx..", "xx..", 0), ("xx..", ".x..", 0.5), ("....", "xx..", 0), ("....", ".x..", 0.5)],
+)
+def test_score_assistance_corrects_only_with_selected_verdicts(
+    prediction: str, reported: str, mass: float
+) -> None:
+    tally = _tally()
+    chosen = replace(_inspection(0, 3), alerted=_flags("xx.."), reported=_flags(reported))
+    tally.add_estimate(chosen, _flags(prediction))
+    tally.add_budget(chosen.selection.mask, Quota(2))
+    quality = tally.quality(TRAFFIC, FlowCount(0))
+    active = quality.audits[0]
+    assert active.assisted_numerator == mass
+    assert active.assisted_denominator == mass + 0.5
+    assert quality.assisted_fpr_audit_error == mass / (mass + 0.5)

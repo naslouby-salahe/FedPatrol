@@ -5,3 +5,5 @@ Do not use these files for manuscript numbers, protocol details or current compa
 Use the [current manuscript plan](../manuscript/README.md) and [publication guide](../../results/README.md).
 
 The development log through revision `74a35df` is preserved in [development-74a35df.yaml](development-74a35df.yaml). The [active log](../research_log.yaml) identifies the current paired pilot.
+
+[Development through 6d83029](development-6d83029.yaml) predates the benign-distance check and score-assisted audit. In particular, its additional false-alarm counts are obsolete.

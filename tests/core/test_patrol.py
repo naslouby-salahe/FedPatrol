@@ -17,6 +17,7 @@ from fedpatrol.core.patrol import (
     draw_exact,
     estimate_missed,
     exact_quota,
+    passes_benign_reference,
     plan_alone,
     plan_patrol,
     robust_standing,
@@ -679,3 +680,12 @@ def test_verdict_affinity_breaks_ties_only_with_whole_patrol_slots() -> None:
     np.testing.assert_array_equal(
         _select(replace(watched, patrol_quota=Quota(1)), 1), [False, True]
     )
+
+
+def test_benign_references_can_each_veto_a_memory_alert() -> None:
+    flows = np.array([[0.0], [5.0], [10.0]], dtype=np.float32)
+    history = Verdicts(flows, np.array([False, True, False]), np.ones(3))
+    retained = passes_benign_reference(flows, history, flows[:1], flows[-1:])
+    np.testing.assert_array_equal(retained, [False, True, False])
+    empty = replace(history, labels=np.zeros(3, dtype=bool))
+    assert not passes_benign_reference(flows, empty, flows[:1], flows[-1:]).any()

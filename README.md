@@ -4,9 +4,11 @@ FedPatrol trains a collaborative IoT malware detector under a fixed inspection q
 
 When a positive patrol allocation rounds to zero, a randomized exchange preserves a chance of inspection for every flow without spending an extra slot. A zero quota offers no coverage. Site thresholds use benign calibration data and an evaluation-only adjustment from inspected verdicts. The 5% false-positive rate is a target. Matched detection uses evaluation benign scores for comparison only.
 
-FedPatrol and planned patrol also flag a previously quiet flow if its affinity to local malicious verdicts exceeds the maximum affinity among the site's benign calibration flows. This check uses the pre-round buffer only when verdict affinity is available for pursuit. It leaves the inspection mask unchanged. Its extra alerts can increase operator workload.
+FedPatrol and planned patrol also flag a previously quiet flow when two conditions hold. Its affinity to local malicious verdicts must exceed the maximum affinity among the site's benign calibration flows. Its nearest benign bootstrap or calibration example must also be more than half as far away as the nearest malicious verdict, after distance smoothing. This check uses the pre-round buffer only when verdict affinity is available for pursuit. It leaves the inspection mask unchanged. Its extra alerts can increase operator workload.
 
 At deployment, each site evaluates the final and initial shared models. The score moves toward the initial model by a bounded amount that decays with the magnitude of the initial logit. The same adjustment applies to calibration flows and held-out traffic. It does not change online training.
+
+The audit estimates the false-positive rate from selectively inspected traffic. Compare the original estimator, a version that constrains benign counts to be nonnegative, and a score-assisted version that uses inspected verdicts to correct predictions. Each estimate uses the same inspection decisions.
 
 ## Evidence
 

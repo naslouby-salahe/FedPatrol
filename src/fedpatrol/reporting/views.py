@@ -317,6 +317,7 @@ def _audit_plots(store: PublicationStore, bundle: StudyBundle, present: list[Met
     for measure, name in (
         (Measure.FPR_AUDIT_ERROR, "plot_audit_fpr"),
         (Measure.PROJECTED_FPR_AUDIT_ERROR, "plot_projected_audit_fpr"),
+        (Measure.ASSISTED_FPR_AUDIT_ERROR, "plot_assisted_audit_fpr"),
         (Measure.QUIET_AUDIT_ERROR, "plot_audit_quiet"),
     ):
         pts = [

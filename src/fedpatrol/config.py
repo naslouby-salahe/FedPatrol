@@ -324,6 +324,7 @@ class PursuitSettings(FrozenRecord):
     boundary_weight: PriorityWeight
     novelty_weight: PriorityWeight
     normal_consistency: DeviationScale
+    benign_distance_ratio: Share
     deviation_floor: DeviationScale
     largest_standing: StandingLimit
 
@@ -418,6 +419,7 @@ class LearningSettings(FrozenRecord):
 
 class DetectionSettings(FrozenRecord):
     anchor_share: Share
+    audit_margin: ScoreMargin
     anchor_limit: ScoreMargin
     false_positive_rate: FalsePositiveRate
     strict_false_positive_rate: FalsePositiveRate

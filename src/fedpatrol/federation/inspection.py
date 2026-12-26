@@ -36,6 +36,7 @@ from fedpatrol.core.patrol import (
     plan_patrol,
 )
 from fedpatrol.evaluation import AuditEvidence, InspectionQuality, RoundEvidence
+from fedpatrol.federation.burden import BurdenTally, BurdenWindow
 from fedpatrol.federation.setup import (
     RunRequest,
     Window,
@@ -532,6 +533,16 @@ class RoundAllocation:
         )
 
 
+def _assisted_alert_mass(inspection: SiteInspection, predicted: SelectionMask) -> Share:
+    selected = inspection.selection.mask & inspection.alerted
+    inclusion = inspection.selection.inclusion[selected]
+    residual = inspection.reported[selected].astype(np.float64) - predicted[selected]
+    correction = np.sum(residual / np.maximum(inclusion, study_config().detection.propensity_floor))
+    alerts = np.count_nonzero(inspection.alerted).item()
+    estimate = alerts - np.count_nonzero(predicted & inspection.alerted).item() - correction
+    return Share(np.clip(estimate, 0, alerts) / len(predicted))
+
+
 class _AuditTally:
     def __init__(self, sites: SiteCount) -> None:
         self._estimated: list[MissedShareEstimate] = []
@@ -539,6 +550,7 @@ class _AuditTally:
         self._ht_num: SiteVector = np.zeros(sites, dtype=np.float64)
         self._ht_den: SiteVector = np.zeros(sites, dtype=np.float64)
         self._projected_num: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._assisted_num: SiteVector = np.zeros(sites, dtype=np.float64)
         self._projected_den: SiteVector = np.zeros(sites, dtype=np.float64)
         self._false_alerts: SiteVector = np.zeros(sites, dtype=np.float64)
         self._true_ben: SiteVector = np.zeros(sites, dtype=np.float64)
@@ -549,7 +561,8 @@ class _AuditTally:
         self._quiet_actual: SiteVector = np.zeros(sites, dtype=np.float64)
         self._quiet_absolute_error: SiteVector = np.zeros(sites, dtype=np.float64)
 
-    def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
+    def add_estimate(self, inspection: SiteInspection, predicted: SelectionMask) -> None:
+        alerted = inspection.alerted
         if not len(alerted):
             return
         selection = inspection.selection
@@ -571,6 +584,7 @@ class _AuditTally:
         denominator = 1 - np.sum(weights) / flows
         self._ht_num[site] += numerator
         self._ht_den[site] += denominator
+        self._assisted_num[site] += _assisted_alert_mass(inspection, predicted)
         self._projected_num[site] += max(numerator, 0)
         self._projected_den[site] += max(numerator, 0) + max(denominator - numerator, 0)
         benign = ~truth
@@ -629,7 +643,12 @@ class _AuditTally:
     def projected_error(self) -> Share:
         return self._fpr_error(self._projected_num, self._projected_den)
 
-    def evidence(self) -> tuple[AuditEvidence, ...]:
+    def assisted_error(self) -> Share:
+        quiet = self._projected_den - self._projected_num
+        return self._fpr_error(self._assisted_num, self._assisted_num + quiet)
+
+    def evidence(self, burden: BurdenTally) -> tuple[AuditEvidence, ...]:
+        assisted_den = self._assisted_num + (self._projected_den - self._projected_num)
         return tuple(
             AuditEvidence(
                 site=SiteIndex(site),
@@ -640,6 +659,9 @@ class _AuditTally:
                 ht_denominator=Measurement(self._ht_den.item(site)),
                 projected_numerator=Measurement(self._projected_num.item(site)),
                 projected_denominator=Measurement(self._projected_den.item(site)),
+                assisted_numerator=Measurement(self._assisted_num.item(site)),
+                assisted_denominator=Measurement(assisted_den.item(site)),
+                **burden.evidence(SiteIndex(site)),
                 false_alerts=Measurement(self._false_alerts.item(site)),
                 true_benign=Measurement(self._true_ben.item(site)),
                 quiet_estimated=Measurement(self._quiet_estimated.item(site)),
@@ -663,6 +685,7 @@ class InspectionTally:
         self._inspected: FlowCount = FlowCount(0)
         self._shares: list[Share] = []
         self._violations: list[Share] = []
+        self._burden: BurdenTally = BurdenTally(sites)
         self._audit: _AuditTally = _AuditTally(sites)
 
     def record_round(self, index: RoundIndex, allocation: RoundAllocation) -> None:
@@ -688,8 +711,22 @@ class InspectionTally:
         self._shares.append(Share(used / flows))
         self._violations.append(Share(max(used - quota, 0) / flows))
 
-    def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
-        self._audit.add_estimate(inspection, alerted)
+    def add_estimate(self, inspection: SiteInspection, predicted: SelectionMask) -> None:
+        self._audit.add_estimate(inspection, predicted)
+
+    def record_burden(
+        self, site: SiteIndex, reading: SiteReading, found: SiteInspection | None
+    ) -> None:
+        self._burden.record(
+            site,
+            BurdenWindow(
+                malicious=reading.window.malicious,
+                campaigns=reading.window.campaigns,
+                alerted=reading.alerted,
+                additional=reading.additional,
+                confirmed=None if found is None else found.selection.mask & found.reported,
+            ),
+        )
 
     def report_estimate(self, method: Method) -> None:
         self._audit.report_estimate(method)
@@ -704,7 +741,8 @@ class InspectionTally:
     def quality(self, traffic: RunTraffic, pending: FlowCount) -> InspectionQuality:
         novel = max(self._novel, 1)
         return InspectionQuality(
-            audits=self._audit.evidence(),
+            audits=self._audit.evidence(self._burden),
+            assisted_fpr_audit_error=self._audit.assisted_error(),
             stream_false_positive_rate=self._audit.stream_rate(),
             rounds=tuple(self._rounds),
             novel_flows=self._novel,

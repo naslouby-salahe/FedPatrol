@@ -86,6 +86,7 @@ def _inspection() -> InspectionQuality:
         largest_budget_violation=Share(0),
         fpr_audit_error=Share(0.01),
         projected_fpr_audit_error=Share(0.01),
+        assisted_fpr_audit_error=Share(0.01),
         quiet_audit_error=MissedShareEstimate(0.002),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
@@ -415,6 +416,7 @@ def test_more_detection_is_better_and_no_difference_is_equal() -> None:
     first, second = compare_treatments(small_plan(), runs, Measure.NOVEL_DETECTION, ())
     assert first.direction is ComparisonDirection.REFERENCE_WORSE
     assert second.direction is ComparisonDirection.EQUAL
+    assert (first.nonzero_pairs, second.nonzero_pairs) == (3, 0)
     assert (second.p_value, second.difference, second.cliffs_delta) == (1, 0, 0)
     assert is_lower_better(Measure.DISCOVERY_DELAY)
     assert is_lower_better(Measure.LARGEST_BUDGET_VIOLATION)

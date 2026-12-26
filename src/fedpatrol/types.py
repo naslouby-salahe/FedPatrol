@@ -666,6 +666,7 @@ class Measure(StrEnum):
     LARGEST_BUDGET_VIOLATION = "largest_budget_violation"
     FPR_AUDIT_ERROR = "fpr_audit_error"
     PROJECTED_FPR_AUDIT_ERROR = "projected_fpr_audit_error"
+    ASSISTED_FPR_AUDIT_ERROR = "assisted_fpr_audit_error"
     QUIET_AUDIT_ERROR = "quiet_audit_error"
     COORDINATION_KIBIBYTES = "coordination_kibibytes"
     MODEL_KIBIBYTES = "model_kibibytes"

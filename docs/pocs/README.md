@@ -18,7 +18,7 @@ before any change enters `src/fedpatrol/` or `configs/study.yaml`.
 
 ## Current replay
 
-[PoC 14](poc_14_operating_point/README.md) is the current comparison against the prior operating point. It checks identical inspection masks and trained weights. [PoC 13](poc_13_anchor/README.md) isolates the checkpoint correction. [PoC 12](poc_12_calibration/README.md) compares feedback rules with the other mechanisms held at their current settings. Use the original source revision for historical numbers.
+[PoC 15](poc_15_comparators/README.md) compares four methods at the same inspection budget. [PoC 14](poc_14_operating_point/README.md) is the current comparison against the prior operating point. It checks identical inspection masks and trained weights. [PoC 13](poc_13_anchor/README.md) isolates the checkpoint correction. [PoC 12](poc_12_calibration/README.md) compares feedback rules with the other mechanisms held at their current settings. Use the original source revision for historical numbers.
 
 ## Historical registry
 

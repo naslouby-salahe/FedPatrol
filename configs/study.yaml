@@ -150,7 +150,7 @@ statistics:
     - conformal_deferral
     - score_and_random
     - score_ranking
-  compared_measures: [missed_malware, novel_detection, matched_detection, false_positive_rate, quiet_audit_error, fpr_audit_error, projected_fpr_audit_error,
+  compared_measures: [missed_malware, novel_detection, matched_detection, false_positive_rate, quiet_audit_error, fpr_audit_error, projected_fpr_audit_error, assisted_fpr_audit_error,
     fixed_false_positive_rate, fixed_novel_detection, horizon_missed_malware, stream_false_positive_rate]
 reporting:
   paper_measures:
@@ -163,6 +163,7 @@ reporting:
     matched_detection: Detection at matched 5% false positives
     quiet_audit_error: Quiet malware audit error
     fpr_audit_error: False positive audit error
+    assisted_fpr_audit_error: Score-assisted false positive audit error
     projected_fpr_audit_error: Projected false positive audit error
     false_positive_rate: False positive rate
     largest_budget_violation: Largest budget violation
@@ -261,6 +262,7 @@ pursuit:
   boundary_weight: 0.6
   novelty_weight: 0.4
   normal_consistency: 1.4826
+  benign_distance_ratio: 0.5
   deviation_floor: 1.0e-4
   largest_standing: 5
 patrol:
@@ -328,6 +330,7 @@ learning:
     variance_floor: 1.0e-3
 detection:
   anchor_share: 0.5
+  audit_margin: 4.0
   anchor_limit: 1.0
   false_positive_rate: 0.05
   strict_false_positive_rate: 0.01

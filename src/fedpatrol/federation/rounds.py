@@ -23,7 +23,7 @@ from fedpatrol.baselines import (
     pool_labels,
 )
 from fedpatrol.config import study_config
-from fedpatrol.core.patrol import detection_strength, verdict_affinity
+from fedpatrol.core.patrol import detection_strength, passes_benign_reference, verdict_affinity
 from fedpatrol.datasets.flows import SiteFlows
 from fedpatrol.evaluation import (
     DetectionQuality,
@@ -525,6 +525,21 @@ def _round_allocation(
     )
 
 
+def _audit_windows(
+    tally: InspectionTally,
+    readings: Sequence[SiteReading],
+    inspections: Mapping[SiteIndex, SiteInspection],
+    quotas: Sequence[Quota],
+) -> None:
+    for quota, (site, inspection) in zip(quotas, inspections.items(), strict=True):
+        tally.add_budget(inspection.selection.mask, quota)
+        reading = readings[site]
+        predicted = (
+            reading.scores.logits - reading.threshold > study_config().detection.audit_margin
+        )
+        tally.add_estimate(inspection, predicted)
+
+
 class FederatedRun:
     def __init__(self, request: RunRequest, setup: FederationSetup) -> None:
         self.request: RunRequest = request
@@ -645,11 +660,10 @@ class FederatedRun:
         inspections: Mapping[SiteIndex, SiteInspection],
     ) -> None:
         quotas = self.quotas(readings)
-        for quota, (site, inspection) in zip(quotas, inspections.items(), strict=True):
-            self.tally.add_budget(inspection.selection.mask, quota)
-            self.tally.add_estimate(inspection, readings[site].alerted)
+        _audit_windows(self.tally, readings, inspections, quotas)
         for index, reading in enumerate(readings):
             found = inspections.get(SiteIndex(index))
+            self.tally.record_burden(SiteIndex(index), reading, found)
             self.tally.add_window(_window_result(reading, found), round_index)
         allocation = _round_allocation(readings, inspections, quotas)
         self.tally.record_round(round_index, allocation)
@@ -703,7 +717,12 @@ def _alert_readings(
         if reference is not None and len(reference):
             reading = readings[site]
             extra = (view.affinity > np.max(reference)) & ~reading.alerted
-            result[site] = replace(reading, additional=extra)
+            if np.any(extra):
+                pools = run.setup.sites[site]
+                extra[extra] = passes_benign_reference(
+                    reading.window.flows[extra], history, pools.bootstrap, pools.threshold
+                )
+                result[site] = replace(reading, additional=extra)
     return result
 
 

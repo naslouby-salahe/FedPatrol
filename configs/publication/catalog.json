@@ -3245,7 +3245,7 @@
     {
       "area": "detection",
       "name": "audit_projection",
-      "caption": "False-positive audit error under camouflage before and after constraining estimated benign counts to be nonnegative within each alert stratum.",
+      "caption": "False-positive audit error under camouflage using original, projected and score-assisted estimates.",
       "width": 6.8,
       "height": 2.8,
       "panels": [
@@ -3271,6 +3271,23 @@
           "xlabel": "Audit error",
           "ylabel": "",
           "source": "plot_projected_audit_fpr",
+          "geometry": "range",
+          "scale": "linear",
+          "labels": "labels_key_methods",
+          "positions": null,
+          "observed_ticks": 0,
+          "categories": [],
+          "xticks": [],
+          "zero_x": 0,
+          "zero_y": 0,
+          "legend": 0,
+          "strokes": []
+        },
+        {
+          "title": "(c)  Score-assisted estimate",
+          "xlabel": "Audit error",
+          "ylabel": "",
+          "source": "plot_assisted_audit_fpr",
           "geometry": "range",
           "scale": "linear",
           "labels": "labels_key_methods",

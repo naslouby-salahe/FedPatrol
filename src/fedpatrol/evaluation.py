@@ -125,11 +125,27 @@ class AuditEvidence(FrozenRecord):
     ht_denominator: Measurement
     projected_numerator: Measurement
     projected_denominator: Measurement
+    assisted_numerator: Measurement
+    assisted_denominator: Measurement
     false_alerts: Measurement
     true_benign: Measurement
     quiet_estimated: Measurement
     quiet_actual: Measurement
     quiet_absolute_error: Measurement
+    active_benign: FlowCount
+    active_alerts: FlowCount
+    active_false_positives: FlowCount
+    active_novel: FlowCount
+    active_missed: FlowCount
+    extra_alerts: FlowCount
+    extra_false_positives: FlowCount
+    extra_novel_caught: FlowCount
+    absent_flows: FlowCount
+    absent_benign: FlowCount
+    absent_alerts: FlowCount
+    absent_false_positives: FlowCount
+    absent_novel: FlowCount
+    absent_missed: FlowCount
 
 
 class InspectionQuality(FrozenRecord):
@@ -147,6 +163,7 @@ class InspectionQuality(FrozenRecord):
     largest_budget_violation: Share
     fpr_audit_error: Share
     projected_fpr_audit_error: Share
+    assisted_fpr_audit_error: Share
     quiet_audit_error: MissedShareEstimate
     coordination_kibibytes: Kibibytes
     model_kibibytes: Kibibytes
@@ -543,6 +560,7 @@ class MeasureSummary(FrozenRecord):
 class PairedComparison(FrozenRecord):
     contrast: Contrast
     family_size: ItemCount
+    nonzero_pairs: ItemCount
     measure: Measure
     seeds: tuple[Seed, ...]
     reference_mean: Measurement
@@ -600,6 +618,7 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
             Measure.LARGEST_BUDGET_VIOLATION: inspection.largest_budget_violation,
             Measure.FPR_AUDIT_ERROR: inspection.fpr_audit_error,
             Measure.PROJECTED_FPR_AUDIT_ERROR: inspection.projected_fpr_audit_error,
+            Measure.ASSISTED_FPR_AUDIT_ERROR: inspection.assisted_fpr_audit_error,
             Measure.QUIET_AUDIT_ERROR: inspection.quiet_audit_error,
             Measure.COORDINATION_KIBIBYTES: inspection.coordination_kibibytes,
             Measure.MODEL_KIBIBYTES: inspection.model_kibibytes,
@@ -688,9 +707,13 @@ def summarize(plan: StudyPlan, outcomes: Sequence[RunOutcome]) -> tuple[MeasureS
     )
 
 
-def signed_rank_probability(differences: MeasureVector) -> Probability:
+def _ranked_differences(differences: MeasureVector) -> MeasureVector:
     rounded = np.round(differences, study_config().statistics.tie_decimals)
-    changed = rounded[rounded != 0]
+    return rounded[rounded != 0]
+
+
+def signed_rank_probability(differences: MeasureVector) -> Probability:
+    changed = _ranked_differences(differences)
     if not changed.size:
         return Probability(1)
     absolute = np.abs(changed)
@@ -790,6 +813,7 @@ def _compared(
         yield PairedComparison(
             contrast=pairs.contrast,
             family_size=size,
+            nonzero_pairs=ItemCount(len(_ranked_differences(pairs.differences))),
             measure=measure,
             seeds=plan.seeds,
             reference_mean=Measurement(np.mean(pairs.reference)),

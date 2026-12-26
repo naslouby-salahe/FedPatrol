@@ -12,3 +12,5 @@ LaTeX tables use `booktabs`. Tables longer than one preview page also use `longt
 The catalog defines 50 figures and 59 tables. The index lists how many datasets have current gate records. Gate reports missing a source or manifest digest are omitted. When a summary has completed runs but zero measured seeds, the endpoint was unavailable. Use the reported measured count as the denominator.
 
 Generated directories are local and replaceable. The source records live in `outputs/studies/<split>/`. A later authorized confirmation publication belongs in its own directory.
+
+For alert workload use the active and absent counts in each study's audits CSV. The audit numerator and denominator fields are sums of window shares. The additional alert counts are integers. In comparisons, `nonzero_pairs` counts the paired differences that enter the signed-rank test after rounding. The audit projection figure compares the original, projected and score-assisted estimates.

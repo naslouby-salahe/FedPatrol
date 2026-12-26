@@ -670,6 +670,7 @@ def run_outcome(
         largest_budget_violation=Share(0),
         fpr_audit_error=Share(0.004),
         projected_fpr_audit_error=Share(0.004),
+        assisted_fpr_audit_error=Share(0.004),
         quiet_audit_error=MissedShareEstimate(0.001),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
