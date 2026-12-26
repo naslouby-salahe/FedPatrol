@@ -1,29 +1,89 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import (
+    Mapping,
+    Sequence,
+)
+from dataclasses import dataclass
 
-from fedpatrol.config import study_config
-from fedpatrol.evaluation.outcomes import RunCondition, RunOutcome
-from fedpatrol.evaluation.statistics import StudyPlan
-from fedpatrol.experiment.runs import WorkUnit, complete_units, completed_units
-from fedpatrol.federation.setup import RunOptions, SiteLayout, standard_options
-from fedpatrol.runtime.logs import stage
+from fedpatrol.config import (
+    AttackSettings,
+    BaselineSettings,
+    CellSettings,
+    DatasetSettings,
+    DetectionSettings,
+    FederationSettings,
+    HotCellSettings,
+    LearningSettings,
+    PatrolSettings,
+    PursuitSettings,
+    ScalingSettings,
+    study_config,
+)
+from fedpatrol.evaluation import (
+    DetectionQuality,
+    InspectionQuality,
+    RunCondition,
+    RunOutcome,
+    StudyPlan,
+)
+from fedpatrol.federation.rounds import (
+    FederatedRun,
+    TrainedModel,
+    assess_centralized,
+    assess_models,
+    complete_rounds,
+)
+from fedpatrol.federation.setup import (
+    FederationSetup,
+    RunOptions,
+    RunRequest,
+    SiteLayout,
+    data_digest,
+    load_sites,
+    set_up_federation,
+    standard_options,
+)
+from fedpatrol.paths import every_source_file, study_report_path
+from fedpatrol.runtime.execution import (
+    fingerprint,
+    read_record,
+    results_bound_to_code,
+    reuse,
+    run_in_processes,
+    sources_fingerprint,
+    write_record,
+)
+from fedpatrol.runtime.logs import (
+    emit,
+    stage,
+    step,
+)
 from fedpatrol.types import (
     ArrivalPattern,
     Attack,
     BudgetShare,
+    CachedStage,
     CalibrationRule,
     ComparisonRule,
     Concentration,
     ConfigurationError,
     CoordinationRule,
+    DataIntegrityError,
     Dataset,
     DishonestCount,
+    FailureDetail,
+    FamilyName,
     FamilySplit,
+    FileDigest,
     FrozenRecord,
     HotCellSharing,
     LearnerRule,
+    LogEvent,
+    LogField,
+    LogLevel,
     Measurement,
     Method,
     OodRule,
+    OperationName,
     OptionChange,
     PursuitRule,
     RunOption,
@@ -37,6 +97,181 @@ from fedpatrol.types import (
 )
 
 
+class WorkUnit(FrozenRecord):
+    layout: SiteLayout
+    attack: Attack
+    families: FamilySplit
+    seed: Seed
+    condition: RunCondition
+    options: RunOptions
+    methods: tuple[Method, ...]
+
+
+class SiteDraw(FrozenRecord):
+    layout: SiteLayout
+    seed: Seed
+
+
+class UnitInputs(FrozenRecord):
+    unit: WorkUnit
+    data: FileDigest
+    datasets: DatasetSettings
+    federation: FederationSettings
+    learning: LearningSettings
+    detection: DetectionSettings
+    scaling: ScalingSettings
+    cells: CellSettings
+    hot_cells: HotCellSettings
+    pursuit: PursuitSettings
+    patrol: PatrolSettings
+    attacks: AttackSettings
+    baselines: BaselineSettings
+
+
+class UnitResult(FrozenRecord):
+    unit: WorkUnit
+    outcomes: tuple[RunOutcome, ...]
+
+
+def _site_draw(unit: WorkUnit) -> SiteDraw:
+    is_drawn_per_seed = unit.layout.concentration is not None
+    first = study_config().experiments.development_seeds[0]
+    return SiteDraw(layout=unit.layout, seed=unit.seed if is_drawn_per_seed else first)
+
+
+@step
+def identify_data(draw: SiteDraw) -> FileDigest:
+    return data_digest(load_sites(draw.layout, draw.seed))
+
+
+def unit_inputs(unit: WorkUnit, data: FileDigest) -> UnitInputs:
+    settings = study_config()
+    return UnitInputs(
+        unit=unit,
+        data=data,
+        datasets=settings.datasets,
+        federation=settings.federation,
+        learning=settings.learning,
+        detection=settings.detection,
+        scaling=settings.scaling,
+        cells=settings.cells,
+        hot_cells=settings.hot_cells,
+        pursuit=settings.pursuit,
+        patrol=settings.patrol,
+        attacks=settings.attacks,
+        baselines=settings.baselines,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class _Assessment:
+    detection: DetectionQuality
+    inspection: InspectionQuality | None
+
+
+def _exposed_by_site(run: FederatedRun) -> tuple[frozenset[FamilyName], ...]:
+    exposed: list[set[FamilyName]] = [set() for _ in range(run.setup.site_count)]
+    for campaign in run.stream.campaigns:
+        for site in campaign.victims:
+            exposed[site].add(campaign.family)
+    return tuple(frozenset(families) for families in exposed)
+
+
+def _run_federated(
+    requests: Sequence[RunRequest], setup: FederationSetup
+) -> dict[Method, _Assessment]:
+    if not requests:
+        return {}
+    runs = [FederatedRun(request, setup) for request in requests]
+    complete_rounds(runs)
+    detections = assess_models(
+        [
+            TrainedModel(
+                run.request,
+                setup,
+                run.learners.weights,
+                run.randomness.evasion,
+                run.desk.calibration.target_rates(),
+                site_weights=run.learners.separate
+                if run.request.method is Method.LOCAL_ONLY
+                else None,
+                exposed_by_site=_exposed_by_site(run),
+            )
+            for run in runs
+        ]
+    )
+    return {
+        run.request.method: _Assessment(detection, run.finish())
+        for run, detection in zip(runs, detections, strict=True)
+    }
+
+
+def _run_centralized(request: RunRequest, setup: FederationSetup) -> _Assessment:
+    return _Assessment(assess_centralized(request, setup), None)
+
+
+@stage
+def compute_unit(inputs: UnitInputs) -> UnitResult:
+    unit = inputs.unit
+    draw = _site_draw(unit)
+    prepared = load_sites(draw.layout, draw.seed)
+    if data_digest(prepared) != inputs.data:
+        raise DataIntegrityError(f"The {unit.layout.dataset} data changed while the study ran")
+    setup = set_up_federation(prepared, unit.layout, unit.seed, unit.families)
+    requests = [
+        RunRequest(
+            layout=unit.layout,
+            method=method,
+            attack=unit.attack,
+            families=unit.families,
+            seed=unit.seed,
+            options=unit.options,
+        )
+        for method in unit.methods
+    ]
+    centralized = {Method.CENTRALIZED_NETWORK, Method.CENTRALIZED_TREES}
+    found = _run_federated([item for item in requests if item.method not in centralized], setup)
+    for request in requests:
+        if request.method in centralized:
+            found[request.method] = _run_centralized(request, setup)
+    return UnitResult(
+        unit=unit,
+        outcomes=tuple(
+            RunOutcome(
+                dataset=unit.layout.dataset,
+                method=method,
+                attack=unit.attack,
+                condition=unit.condition,
+                families=unit.families,
+                seed=unit.seed,
+                detection=found[method].detection,
+                inspection=found[method].inspection,
+            )
+            for method in unit.methods
+        ),
+    )
+
+
+@stage
+def complete_unit(inputs: UnitInputs) -> UnitResult:
+    return reuse(CachedStage.OUTCOMES, inputs, UnitResult, lambda: compute_unit(inputs))
+
+
+@step
+def identify_units(units: Sequence[WorkUnit]) -> tuple[UnitInputs, ...]:
+    draws = tuple(dict.fromkeys(_site_draw(unit) for unit in units))
+    label = OperationName(identify_data.__qualname__)
+    digests = dict(zip(draws, run_in_processes(identify_data, draws, label), strict=True))
+    return tuple(unit_inputs(unit, digests[_site_draw(unit)]) for unit in units)
+
+
+@stage
+def complete_units(units: Sequence[WorkUnit]) -> tuple[UnitResult, ...]:
+    with results_bound_to_code(sources_fingerprint(every_source_file())):
+        label = OperationName(complete_unit.__qualname__)
+        return run_in_processes(complete_unit, identify_units(units), label)
+
+
 class StudyChoice(FrozenRecord):
     dataset: Dataset | None
     attack: Attack | None
@@ -46,6 +281,14 @@ class StudyChoice(FrozenRecord):
 class StudyResult(FrozenRecord):
     plan: StudyPlan
     outcomes: tuple[RunOutcome, ...]
+
+
+class StudyRecord(FrozenRecord):
+    study: Study
+    plan: StudyPlan
+    outcomes: tuple[RunOutcome, ...]
+    study_config: FileDigest
+    code: FileDigest
 
 
 def _fixed_change(setting: Setting) -> OptionChange:
@@ -208,6 +451,54 @@ def study_units(plan: StudyPlan) -> tuple[WorkUnit, ...]:
     )
 
 
+def _existing_outcomes(study: Study, plan: StudyPlan) -> tuple[RunOutcome, ...]:
+    path = study_report_path(plan.families, study)
+    if not path.is_file():
+        return ()
+    try:
+        saved = read_record(path, StudyRecord)
+    except DataIntegrityError as error:
+        fields = {
+            LogField.STUDY: plan.name,
+            LogField.DETAIL: FailureDetail(f"{error}"),
+        }
+        emit(LogLevel.WARNING, LogEvent.RESULT_UNREADABLE, fields)
+        return ()
+    current_config = fingerprint(study_config())
+    if saved.study_config != current_config or saved.plan != plan:
+        return ()
+    return saved.outcomes
+
+
+def _merged_outcomes(
+    plan: StudyPlan, existing: Sequence[RunOutcome], fresh: Sequence[RunOutcome]
+) -> tuple[RunOutcome, ...]:
+    by_unit = {
+        (
+            outcome.dataset,
+            outcome.attack,
+            outcome.condition,
+            outcome.method,
+            outcome.seed,
+        ): outcome
+        for outcome in (*existing, *fresh)
+    }
+    ordered: list[RunOutcome] = []
+    for scenario in plan.scenarios:
+        for treatment in plan.treatments:
+            for seed in plan.seeds:
+                key = (
+                    scenario.dataset,
+                    scenario.attack,
+                    treatment.condition,
+                    treatment.method,
+                    seed,
+                )
+                if key in by_unit:
+                    ordered.append(by_unit[key])
+    return tuple(ordered)
+
+
 @stage
 def run_study(plan: StudyPlan) -> StudyResult:
     finished = complete_units(study_units(plan))
@@ -215,6 +506,17 @@ def run_study(plan: StudyPlan) -> StudyResult:
 
 
 @stage
-def finished_study(plan: StudyPlan) -> StudyResult:
-    finished = completed_units(study_units(plan))
-    return StudyResult(plan=plan, outcomes=tuple(run for unit in finished for run in unit.outcomes))
+def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
+    result = run_study(plan_study(study, choice))
+    full_choice = StudyChoice(dataset=None, attack=None, families=choice.families)
+    full_plan = plan_study(study, full_choice)
+    merged = _merged_outcomes(full_plan, _existing_outcomes(study, full_plan), result.outcomes)
+    record = StudyRecord(
+        study=study,
+        plan=full_plan,
+        outcomes=merged,
+        study_config=fingerprint(study_config()),
+        code=sources_fingerprint(every_source_file()),
+    )
+    write_record(study_report_path(choice.families, study), record)
+    return record

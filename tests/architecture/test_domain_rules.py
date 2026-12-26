@@ -6,6 +6,12 @@ from functools import cache
 
 import pytest
 
+from tests.architecture.analysis.checks import (
+    REPOSITORY_ROOT,
+    SOURCE_ROOT,
+    TYPE_MODULE,
+    scan_production,
+)
 from tests.architecture.analysis.rules import (
     Finding,
     SourceUnit,
@@ -29,12 +35,6 @@ from tests.architecture.analysis.rules import (
     rule_suppressions,
     rule_type_module_laundering,
     rule_value_access,
-)
-from tests.architecture.analysis.source_index import (
-    REPOSITORY_ROOT,
-    SOURCE_ROOT,
-    TYPE_MODULE,
-    scan_production,
 )
 
 

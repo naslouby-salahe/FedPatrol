@@ -220,18 +220,6 @@ reporting:
     wrong_verdicts: Wrong verdicts
     dishonest_sites: Dishonest sites
     site_count: Sites
-  figures:
-    panel_width: 165
-    panel_gap: 24
-    label_width: 110
-    row_height: 14
-    font: Liberation Sans
-    font_size: 8
-    marker_size: 5
-    line_width: 1.5
-    resolution: 300
-    tick_count: 4
-    tick_multiples: [1, 2, 5, 10]
 scaling:
   lower_quartile: 0.25
   upper_quartile: 0.75

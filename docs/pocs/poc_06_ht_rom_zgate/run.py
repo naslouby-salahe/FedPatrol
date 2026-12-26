@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 from docs.pocs.harness import ALL_ATTACKS, ALL_DATASETS, OUTPUT_DIR  # noqa: E402
 
 from fedpatrol.config import study_config  # noqa: E402
-from fedpatrol.federation import assessment as assessment_mod  # noqa: E402
+from fedpatrol.federation import rounds as assessment_mod  # noqa: E402
 from fedpatrol.federation import rounds as rounds_mod  # noqa: E402
 from fedpatrol.federation.setup import (  # noqa: E402
     FederationSetup,
@@ -32,8 +32,10 @@ from fedpatrol.federation.setup import (  # noqa: E402
     set_up_federation,
     standard_options,
 )
-from fedpatrol.learning.network import score_batch  # noqa: E402
-from fedpatrol.learning.thresholds import conformal_threshold  # noqa: E402
+from fedpatrol.learning import (  # noqa: E402
+    conformal_threshold,
+    score_batch,
+)
 from fedpatrol.types import (  # noqa: E402
     ArrivalPattern,
     Attack,

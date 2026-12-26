@@ -8,16 +8,15 @@ from fedpatrol.types import (
     CachedStage,
     Dataset,
     DirectoryName,
-    FigureFormat,
-    FigureKind,
+    FamilySplit,
     FileDigest,
     FileName,
     GitRecord,
     LogFileFormat,
-    Measure,
-    PublishedTable,
+    PaperFile,
+    PublicationArea,
     SourcePattern,
-    StudyName,
+    Study,
 )
 
 
@@ -76,14 +75,27 @@ def cached_arrays_path(stage: CachedStage, key: FileDigest) -> Path:
     return cached_record_path(stage, key).with_suffix(ArtifactName.ARRAYS_SUFFIX)
 
 
-def published_table(study: StudyName, table: PublishedTable) -> Path:
-    return Path(DirectoryName.RESULTS) / study / table
+def publication_file(name: PaperFile) -> Path:
+    return Path(DirectoryName.CONFIGS) / DirectoryName.PUBLICATION / name
 
 
-def published_figure(
-    study: StudyName, measure: Measure, kind: FigureKind, extension: FigureFormat
+def study_report_path(families: FamilySplit, study: Study) -> Path:
+    name = f"{study}{ArtifactName.RECORD_SUFFIX}"
+    return Path(DirectoryName.OUTPUTS) / DirectoryName.STUDIES / families / name
+
+
+def published_root() -> Path:
+    return Path(DirectoryName.RESULTS)
+
+
+def published_artifact(
+    root: Path, kind: DirectoryName, area: PublicationArea, name: FileName
 ) -> Path:
-    return Path(DirectoryName.RESULTS) / study / f"{measure}_{kind}.{extension}"
+    return root / kind / area / name
+
+
+def reserved_copy(working: Path) -> Path:
+    return working / DirectoryName.BACKUP
 
 
 def run_log_directory() -> Path:

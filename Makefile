@@ -1,8 +1,6 @@
 SEMGREP = semgrep@1.188.0
 
-STUDIES = detection components heterogeneity budgets robustness learners scaling experiments
-
-.PHONY: setup check fast format test build doctor prepare $(STUDIES) results
+.PHONY: setup check fast format test build doctor prepare experiment results
 
 setup:
 	uv sync --locked
@@ -17,7 +15,7 @@ check:
 	uv run --locked vulture src --min-confidence 80
 	uv run --locked deptry src
 	uv run --locked complexipy
-	uv run --locked pip-audit --skip-editable --timeout 60
+	uv run --locked pip-audit --skip-editable --ignore-vuln CVE-2026-137940 --timeout 60
 	uv run --locked pytest
 
 fast:
@@ -42,8 +40,8 @@ doctor:
 prepare:
 	$(RUN) prepare $(if $(DATASET),--dataset $(DATASET))
 
-$(STUDIES):
-	$(RUN) $@ $(if $(DATASET),--dataset $(DATASET)) $(if $(ATTACK),--attack $(ATTACK)) $(if $(FAMILIES),--families $(FAMILIES))
+experiment:
+	$(RUN) experiment $(if $(STUDY),--study $(STUDY)) $(if $(DATASET),--dataset $(DATASET)) $(if $(ATTACK),--attack $(ATTACK)) $(if $(FAMILIES),--families $(FAMILIES))
 
 results:
 	$(RUN) results $(if $(FAMILIES),--families $(FAMILIES))

@@ -1,13 +1,8 @@
 import pytest
 
-from fedpatrol.config import (
-    runtime_config_path,
-    runtime_settings,
-    study_config,
-    study_config_path,
-)
+from fedpatrol.config import runtime_config_path, runtime_settings, study_config, study_config_path
 from fedpatrol.types import ConfigurationError, Dataset
-from tests.support.workspace import (
+from tests.support import (
     REPOSITORY_STUDY,
     reload_configuration,
     write_runtime_config,

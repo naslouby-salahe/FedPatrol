@@ -26,12 +26,12 @@ from docs.pocs.harness import (  # noqa: E402
 )
 from docs.pocs.poc_01_calibrated_pursuit import run as poc1  # noqa: E402
 
-from fedpatrol.baselines import selection as sel_mod  # noqa: E402
+from fedpatrol import baselines as sel_mod  # noqa: E402
 from fedpatrol.config import study_config  # noqa: E402
-from fedpatrol.core import pursuit as pursuit_mod  # noqa: E402
+from fedpatrol.core import patrol as pursuit_mod  # noqa: E402
 from fedpatrol.federation import inspection as inspection_mod  # noqa: E402
 from fedpatrol.federation import rounds as rounds_mod  # noqa: E402
-from fedpatrol.learning.network import FlowScores, score_batch  # noqa: E402
+from fedpatrol.learning import FlowScores, score_batch  # noqa: E402
 from fedpatrol.types import (  # noqa: E402
     Dataset,
     Method,

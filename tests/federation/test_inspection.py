@@ -1,34 +1,137 @@
+import json
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
+from fedpatrol.attacks import Campaign
+from fedpatrol.baselines import Selection
 from fedpatrol.config import study_config
-from fedpatrol.core.game import PatrolPlan, PatrolProblem, plan_alone
+from fedpatrol.core.patrol import (
+    PatrolPlan,
+    PatrolProblem,
+    plan_alone,
+)
 from fedpatrol.federation import inspection
 from fedpatrol.federation.inspection import (
     InspectionRound,
+    InspectionTally,
+    RunSize,
+    RunTraffic,
     SiteInput,
+    SiteInspection,
     SiteReading,
+    VerdictDesk,
+    WindowResult,
+    average_traffic,
+    has_shared_hot_cells,
     inspect_windows,
     read_windows,
+    reported_labels,
     site_quota,
+    traffic_per_round,
 )
 from fedpatrol.federation.rounds import FederatedRun
-from fedpatrol.learning.thresholds import conformal_threshold
+from fedpatrol.federation.setup import Window
+from fedpatrol.learning import (
+    VerdictBuffer,
+    conformal_threshold,
+)
 from fedpatrol.types import (
     Attack,
     BudgetShare,
+    CellCount,
     CoordinationRule,
+    FamilyName,
     FlowCount,
+    HotCellSharing,
+    ItemCount,
+    Kibibytes,
+    LogEvent,
     Method,
     Objective,
     PursuitRule,
     Quota,
     RoundIndex,
+    Seed,
+    Share,
+    SiteCount,
+    SiteIndex,
+    VerdictDelay,
 )
-from tests.support.federation import SITES, run_options, run_request, small_setup
-from tests.support.models import score_flows
+from tests.support import (
+    SITES,
+    logged,
+    run_options,
+    run_request,
+    score_flows,
+    small_setup,
+)
+
+SIZE = RunSize(
+    cells=CellCount(64), parameters=ItemCount(1000), sites=SiteCount(8), site_rounds=ItemCount(160)
+)
+
+
+REPORTS = 2 * 64 * 2 + 8
+
+
+MODEL = 2 * 4 * 1000 + 4
+
+
+@pytest.mark.parametrize(
+    ("method", "coordination", "model"),
+    [
+        (Method.FEDPATROL, REPORTS, MODEL),
+        (Method.PLANNED_PATROL, REPORTS + 4 * (21 * 64 + 20 * 64) + 4, MODEL),
+        (Method.LOCAL_PATROL, REPORTS, MODEL),
+        (Method.CELL_COVERAGE, REPORTS + 4 * 64, MODEL),
+        (Method.LOGO, 0, MODEL),
+        (Method.LOCAL_ONLY, 0, 0),
+        (Method.STATIC_MODEL, 0, 0),
+    ],
+)
+def test_each_method_sends_only_what_it_needs(
+    method: Method, coordination: int, model: int
+) -> None:
+    traffic = traffic_per_round(run_request(method), SIZE)
+    assert (traffic.coordination, traffic.model) == (coordination, model)
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"coordination": CoordinationRule.UNCOORDINATED}, REPORTS),
+        ({"coordination": CoordinationRule.LINEAR}, REPORTS + 4 * (65 + 64)),
+        ({"patrol_share": 0}, REPORTS),
+        ({"sharing": HotCellSharing.WITHHELD}, 0),
+        ({"coordination": CoordinationRule.LOG_ESCAPE}, REPORTS + 4 * 41 * 64 + 4),
+    ],
+)
+def test_removed_parts_send_nothing(changes: dict[str, object], expected: int) -> None:
+    request = run_request(options=run_options(**changes))
+    assert traffic_per_round(request, SIZE).coordination == expected
+
+
+def test_only_patrol_methods_share_hot_cells_and_only_when_allowed() -> None:
+    sharing = {method for method in Method if has_shared_hot_cells(run_request(method))}
+    assert sharing == {
+        Method.FEDPATROL,
+        Method.PLANNED_PATROL,
+        Method.LOCAL_PATROL,
+        Method.RANDOM_PATROL,
+        Method.CELL_COVERAGE,
+    }
+    withheld = run_options(sharing=HotCellSharing.WITHHELD)
+    assert not has_shared_hot_cells(run_request(options=withheld))
+
+
+def test_the_average_adds_one_last_model_download_per_site() -> None:
+    traffic = average_traffic(run_request(Method.LOCAL_PATROL), SIZE)
+    assert traffic.coordination_kibibytes == pytest.approx(REPORTS / 1024)
+    assert traffic.model_kibibytes == pytest.approx((MODEL + 4000 * 8 / 160) / 1024)
+    local = average_traffic(run_request(Method.LOCAL_ONLY), SIZE)
+    assert (local.coordination_kibibytes, local.model_kibibytes) == (0, 0)
 
 
 def _inputs(attack: Attack = Attack.OPPORTUNISTIC) -> list[SiteInput]:
@@ -221,3 +324,195 @@ def test_fedpatrol_patrols_every_cell_of_a_site_at_the_same_rate() -> None:
     readings = read_windows(_inputs())
     for chosen in inspect_windows(_round(readings, 15, Method.FEDPATROL)):
         assert np.ptp(chosen.cell_rates) == 0
+
+
+CELLS = 6
+
+
+ALL_PRESENT = np.ones(2, dtype=np.bool_)
+
+
+def _inspection(site: int, cell: int, *, malicious: bool = True) -> SiteInspection:
+    window = Window(
+        flows=np.full((4, 2), site, dtype=np.float32),
+        cells=np.array([cell, cell, 0, 0]),
+        malicious=np.array([malicious, malicious, False, False]),
+        campaigns=np.array([0, 0, -1, -1]),
+    )
+    mask = np.array([True, False, True, False])
+    selection = Selection(mask, np.array([0.5, 0.5, 1, 0]), np.zeros(CELLS))
+    alerted = np.zeros(4, dtype=np.bool_)
+    return SiteInspection(SiteIndex(site), window, selection, window.malicious, alerted)
+
+
+def _desk(method: Method = Method.FEDPATROL, dishonest: int = 0, **changes: object) -> VerdictDesk:
+    request = run_request(method, options=run_options(**changes))
+    return VerdictDesk(request, np.arange(2) < dishonest, CellCount(CELLS))
+
+
+def _buffers() -> tuple[VerdictBuffer, VerdictBuffer]:
+    return VerdictBuffer(Seed(0)), VerdictBuffer(Seed(1))
+
+
+def test_verdicts_hold_only_the_inspected_flows() -> None:
+    verdicts = _inspection(1, 3).verdicts
+    assert len(verdicts) == 2
+    np.testing.assert_array_equal(verdicts.labels, [True, False])
+    np.testing.assert_array_equal(verdicts.inclusion, [0.5, 1])
+
+
+def test_verdicts_reach_the_owner_and_mark_hot_cells_at_once() -> None:
+    desk, buffers = _desk(), _buffers()
+    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 3)))
+    desk.settle(RoundIndex(0), ALL_PRESENT, buffers, np.random.default_rng(0))
+    assert (len(buffers[0]), len(buffers[1])) == (2, 2)
+    np.testing.assert_array_equal(np.flatnonzero(desk.hot_cells()), [3])
+    np.testing.assert_array_equal(desk.visits, [2, 0, 0, 2, 0, 0])
+
+
+def test_late_verdicts_wait_for_their_round() -> None:
+    desk, buffers = _desk(verdict_delay=2), _buffers()
+    generator = np.random.default_rng(0)
+    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 3)))
+    for index in (0, 1):
+        desk.settle(RoundIndex(index), ALL_PRESENT, buffers, generator)
+        assert not len(buffers[0])
+        assert not np.any(desk.hot_cells())
+    desk.settle(RoundIndex(2), ALL_PRESENT, buffers, generator)
+    desk.settle(RoundIndex(3), ALL_PRESENT, buffers, generator)
+    assert len(buffers[0]) == 2
+    assert desk.hot_cells()[3]
+
+
+def test_an_absent_site_receives_its_verdicts_when_it_returns() -> None:
+    desk, buffers = _desk(), _buffers()
+    generator = np.random.default_rng(0)
+    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 3)))
+    desk.settle(RoundIndex(0), np.array([False, True]), buffers, generator)
+    assert (len(buffers[0]), len(buffers[1])) == (0, 2)
+    assert not np.any(desk.hot_cells())
+    desk.settle(RoundIndex(1), ALL_PRESENT, buffers, generator)
+    assert (len(buffers[0]), len(buffers[1])) == (2, 2)
+    assert not desk.hot_cells()[3]
+
+
+def test_methods_that_do_not_share_never_see_hot_cells() -> None:
+    desk, buffers = _desk(Method.LOGO), _buffers()
+    desk.submit(RoundIndex(0), (_inspection(0, 3),))
+    desk.settle(RoundIndex(0), ALL_PRESENT, buffers, np.random.default_rng(0))
+    assert not np.any(desk.hot_cells())
+    assert len(buffers[0]) == 2
+
+
+def test_a_dishonest_site_invents_malicious_cells_but_not_training_labels() -> None:
+    desk, buffers = _desk(dishonest=1), _buffers()
+    generator = np.random.default_rng(0)
+    for index in range(2):
+        desk.submit(RoundIndex(index), (_inspection(0, 0, malicious=False),))
+        desk.settle(RoundIndex(index), ALL_PRESENT, buffers, generator)
+    assert not np.any(desk.hot_cells())
+    for index in range(2, 25):
+        desk.submit(RoundIndex(index), (_inspection(0, 0, malicious=False),))
+        desk.settle(RoundIndex(index), ALL_PRESENT, buffers, generator)
+    assert np.any(desk.hot_cells())
+    assert not np.any(buffers[0].contents().labels)
+    assert study_config().attacks.false_malicious_flows > 0
+
+
+@pytest.mark.parametrize("share", [0, 0.1, 1])
+def test_wrong_verdicts_flip_the_given_share_of_labels(share: float) -> None:
+    window = Window(
+        flows=np.zeros((20_000, 1), dtype=np.float32),
+        cells=np.zeros(20_000, dtype=np.int64),
+        malicious=np.isin(np.arange(20_000) % 2, 0),
+        campaigns=np.full(20_000, -1),
+    )
+    reported = reported_labels(window, Share(share), np.random.default_rng(0))
+    assert np.mean(np.logical_xor(reported, window.malicious)) == pytest.approx(share, abs=0.01)
+
+
+TRAFFIC = RunTraffic(coordination_kibibytes=Kibibytes(3), model_kibibytes=Kibibytes(5))
+
+
+def _tally(delay: int = 0) -> InspectionTally:
+    campaigns = [
+        Campaign(family=FamilyName(name), start=RoundIndex(start), victims=(SiteIndex(0),))
+        for name, start in (("backdoor", 2), ("injection", 4))
+    ]
+    return InspectionTally(campaigns, VerdictDelay(delay), SiteCount(2))
+
+
+def _flags(text: str) -> np.ndarray:
+    return np.array([letter == "x" for letter in text])
+
+
+def _result(
+    campaigns: list[int], alerted: str, inspected: str, confirmed: str | None = None
+) -> WindowResult:
+    return WindowResult(
+        campaigns=np.array(campaigns),
+        alerted=_flags(alerted),
+        inspected=_flags(inspected),
+        confirmed=_flags(inspected if confirmed is None else confirmed),
+    )
+
+
+def test_a_hand_computed_run() -> None:
+    tally = _tally()
+    tally.add_window(_result([-1, 0, 0, 0], "x...", "x..."), RoundIndex(2))
+    tally.add_window(_result([-1, 0, 0, 1], ".x..", "..x."), RoundIndex(5))
+    tally.add_window(_result([-1, 0, 1, 1], "..x.", "...."), RoundIndex(6))
+    tally.add_budget(_flags("x..."), Quota(1))
+    tally.add_budget(_flags("xx.."), Quota(1))
+    quality = tally.quality(TRAFFIC)
+    assert quality.novel_flows == 9
+    assert quality.missed_malware == pytest.approx((3 + 1 + 2) / 9)
+    assert quality.inspected_malware == pytest.approx(1 / 9)
+    assert quality.discovery_delay == pytest.approx(((5 - 2) + (20 - 4)) / 2)
+    assert quality.undiscovered_families == 0.5
+    assert quality.mean_inspected_share == pytest.approx(3 / 8)
+    assert quality.mean_budget_violation == pytest.approx(1 / 8)
+    assert quality.largest_budget_violation == pytest.approx(1 / 4)
+    assert (quality.coordination_kibibytes, quality.model_kibibytes) == (3, 5)
+
+
+def test_an_inspected_flow_with_a_wrong_benign_verdict_is_still_missed() -> None:
+    tally = _tally()
+    tally.add_budget(_flags("x."), Quota(1))
+    tally.add_window(_result([0, 0], "..", "x.", ".."), RoundIndex(3))
+    quality = tally.quality(TRAFFIC)
+    assert (quality.missed_malware, quality.inspected_malware) == (1, 0.5)
+    assert quality.undiscovered_families == 1
+
+
+@pytest.mark.parametrize(("found", "delay", "expected"), [(3, 2, 3), (17, 3, 18), (3, 0, 1)])
+def test_a_campaign_is_known_only_once_its_verdict_arrives(
+    found: int, delay: int, expected: int
+) -> None:
+    tally = _tally(delay)
+    tally.add_budget(_flags("x"), Quota(1))
+    tally.add_window(_result([0], ".", "x"), RoundIndex(found))
+    tally.add_window(_result([0], ".", "x"), RoundIndex(found + 1))
+    assert tally.quality(TRAFFIC).discovery_delay == pytest.approx((expected + 16) / 2)
+
+
+def test_the_estimate_of_quiet_malware_is_logged_next_to_the_truth() -> None:
+    tally = _tally()
+    tally.report_estimate(Method.FEDPATROL)
+    assert not logged(LogEvent.QUIET_MALWARE_ESTIMATED)
+    window = Window(
+        flows=np.zeros((4, 2), dtype=np.float32),
+        cells=np.zeros(4, dtype=np.int64),
+        malicious=_flags("xx.x"),
+        campaigns=np.array([0, 0, -1, 0]),
+    )
+    selection = Selection(_flags("x..x"), np.array([0.5, 0.5, 0.5, 0.5]), np.zeros(1))
+    inspection = SiteInspection(SiteIndex(0), window, selection, window.malicious, _flags("...x"))
+    tally.add_estimate(inspection, _flags("...x"))
+    tally.report_estimate(Method.FEDPATROL)
+    (record,) = logged(LogEvent.QUIET_MALWARE_ESTIMATED)
+    assert json.loads(json.dumps([record["estimated"], record["actual"]])) == [0.5, 0.5]
+    tally.add_budget(_flags("x..x"), Quota(2))
+    quality = tally.quality(TRAFFIC)
+    assert quality.quiet_audit_error == pytest.approx(0.0)
+    assert quality.fpr_audit_error == pytest.approx(0.0)

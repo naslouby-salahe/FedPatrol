@@ -19,19 +19,8 @@ from fedpatrol.runtime.logs import (
     step,
     tracked,
 )
-from fedpatrol.types import (
-    Dataset,
-    FedPatrolError,
-    ItemCount,
-    LogEvent,
-    LogField,
-    OperationName,
-)
-from tests.support.run_log import logged
-from tests.support.workspace import (
-    runtime_text,
-    write_runtime_config,
-)
+from fedpatrol.types import Dataset, FedPatrolError, ItemCount, LogEvent, LogField, OperationName
+from tests.support import logged, runtime_text, write_runtime_config
 
 LABEL = OperationName("numbers")
 
@@ -171,7 +160,7 @@ def _printed(output: str, event: LogEvent) -> list[dict[str, str]]:
 def test_every_run_ends_with_the_time_spent_in_each_operation() -> None:
     result = CliRunner().invoke(app, ["doctor"])
     timings = {entry["operation"]: entry for entry in _printed(result.output, LogEvent.TIMING)}
-    assert timings["fedpatrol.experiment.checks.check_setup"]["calls"] == 1
+    assert timings["fedpatrol.experiment.gates.check_setup"]["calls"] == 1
     seconds = [float(entry["seconds"]) for entry in _printed(result.output, LogEvent.TIMING)]
     assert seconds == sorted(seconds, reverse=True)
     (finished,) = _printed(result.output, LogEvent.RUN_FINISHED)

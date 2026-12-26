@@ -27,11 +27,13 @@ from docs.pocs.harness import (  # noqa: E402
 from docs.pocs.poc_01_calibrated_pursuit import run as poc1  # noqa: E402
 from docs.pocs.poc_02_ht_aci_thresholds import run as poc2  # noqa: E402
 
-from fedpatrol.attacks.evasion import BlendingJob, hug_boundary  # noqa: E402
+from fedpatrol.attacks import BlendingJob, hug_boundary  # noqa: E402
 from fedpatrol.config import study_config  # noqa: E402
 from fedpatrol.federation import inspection as inspection_mod  # noqa: E402
-from fedpatrol.learning.network import score_batch  # noqa: E402
-from fedpatrol.learning.thresholds import conformal_threshold  # noqa: E402
+from fedpatrol.learning import (  # noqa: E402
+    conformal_threshold,
+    score_batch,
+)
 from fedpatrol.types import (  # noqa: E402
     ArrivalPattern,
     Attack,

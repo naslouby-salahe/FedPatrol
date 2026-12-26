@@ -2,19 +2,15 @@ import typer
 
 from fedpatrol.config import runtime_settings, study_config
 from fedpatrol.datasets.prepare import prepare_all
-from fedpatrol.experiment.checks import check_setup
-from fedpatrol.experiment.gates import check_gates
+from fedpatrol.experiment.gates import check_gates, check_setup
 from fedpatrol.experiment.studies import (
     StudyChoice,
-    finished_study,
     has_runs,
-    plan_study,
-    run_study,
+    save_study,
 )
-from fedpatrol.reporting.results import publish_study
+from fedpatrol.reporting.render import publish_results
+from fedpatrol.runtime.execution import monitored_resources, record_run
 from fedpatrol.runtime.logs import configure_logging, prune_run_logs, stage, timed_run
-from fedpatrol.runtime.provenance import record_run
-from fedpatrol.runtime.resources import monitored_resources
 from fedpatrol.types import Attack, Dataset, FamilySplit, FedPatrolError, LogVerbosity, Study
 
 
@@ -48,115 +44,28 @@ def prepare(dataset: Dataset | None = None) -> None:
     check_gates(chosen)
 
 
-def _run_and_publish(study: Study, choice: StudyChoice) -> None:
-    result = run_study(plan_study(study, choice))
-    publish_study(result.plan, result.outcomes)
-
-
 @stage
-def detection(
+def experiment(
+    study: Study | None = None,
     dataset: Dataset | None = None,
     attack: Attack | None = None,
     families: FamilySplit = FamilySplit.VALIDATION,
 ) -> None:
     choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.DETECTION, choice)
-
-
-@stage
-def components(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.COMPONENTS, choice)
-
-
-@stage
-def heterogeneity(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.HETEROGENEITY, choice)
-
-
-@stage
-def budgets(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.BUDGETS, choice)
-
-
-@stage
-def robustness(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.ROBUSTNESS, choice)
-
-
-@stage
-def learners(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.LEARNERS, choice)
-
-
-@stage
-def scaling(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    _run_and_publish(Study.SCALING, choice)
-
-
-@stage
-def experiments(
-    dataset: Dataset | None = None,
-    attack: Attack | None = None,
-    families: FamilySplit = FamilySplit.VALIDATION,
-) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
-    for study in Study:
-        if has_runs(study, choice):
-            _run_and_publish(study, choice)
+    if study is not None:
+        _ = save_study(study, choice)
+        return
+    for item in Study:
+        if has_runs(item, choice):
+            _ = save_study(item, choice)
 
 
 @stage
 def results(families: FamilySplit = FamilySplit.VALIDATION) -> None:
-    choice = StudyChoice(dataset=None, attack=None, families=families)
-    for study in Study:
-        finished = finished_study(plan_study(study, choice))
-        if finished.outcomes:
-            publish_study(finished.plan, finished.outcomes)
+    publish_results(families)
 
 
-for _command in (
-    doctor,
-    prepare,
-    detection,
-    components,
-    heterogeneity,
-    budgets,
-    robustness,
-    learners,
-    scaling,
-    experiments,
-    results,
-):
+for _command in (doctor, prepare, experiment, results):
     app.command()(_command)
 
 

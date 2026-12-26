@@ -25,9 +25,9 @@ from docs.pocs.harness import (  # noqa: E402
     summarize_rows,
 )
 
-from fedpatrol.baselines import selection as sel_mod  # noqa: E402
+from fedpatrol import baselines as sel_mod  # noqa: E402
 from fedpatrol.config import study_config  # noqa: E402
-from fedpatrol.core.pursuit import robust_standing  # noqa: E402
+from fedpatrol.core.patrol import robust_standing  # noqa: E402
 from fedpatrol.federation import inspection as inspection_mod  # noqa: E402
 from fedpatrol.federation import rounds as rounds_mod  # noqa: E402
 from fedpatrol.types import Method, Quota, Seed  # noqa: E402

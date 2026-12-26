@@ -25,14 +25,13 @@ from docs.pocs.harness import (  # noqa: E402
     summarize_rows,
 )
 
-from fedpatrol.baselines import selection as sel_mod  # noqa: E402
+from fedpatrol import baselines as sel_mod  # noqa: E402
 from fedpatrol.config import study_config  # noqa: E402
-from fedpatrol.core import pursuit as pursuit_mod  # noqa: E402
-from fedpatrol.core.pursuit import robust_standing  # noqa: E402
+from fedpatrol.core import patrol as pursuit_mod  # noqa: E402
+from fedpatrol.core.patrol import robust_standing  # noqa: E402
 from fedpatrol.federation import inspection as inspection_mod  # noqa: E402
 from fedpatrol.federation import rounds as rounds_mod  # noqa: E402
-from fedpatrol.learning.network import FlowScores, score_batch  # noqa: E402
-from fedpatrol.learning.thresholds import conformal_threshold, novelty_distance  # noqa: E402
+from fedpatrol.learning import FlowScores, conformal_threshold, novelty_distance, score_batch  # noqa: E402  # noqa: E402
 from fedpatrol.types import (  # noqa: E402
     Method,
     Quota,

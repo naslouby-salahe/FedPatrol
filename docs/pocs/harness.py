@@ -15,8 +15,8 @@ from typing import Protocol
 
 import numpy as np
 
-from fedpatrol.evaluation.outcomes import DetectionQuality, InspectionQuality
-from fedpatrol.federation import assessment as assessment_mod
+from fedpatrol.evaluation import DetectionQuality, InspectionQuality
+from fedpatrol.federation import rounds as assessment_mod
 from fedpatrol.federation import rounds as rounds_mod
 from fedpatrol.federation.rounds import FederatedRun
 from fedpatrol.federation.setup import (

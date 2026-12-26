@@ -1,50 +1,454 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import (
+    Callable,
+    Mapping,
+    Sequence,
+)
+from dataclasses import dataclass
 from itertools import islice
 
 import numpy as np
 
-from fedpatrol.attacks.campaigns import observe_credit
-from fedpatrol.baselines.selection import Selection, WindowView
+from fedpatrol.attacks import (
+    BlendingJob,
+    hug_boundary,
+    observe_credit,
+)
+from fedpatrol.baselines import (
+    LabelSources,
+    Selection,
+    WindowView,
+    centralized_network,
+    centralized_trees,
+    fit_anomaly_scorer,
+    pool_labels,
+)
 from fedpatrol.config import study_config
-from fedpatrol.core.game import detection_strength
-from fedpatrol.evaluation.outcomes import InspectionQuality
-from fedpatrol.federation.communication import RunSize, average_traffic
+from fedpatrol.core.patrol import detection_strength
+from fedpatrol.datasets.flows import SiteFlows
+from fedpatrol.evaluation import (
+    DetectionQuality,
+    InspectionQuality,
+    SiteScores,
+    measure_detection,
+)
 from fedpatrol.federation.inspection import (
     InspectionRound,
+    InspectionTally,
+    RunSize,
     SiteInput,
+    SiteInspection,
     SiteReading,
+    VerdictDesk,
+    WindowResult,
+    average_traffic,
     inspect_windows,
     read_windows,
+    reported_labels,
     site_quota,
 )
-from fedpatrol.federation.setup import FederationSetup, RunRequest, draw_seed
-from fedpatrol.federation.stream import (
+from fedpatrol.federation.setup import (
+    FederationSetup,
     Randomness,
+    RunOptions,
+    RunRequest,
     RunStream,
     StreamMoment,
     claims_in_attacked_cells,
+    draw_seed,
     draw_windows,
     open_randomness,
     open_stream,
     present_sites,
 )
-from fedpatrol.federation.tally import InspectionTally, WindowResult
-from fedpatrol.federation.updates import RunLessons, SiteLearners, SiteLesson, train_sites
-from fedpatrol.federation.verdicts import SiteInspection, VerdictDesk, reported_labels
-from fedpatrol.runtime.logs import stage, step, tracked
+from fedpatrol.learning import (
+    ProximalJob,
+    TrainingJob,
+    TrainingPlan,
+    VerdictBuffer,
+    Verdicts,
+    aggregate,
+    conformal_threshold,
+    score_batch,
+    train_batch,
+    train_proximal,
+)
+from fedpatrol.runtime.logs import (
+    stage,
+    step,
+    tracked,
+)
 from fedpatrol.types import (
     BudgetShare,
     CellMask,
     CellRates,
+    FalsePositiveRate,
+    FamilyName,
     FlowCount,
+    FlowMatrix,
     ItemCount,
+    LearnerRule,
+    LocalModelRule,
     Method,
+    ModelBatch,
+    ModelWeights,
     OperationName,
+    Proximity,
     Quota,
     RoundIndex,
+    ScoreVector,
+    Seed,
+    SelectionMask,
+    Share,
     SiteIndex,
     SiteMask,
 )
+
+
+class SiteLearners:
+    def __init__(
+        self,
+        setup: FederationSetup,
+        local_model: LocalModelRule | None,
+        generator: np.random.Generator,
+    ) -> None:
+        self.local_model: LocalModelRule | None = local_model
+        self.weights: ModelWeights = setup.first_weights
+        self.held: ModelBatch = np.repeat(self.weights[np.newaxis], setup.site_count, axis=0)
+        self.latest: ModelBatch = self.held.copy()
+        self.separate: ModelBatch = self.held.copy()
+        self.buffers: tuple[VerdictBuffer, ...] = tuple(
+            VerdictBuffer(draw_seed(generator)) for _ in setup.sites
+        )
+        self.imputer_weights: list[Share] = [Share(1)] * setup.site_count
+        self.anomaly_scorers: tuple[Callable[[FlowMatrix], ScoreVector], ...] = ()
+        for buffer, start in zip(self.buffers, setup.buffer_starts, strict=True):
+            buffer.add(start)
+
+    def fit_anomaly(self, setup: FederationSetup, generator: np.random.Generator) -> None:
+        self.anomaly_scorers = tuple(
+            fit_anomaly_scorer(site.bootstrap, draw_seed(generator)) for site in setup.sites
+        )
+
+    def distribute(self, present: SiteMask) -> None:
+        self.held[present] = self.weights
+
+    def distribute_local(self, present: SiteMask) -> None:
+        self.held[present] = self.separate[present]
+
+    def local_models(self) -> ModelBatch | None:
+        match self.local_model:
+            case LocalModelRule.LATEST:
+                return self.latest
+            case LocalModelRule.SEPARATE:
+                return self.separate
+            case None:
+                return None
+
+
+@dataclass(frozen=True, slots=True)
+class SiteLesson:
+    site: SiteIndex
+    window: FlowMatrix
+    inspected: SelectionMask
+    verdicts: Verdicts
+    memory: Verdicts
+    seed: Seed
+
+
+@dataclass(frozen=True, slots=True)
+class RunLessons:
+    learners: SiteLearners
+    lessons: tuple[SiteLesson, ...]
+    method: Method
+
+
+def training_plan(options: RunOptions) -> TrainingPlan:
+    settings = study_config().federation.training
+    is_proximal = options.learner in {LearnerRule.PROXIMAL, LearnerRule.PROXIMAL_REPLAY}
+    is_weighted = options.learner is LearnerRule.WEIGHTED_BUFFER
+    least = settings.smallest_proximity if is_proximal else Proximity(0)
+    return TrainingPlan(
+        epochs=settings.proximal_epochs if is_proximal else settings.epochs,
+        learning_rate=settings.learning_rate,
+        proximity=max(options.proximity, least),
+        inclusion_power=settings.inclusion_power if is_weighted else Share(0),
+    )
+
+
+def _train_proximally(
+    runs: Sequence[RunLessons], options: RunOptions, start: ModelBatch
+) -> ModelBatch:
+    update = train_proximal(
+        start,
+        [
+            ProximalJob(
+                window=lesson.window,
+                inspected=lesson.inspected,
+                verdicts=lesson.verdicts,
+                memory=lesson.memory,
+                imputer_weight=run.learners.imputer_weights[lesson.site],
+                seed=lesson.seed,
+            )
+            for run in runs
+            for lesson in run.lessons
+        ],
+        training_plan(options),
+        options.learner,
+    )
+    imputer_weights = iter(update.imputer_weights)
+    for run in runs:
+        for lesson in run.lessons:
+            run.learners.imputer_weights[lesson.site] = next(imputer_weights)
+    return update.models
+
+
+def _train_from_buffers(
+    runs: Sequence[RunLessons], options: RunOptions, start: ModelBatch
+) -> ModelBatch:
+    jobs = [
+        TrainingJob(run.learners.buffers[lesson.site].contents(), lesson.seed)
+        for run in runs
+        for lesson in run.lessons
+    ]
+    return train_batch(start, jobs, training_plan(options))
+
+
+def _train_separately(runs: Sequence[RunLessons], options: RunOptions) -> None:
+    chosen = [run for run in runs if run.learners.local_model is LocalModelRule.SEPARATE]
+    if not chosen:
+        return
+    sites = [[lesson.site for lesson in run.lessons] for run in chosen]
+    start = np.concatenate(
+        [run.learners.separate[own] for run, own in zip(chosen, sites, strict=True)]
+    )
+    trained = iter(_train_from_buffers(chosen, options, start))
+    for run, own in zip(chosen, sites, strict=True):
+        run.learners.separate[own] = np.stack(list(islice(trained, len(own))))
+
+
+def _merge(run: RunLessons, trained: ModelBatch) -> None:
+    learners = run.learners
+    learners.latest[[lesson.site for lesson in run.lessons]] = trained
+    learners.weights = aggregate(
+        learners.weights,
+        tuple(trained),
+        [FlowCount(len(lesson.window)) for lesson in run.lessons],
+        Share(0),
+    )
+
+
+@step
+def train_sites(runs: Sequence[RunLessons], options: RunOptions) -> None:
+    if not runs:
+        return
+    shared = [run for run in runs if run.method is not Method.LOCAL_ONLY]
+    isolated = [run for run in runs if run.method is Method.LOCAL_ONLY]
+    _train_separately(isolated, options)
+    if not shared:
+        return
+    sizes = [len(run.lessons) for run in shared]
+    start = np.repeat(np.stack([run.learners.weights for run in shared]), sizes, axis=0)
+    is_buffered = options.learner in {LearnerRule.BUFFERED, LearnerRule.WEIGHTED_BUFFER}
+    train = _train_from_buffers if is_buffered else _train_proximally
+    trained = train(shared, options, start)
+    _train_separately(shared, options)
+    for run, models in zip(shared, np.split(trained, np.cumsum(sizes)[:-1]), strict=True):
+        _merge(run, models)
+
+
+@dataclass(frozen=True, slots=True)
+class TrainedModel:
+    request: RunRequest
+    setup: FederationSetup
+    weights: ModelWeights
+    evasion: np.random.Generator
+    target_rates: tuple[FalsePositiveRate, ...] | None
+    site_weights: ModelBatch | None
+    exposed_by_site: tuple[frozenset[FamilyName], ...] | None
+
+
+def evaluation_queries(setup: FederationSetup) -> tuple[FlowMatrix, ...]:
+    return (
+        *(site.threshold for site in setup.sites),
+        *(site.test for site in setup.sites),
+        np.concatenate(list(setup.known.evaluation.values())),
+        *setup.novel.evaluation.values(),
+    )
+
+
+def _site_scores(
+    model: TrainedModel,
+    scores: Sequence[ScoreVector],
+    evaders: Sequence[ScoreVector],
+) -> tuple[SiteScores, ...]:
+    setup = model.setup
+    ordered = iter(scores)
+    thresholds = [next(ordered) for _ in setup.sites]
+    tests = [next(ordered) for _ in setup.sites]
+    known = next(ordered)
+    novel = dict(zip(setup.novel.evaluation, ordered, strict=True))
+    evading = iter(evaders)
+    rates = [None] * len(setup.sites) if model.target_rates is None else list(model.target_rates)
+    exposed = (
+        [None] * len(setup.sites) if model.exposed_by_site is None else list(model.exposed_by_site)
+    )
+    return tuple(
+        SiteScores(
+            threshold_scores=threshold_scores,
+            test_scores=test_scores,
+            family_scores=novel,
+            known_scores=known,
+            evader_scores={family: next(evading) for family in novel} if evaders else {},
+            target_rate=target_rate,
+            exposed_families=site_exposed,
+        )
+        for threshold_scores, test_scores, target_rate, site_exposed in zip(
+            thresholds, tests, rates, exposed, strict=True
+        )
+    )
+
+
+def _site_evader_jobs(
+    model: TrainedModel, site: SiteFlows, threshold_scores: ScoreVector
+) -> list[BlendingJob]:
+    settings = study_config()
+    if not model.request.attack.is_evading:
+        return []
+    threshold = conformal_threshold(threshold_scores, settings.detection.false_positive_rate)
+    return [
+        BlendingJob(
+            flows=flows[: settings.federation.evader_flows],
+            benign=site.stream,
+            threshold=threshold,
+            generator=model.evasion,
+            local_threshold=None,
+        )
+        for flows in model.setup.novel.evaluation.values()
+    ]
+
+
+def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[BlendingJob]:
+    return [
+        job
+        for site, threshold_scores in zip(model.setup.sites, scores, strict=False)
+        for job in _site_evader_jobs(model, site, threshold_scores)
+    ]
+
+
+def _score_blends(owners: ModelBatch, jobs: Sequence[BlendingJob]) -> list[ScoreVector]:
+    if not jobs:
+        return []
+    blended = hug_boundary([owners], jobs)
+    return [scores.logits for scores in score_batch(owners, [found.flows for found in blended])]
+
+
+def _score_evaders(
+    models: Sequence[TrainedModel], scores: Sequence[Sequence[ScoreVector]]
+) -> list[list[ScoreVector]]:
+    jobs = [_evader_jobs(model, found) for model, found in zip(models, scores, strict=True)]
+    sizes = [len(own) for own in jobs]
+    owners = np.repeat(np.stack([model.weights for model in models]), sizes, axis=0)
+    scored = iter(_score_blends(owners, [job for own in jobs for job in own]))
+    return [list(islice(scored, size)) for size in sizes]
+
+
+def _assess_per_site(model: TrainedModel, weights: ModelBatch) -> DetectionQuality:
+    setup = model.setup
+    novel_names = list(setup.novel.evaluation)
+    novel_rows = list(setup.novel.evaluation.values())
+    known_rows = np.concatenate(list(setup.known.evaluation.values()))
+    rates = [None] * len(setup.sites) if model.target_rates is None else list(model.target_rates)
+    exposed = (
+        [None] * len(setup.sites) if model.exposed_by_site is None else list(model.exposed_by_site)
+    )
+    sites: list[SiteScores] = []
+    for index, site in enumerate(setup.sites):
+        queries = (site.threshold, site.test, known_rows, *novel_rows)
+        owners = np.repeat(weights[[index]], len(queries), axis=0)
+        threshold_scores, test_scores, known_scores, *novel_scores = (
+            entry.logits for entry in score_batch(owners, queries)
+        )
+        evading = _score_blends(
+            np.repeat(weights[[index]], len(novel_rows), axis=0),
+            _site_evader_jobs(model, site, threshold_scores),
+        )
+        sites.append(
+            SiteScores(
+                threshold_scores=threshold_scores,
+                test_scores=test_scores,
+                family_scores=dict(zip(novel_names, novel_scores, strict=True)),
+                known_scores=known_scores,
+                evader_scores=dict(zip(novel_names, evading, strict=True)) if evading else {},
+                target_rate=rates[index],
+                exposed_families=exposed[index],
+            )
+        )
+    return measure_detection(sites)
+
+
+def _assess_shared(shared: Sequence[TrainedModel]) -> list[DetectionQuality]:
+    if not shared:
+        return []
+    queries = [evaluation_queries(model.setup) for model in shared]
+    weights = np.stack([model.weights for model in shared])
+    owners = np.repeat(weights, [len(own) for own in queries], axis=0)
+    scored = iter(score_batch(owners, [flows for own in queries for flows in own]))
+    scores = [[next(scored).logits for _ in own] for own in queries]
+    evaders = _score_evaders(shared, scores)
+    return [
+        measure_detection(_site_scores(model, own_scores, evading))
+        for model, own_scores, evading in zip(shared, scores, evaders, strict=True)
+    ]
+
+
+@step
+def assess_models(models: Sequence[TrainedModel]) -> tuple[DetectionQuality, ...]:
+    shared = iter(_assess_shared([model for model in models if model.site_weights is None]))
+    return tuple(
+        next(shared) if model.site_weights is None else _assess_per_site(model, model.site_weights)
+        for model in models
+    )
+
+
+def _joined(parts: Sequence[Verdicts]) -> Verdicts:
+    return Verdicts(
+        flows=np.concatenate([part.flows for part in parts]),
+        labels=np.concatenate([part.labels for part in parts]),
+        inclusion=np.concatenate([part.inclusion for part in parts]),
+    )
+
+
+@step
+def assess_centralized(request: RunRequest, setup: FederationSetup) -> DetectionQuality:
+    settings = study_config()
+    per_window = site_quota(request.options.budget, settings.attacks.arrivals.window_flows)
+    rows = pool_labels(
+        LabelSources(
+            bootstrap=_joined(setup.first_labels),
+            benign_by_site=tuple(site.stream for site in setup.sites),
+            known_by_family=tuple(pool.flows for pool in setup.known.stream.values()),
+            novel_by_family=tuple(pool.flows for pool in setup.novel.stream.values()),
+        ),
+        FlowCount(setup.site_count * settings.federation.rounds * per_window),
+        open_randomness(request.seed).selection,
+    )
+    fit = centralized_trees if request.method is Method.CENTRALIZED_TREES else centralized_network
+    scores: tuple[ScoreVector, ...] = fit(rows, evaluation_queries(setup), request.seed)
+    return measure_detection(
+        _site_scores(
+            TrainedModel(
+                request,
+                setup,
+                np.empty(0, dtype=np.float32),
+                open_randomness(request.seed).evasion,
+                None,
+                None,
+                None,
+            ),
+            scores,
+            (),
+        )
+    )
 
 
 def _window_result(reading: SiteReading, found: SiteInspection | None) -> WindowResult:

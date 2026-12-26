@@ -15,9 +15,9 @@ import numpy as np
 
 from fedpatrol.config import study_config
 from fedpatrol.core import cells as cells_mod
-from fedpatrol.federation import assessment as assessment_mod
+from fedpatrol.federation import inspection as verdicts_mod
+from fedpatrol.federation import rounds as assessment_mod
 from fedpatrol.federation import rounds as rounds_mod
-from fedpatrol.federation import verdicts as verdicts_mod
 from fedpatrol.federation.rounds import FederatedRun
 from fedpatrol.federation.setup import (
     FederationSetup,

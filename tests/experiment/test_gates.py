@@ -4,24 +4,71 @@ import numpy as np
 import pytest
 
 from fedpatrol.config import study_config
-from fedpatrol.core.cells import Codebook
-from fedpatrol.core.scaling import FlowScaler
-from fedpatrol.datasets.sites import PreparedDataset
+from fedpatrol.core.cells import (
+    Codebook,
+    FlowScaler,
+)
+from fedpatrol.datasets.flows import PreparedDataset
 from fedpatrol.experiment import gates
 from fedpatrol.experiment.gates import (
     CellMap,
+    DoctorReport,
     GateReports,
     check_gates,
+    check_setup,
     find_leaks,
     inspect_dataset,
     measure_coherence,
     measure_site_differences,
 )
-from fedpatrol.paths import gate_report_path
-from fedpatrol.types import CellRadius, CellVector, Dataset, LogEvent
-from tests.support.federation import FEATURES, small_dataset
-from tests.support.raw_data import every_host_flow, write_hosts
-from tests.support.run_log import logged
+from fedpatrol.paths import (
+    doctor_report_path,
+    gate_report_path,
+    raw_source,
+)
+from fedpatrol.types import (
+    CellRadius,
+    CellVector,
+    DataIntegrityError,
+    Dataset,
+    LogEvent,
+)
+from tests.support import (
+    FEATURES,
+    every_host_flow,
+    logged,
+    runtime_text,
+    small_dataset,
+    write_hosts,
+    write_runtime_config,
+)
+
+
+def _report() -> DoctorReport:
+    check_setup()
+    return DoctorReport.model_validate_json(doctor_report_path().read_bytes())
+
+
+def test_the_report_lists_the_datasets_and_both_configuration_digests() -> None:
+    report = _report()
+    assert report.datasets == tuple(Dataset)
+    assert report.study_config != report.runtime_config
+
+
+def test_a_runtime_change_leaves_the_study_digest_alone() -> None:
+    before = _report()
+    write_runtime_config(runtime_text({"kept_run_logs": 7}))
+    after = _report()
+    assert after.runtime_config != before.runtime_config
+    assert after.study_config == before.study_config
+
+
+def test_missing_raw_data_stops_the_check_without_a_report() -> None:
+    raw_source(Dataset.TON_IOT).rmdir()
+    with pytest.raises(DataIntegrityError, match="TON-IoT"):
+        check_setup()
+    assert not doctor_report_path().exists()
+
 
 LEAKING = 2
 

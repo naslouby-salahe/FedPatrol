@@ -7,21 +7,24 @@ from fedpatrol.paths import (
     cached_record_path,
     every_source_file,
     partial_path,
-    published_figure,
-    published_table,
+    publication_file,
+    published_artifact,
+    published_root,
     raw_source,
+    reserved_copy,
     run_log_path,
+    study_report_path,
 )
 from fedpatrol.types import (
     CachedStage,
     Dataset,
-    FigureFormat,
-    FigureKind,
+    DirectoryName,
+    FamilySplit,
     FileDigest,
     FileName,
-    Measure,
-    PublishedTable,
-    StudyName,
+    PaperFile,
+    PublicationArea,
+    Study,
 )
 
 
@@ -31,18 +34,17 @@ def test_cached_work_is_filed_by_kind_and_key() -> None:
     assert cached_arrays_path(CachedStage.OUTCOMES, key) == Path("outputs/cache/outcomes/abc.npz")
 
 
-def test_everything_published_sits_in_the_results_folder_of_its_study() -> None:
-    study = StudyName("detection")
-    tables = [published_table(study, table) for table in PublishedTable]
-    figures = [
-        published_figure(study, measure, kind, extension)
-        for measure in Measure
-        for kind in FigureKind
-        for extension in FigureFormat
-    ]
-    assert {path.parent for path in (*tables, *figures)} == {Path("results/detection")}
-    assert len({*tables, *figures}) == len(tables) + len(figures)
-    assert Path("results/detection/missed_malware_summary.pdf") in figures
+def test_publication_paths_separate_outputs_and_results() -> None:
+    assert publication_file(PaperFile.CATALOG) == Path("configs/publication/catalog.json")
+    assert publication_file(PaperFile.STYLE) == Path("configs/publication/journal.mplstyle")
+    assert study_report_path(FamilySplit.VALIDATION, Study.DETECTION) == Path(
+        "outputs/studies/validation/detection.json"
+    )
+    assert published_root() == Path("results")
+    assert published_artifact(
+        published_root(), DirectoryName.FIGURES, PublicationArea.DETECTION, FileName("tradeoff")
+    ) == Path("results/figures/detection/tradeoff")
+    assert reserved_copy(Path("tmp")) == Path("tmp/saved_results")
 
 
 def test_raw_sources_sit_under_the_raw_data_folder() -> None:

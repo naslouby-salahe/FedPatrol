@@ -12,13 +12,13 @@ from pathlib import Path
 
 import numpy as np
 
-from fedpatrol.attacks.campaigns import Campaign
+from fedpatrol.attacks import Campaign
 from fedpatrol.config import study_config
-from fedpatrol.core.rounding import estimate_missed
-from fedpatrol.evaluation.metrics import _matched_threshold
-from fedpatrol.federation import assessment as assessment_mod
+from fedpatrol.core.patrol import estimate_missed
+from fedpatrol.evaluation import _matched_threshold
 from fedpatrol.federation import inspection as inspection_mod
-from fedpatrol.federation import updates as updates_mod
+from fedpatrol.federation import rounds as assessment_mod
+from fedpatrol.federation import rounds as updates_mod
 from fedpatrol.federation.rounds import FederatedRun
 from fedpatrol.federation.setup import (
     FederationSetup,
@@ -28,7 +28,7 @@ from fedpatrol.federation.setup import (
     set_up_federation,
     standard_options,
 )
-from fedpatrol.learning.network import score_batch
+from fedpatrol.learning import score_batch
 from fedpatrol.types import (
     Attack,
     Dataset,

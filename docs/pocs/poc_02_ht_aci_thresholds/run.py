@@ -27,13 +27,15 @@ from docs.pocs.harness import (  # noqa: E402
     summarize_rows,
 )
 
+from fedpatrol import evaluation as metrics_mod  # noqa: E402
 from fedpatrol.config import study_config  # noqa: E402
-from fedpatrol.evaluation import metrics as metrics_mod  # noqa: E402
-from fedpatrol.federation import assessment as assessment_mod  # noqa: E402
 from fedpatrol.federation import inspection as inspection_mod  # noqa: E402
+from fedpatrol.federation import rounds as assessment_mod  # noqa: E402
 from fedpatrol.federation import rounds as rounds_mod  # noqa: E402
-from fedpatrol.learning.network import score_batch  # noqa: E402
-from fedpatrol.learning.thresholds import conformal_threshold  # noqa: E402
+from fedpatrol.learning import (  # noqa: E402
+    conformal_threshold,
+    score_batch,
+)
 from fedpatrol.types import (  # noqa: E402
     ArrivalPattern,
     Dataset,

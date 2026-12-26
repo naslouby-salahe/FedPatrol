@@ -6,8 +6,7 @@ from typing import cast
 
 import pytest
 
-from tests.architecture.analysis.rules import SourceUnit, rule_suppressions
-from tests.architecture.analysis.source_index import (
+from tests.architecture.analysis.checks import (
     REPOSITORY_ROOT,
     SOURCE_ROOT,
     ScanError,
@@ -16,6 +15,7 @@ from tests.architecture.analysis.source_index import (
     project_table,
     scan_production,
 )
+from tests.architecture.analysis.rules import SourceUnit, rule_suppressions
 from tests.conftest import architecture_only
 
 TEST_SECONDS_BUDGET = 20
@@ -137,7 +137,7 @@ def test_full_suite_keeps_the_coverage_floor_and_architecture_only_runs_do_not()
     behavioral = (REPOSITORY_ROOT / "tests/test_cli.py").resolve()
     assert "--cov-fail-under=90" in _tool_text()
     assert architecture_only([architecture])
-    assert architecture_only([architecture.parent / "test_reachability.py"])
+    assert architecture_only([architecture.parent / "test_static_analysis.py"])
     assert not architecture_only([architecture, behavioral])
     assert not architecture_only([])
 
@@ -151,9 +151,9 @@ def test_pytest_collects_the_architecture_suite_in_the_default_command() -> None
         check=False,
     )
     assert "tests/architecture/test_domain_rules.py" in result.stdout
-    assert "tests/architecture/test_reachability.py" in result.stdout
-    assert "tests/architecture/test_size_limits.py" in result.stdout
-    assert "tests/architecture/test_logging.py" in result.stdout
+    assert "tests/architecture/test_hygiene.py" in result.stdout
+    assert "tests/architecture/test_static_analysis.py" in result.stdout
+    assert "tests/architecture/test_tooling.py" in result.stdout
 
 
 def test_semgrep_rules_scan_every_production_path_for_print() -> None:

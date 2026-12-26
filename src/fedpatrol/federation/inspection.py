@@ -1,11 +1,22 @@
 import math
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import (
+    Callable,
+    Sequence,
+)
+from dataclasses import (
+    dataclass,
+    replace,
+)
 
 import numpy as np
 
-from fedpatrol.attacks.evasion import BlendingJob, hug_boundary
-from fedpatrol.baselines.selection import (
+from fedpatrol.attacks import (
+    BlendingJob,
+    Campaign,
+    add_false_counts,
+    hug_boundary,
+)
+from fedpatrol.baselines import (
     BudgetSplit,
     Selection,
     WindowView,
@@ -14,32 +25,163 @@ from fedpatrol.baselines.selection import (
     split_window,
 )
 from fedpatrol.config import study_config
-from fedpatrol.core.cells import Codebook
-from fedpatrol.core.game import PatrolProblem, detection_strength, plan_patrol
-from fedpatrol.federation.setup import RunRequest
-from fedpatrol.federation.stream import Window
-from fedpatrol.learning.network import FlowScores, score_batch
-from fedpatrol.learning.thresholds import conformal_threshold, novelty_distance
-from fedpatrol.runtime.logs import step
+from fedpatrol.core.cells import (
+    Codebook,
+    HotCells,
+)
+from fedpatrol.core.patrol import (
+    PatrolProblem,
+    detection_strength,
+    estimate_missed,
+    plan_patrol,
+)
+from fedpatrol.evaluation import InspectionQuality
+from fedpatrol.federation.setup import (
+    RunRequest,
+    Window,
+)
+from fedpatrol.learning import (
+    DeploymentCalibration,
+    FlowScores,
+    RoundFeedback,
+    VerdictBuffer,
+    Verdicts,
+    conformal_threshold,
+    novelty_distance,
+    score_batch,
+)
+from fedpatrol.runtime.logs import (
+    emit,
+    step,
+)
 from fedpatrol.types import (
     Attack,
     BudgetShare,
+    ByteCount,
+    CalibrationRule,
+    CampaignIndex,
+    CampaignLabels,
+    CellCount,
+    CellCounts,
+    CellMask,
     CoordinationRule,
     DetectionThreshold,
     FlowCount,
+    FlowCounts,
     FlowMatrix,
+    FrozenRecord,
+    HotCellSharing,
+    ItemCount,
+    Kibibytes,
+    LabelVector,
+    LogEvent,
+    LogField,
+    LogLevel,
+    Method,
+    MissedShareEstimate,
     ModelBatch,
     ModelWeights,
     OodRule,
     PursuitRule,
     Quota,
+    RoundDelay,
+    RoundIndex,
     ScoreVector,
     SelectionMask,
     Share,
     SiteCellMask,
+    SiteCellMatrix,
     SiteCount,
     SiteIndex,
+    SiteMask,
+    SiteVector,
+    Unit,
+    VerdictDelay,
 )
+
+
+class SiteTraffic(FrozenRecord):
+    coordination: ByteCount
+    model: ByteCount
+
+
+class RunSize(FrozenRecord):
+    cells: CellCount
+    parameters: ItemCount
+    sites: SiteCount
+    site_rounds: ItemCount
+
+
+class RunTraffic(FrozenRecord):
+    coordination_kibibytes: Kibibytes
+    model_kibibytes: Kibibytes
+
+
+def has_shared_hot_cells(request: RunRequest) -> bool:
+    return request.options.sharing is HotCellSharing.SHARED and request.method in {
+        Method.FEDPATROL,
+        Method.PLANNED_PATROL,
+        Method.LOCAL_PATROL,
+        Method.RANDOM_PATROL,
+        Method.CELL_COVERAGE,
+    }
+
+
+def _patrol_planning(request: RunRequest, cells: CellCount) -> ByteCount:
+    numbers = np.dtype(np.float32).itemsize
+    if (
+        request.coordination is None
+        or request.method is Method.LOCAL_ONLY
+        or not request.options.patrol_share
+    ):
+        return ByteCount(0)
+    match request.coordination:
+        case CoordinationRule.UNCOORDINATED | CoordinationRule.UNIFORM:
+            return ByteCount(0)
+        case CoordinationRule.LINEAR:
+            profile_and_budget, rates = cells + 1, cells
+            return ByteCount(numbers * (profile_and_budget + rates))
+        case _:
+            steps = study_config().patrol.steps
+            credits_sent, prices_received = (steps + 1) * cells, steps * cells
+            chosen_step = np.dtype(np.uint32).itemsize
+            return ByteCount(numbers * (credits_sent + prices_received) + chosen_step)
+
+
+def _cell_reports(request: RunRequest, cells: CellCount) -> ByteCount:
+    if not has_shared_hot_cells(request):
+        return ByteCount(0)
+    verdict_counts = 2 * cells * np.dtype(np.uint16).itemsize
+    hot_mask = np.packbits(np.zeros(cells, dtype=np.bool_)).nbytes
+    is_visit_driven = request.method is Method.CELL_COVERAGE
+    visits = cells * np.dtype(np.uint32).itemsize if is_visit_driven else 0
+    return ByteCount(verdict_counts + hot_mask + visits)
+
+
+def traffic_per_round(request: RunRequest, size: RunSize) -> SiteTraffic:
+    one_model = size.parameters * np.dtype(np.float32).itemsize
+    flow_count = np.dtype(np.uint32).itemsize
+    is_trained = request.method not in {Method.STATIC_MODEL, Method.LOCAL_ONLY}
+    return SiteTraffic(
+        coordination=ByteCount(
+            _patrol_planning(request, size.cells) + _cell_reports(request, size.cells)
+        ),
+        model=ByteCount(2 * one_model + flow_count if is_trained else 0),
+    )
+
+
+def average_traffic(request: RunRequest, size: RunSize) -> RunTraffic:
+    each_round = traffic_per_round(request, size)
+    has_final = request.method is not Method.LOCAL_ONLY
+    final_download = (
+        size.parameters * np.dtype(np.float32).itemsize * size.sites if has_final else 0
+    )
+    model = each_round.model + final_download / size.site_rounds
+    kibibyte = Unit.BYTES_PER_KIBIBYTE
+    return RunTraffic(
+        coordination_kibibytes=Kibibytes(each_round.coordination / kibibyte),
+        model_kibibytes=Kibibytes(model / kibibyte),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,3 +383,224 @@ def inspect_windows(current: InspectionRound) -> tuple[Selection, ...]:
         select_flows(current.request.method, view, quota, current.generator)
         for view, quota in zip(current.views, current.quotas, strict=True)
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SiteInspection:
+    site: SiteIndex
+    window: Window
+    selection: Selection
+    reported: LabelVector
+    alerted: SelectionMask
+
+    @property
+    def verdicts(self) -> Verdicts:
+        chosen = self.selection.mask
+        return Verdicts(
+            self.window.flows[chosen], self.reported[chosen], self.selection.inclusion[chosen]
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class _Delivery:
+    due: RoundIndex
+    inspection: SiteInspection
+
+
+def reported_labels(
+    window: Window, wrong_share: Share, generator: np.random.Generator
+) -> LabelVector:
+    return window.malicious ^ (generator.random(len(window.malicious)) < wrong_share)
+
+
+class VerdictDesk:
+    def __init__(self, request: RunRequest, dishonest: SiteMask, cells: CellCount) -> None:
+        self._request: RunRequest = request
+        self._dishonest: SiteMask = dishonest
+        self._hot: HotCells = HotCells(cells)
+        self._pending: list[_Delivery] = []
+        self.visits: CellCounts = np.zeros(cells, dtype=np.float64)
+        has_propensities = request.method in {Method.FEDPATROL, Method.PLANNED_PATROL}
+        rule = request.options.calibration if has_propensities else CalibrationRule.FIXED
+        self.calibration: DeploymentCalibration = DeploymentCalibration(
+            rule, SiteCount(len(dishonest))
+        )
+
+    def hot_cells(self) -> CellMask:
+        hot = self._hot.mask()
+        return hot if has_shared_hot_cells(self._request) else np.zeros_like(hot)
+
+    def submit(self, round_index: RoundIndex, inspections: Sequence[SiteInspection]) -> None:
+        due = RoundIndex(round_index + self._request.options.verdict_delay)
+        self._pending.extend(_Delivery(due, inspection) for inspection in inspections)
+        for inspection in inspections:
+            self.visits += self._count(inspection, inspection.selection.mask)
+
+    def settle(
+        self,
+        round_index: RoundIndex,
+        present: SiteMask,
+        buffers: Sequence[VerdictBuffer],
+        generator: np.random.Generator,
+    ) -> None:
+        arrived = [
+            delivery.inspection
+            for delivery in self._pending
+            if delivery.due <= round_index and present[delivery.inspection.site]
+        ]
+        self._pending = [
+            delivery
+            for delivery in self._pending
+            if delivery.due > round_index or not present[delivery.inspection.site]
+        ]
+        malicious = self._empty_reports(SiteCount(len(present)))
+        benign = self._empty_reports(SiteCount(len(present)))
+        for inspection in arrived:
+            buffers[inspection.site].add(inspection.verdicts)
+            chosen = inspection.selection.mask
+            self.calibration.update(
+                inspection.site,
+                RoundFeedback(
+                    alerted=inspection.alerted,
+                    inspected=chosen,
+                    inclusion=inspection.selection.inclusion,
+                    reported=inspection.reported,
+                ),
+            )
+            malicious[inspection.site] += self._count(inspection, chosen & inspection.reported)
+            benign[inspection.site] += self._count(inspection, chosen & ~inspection.reported)
+        malicious = add_false_counts(malicious, self._dishonest, generator)
+        malicious[~present] = 0
+        if arrived:
+            self._hot.update(malicious, benign)
+
+    def _empty_reports(self, sites: SiteCount) -> SiteCellMatrix:
+        return np.zeros((sites, len(self.visits)), dtype=np.float64)
+
+    def _count(self, inspection: SiteInspection, rows: LabelVector) -> CellCounts:
+        counts = np.bincount(inspection.window.cells[rows], minlength=len(self.visits))
+        return counts.astype(np.float64)
+
+
+@dataclass(frozen=True, slots=True)
+class WindowResult:
+    campaigns: CampaignLabels
+    alerted: SelectionMask
+    inspected: SelectionMask
+    confirmed: SelectionMask
+
+
+class InspectionTally:
+    def __init__(
+        self, campaigns: Sequence[Campaign], delay: VerdictDelay, sites: SiteCount
+    ) -> None:
+        self._campaigns: tuple[Campaign, ...] = tuple(campaigns)
+        self._delay: VerdictDelay = delay
+        self._discovered: dict[CampaignIndex, RoundIndex] = {}
+        self._novel: FlowCount = FlowCount(0)
+        self._missed: FlowCount = FlowCount(0)
+        self._inspected: FlowCount = FlowCount(0)
+        self._shares: list[Share] = []
+        self._violations: list[Share] = []
+        self._estimated: list[MissedShareEstimate] = []
+        self._quiet: list[Share] = []
+        self._ht_num: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._ht_den: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._false_alerts: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._true_ben: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._site_rounds: FlowCounts = np.zeros(sites, dtype=np.int64)
+
+    def add_window(self, result: WindowResult, round_index: RoundIndex) -> None:
+        novel = result.campaigns >= 0
+        confirmed = novel & result.confirmed
+        missed = novel & ~result.alerted & ~confirmed
+        self._novel = FlowCount(self._novel + len(np.flatnonzero(novel)))
+        self._missed = FlowCount(self._missed + len(np.flatnonzero(missed)))
+        inspected = novel & result.inspected
+        self._inspected = FlowCount(self._inspected + len(np.flatnonzero(inspected)))
+        known_from = RoundIndex(round_index + self._delay)
+        if known_from >= study_config().federation.rounds:
+            return
+        for index in range(len(self._campaigns)):
+            if np.any(np.isin(result.campaigns[confirmed], index)):
+                _ = self._discovered.setdefault(CampaignIndex(index), known_from)
+
+    def add_budget(self, inspected: SelectionMask, quota: Quota) -> None:
+        flows, used = len(inspected), np.count_nonzero(inspected)
+        self._shares.append(Share(used / flows))
+        self._violations.append(Share(max(used - quota, 0) / flows))
+
+    def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
+        selection = inspection.selection
+        truth = inspection.window.malicious
+        self._estimated.append(
+            estimate_missed(selection.mask, selection.inclusion, inspection.reported, alerted)
+        )
+        self._quiet.append(Share(np.mean(truth & ~alerted)))
+        flows = len(alerted)
+        if not flows:
+            return
+        site = inspection.site
+        settings = study_config().detection
+        positives = selection.mask & inspection.reported
+        weights = 1 / np.maximum(selection.inclusion[positives], settings.propensity_floor)
+        self._ht_num[site] += (
+            np.count_nonzero(alerted) - np.sum(weights * alerted[positives])
+        ) / flows
+        self._ht_den[site] += 1 - np.sum(weights) / flows
+        benign = ~truth
+        self._false_alerts[site] += np.count_nonzero(alerted & benign)
+        self._true_ben[site] += np.count_nonzero(benign)
+        self._site_rounds[site] += 1
+
+    def _audit_errors(self) -> tuple[Share, Share]:
+        quiet_error = (
+            Share(abs(np.mean(self._estimated) - np.mean(self._quiet)))
+            if self._estimated
+            else Share(0)
+        )
+        seen = self._site_rounds > 0
+        if not np.any(seen):
+            return Share(0), quiet_error
+        floor = study_config().detection.denominator_floor
+        rounds = self._site_rounds[seen]
+        estimated = np.clip(
+            (self._ht_num[seen] / rounds) / np.maximum(self._ht_den[seen] / rounds, floor), 0, 1
+        )
+        actual = self._false_alerts[seen] / np.maximum(self._true_ben[seen], 1)
+        return Share(np.mean(np.abs(estimated - actual))), quiet_error
+
+    def report_estimate(self, method: Method) -> None:
+        if not self._estimated:
+            return
+        fields = {
+            LogField.METHOD: method,
+            LogField.ESTIMATED: MissedShareEstimate(np.mean(self._estimated)),
+            LogField.ACTUAL: Share(np.mean(self._quiet)),
+        }
+        emit(LogLevel.DEBUG, LogEvent.QUIET_MALWARE_ESTIMATED, fields)
+
+    def _delays(self) -> list[RoundDelay]:
+        horizon = study_config().federation.rounds
+        return [
+            RoundDelay(self._discovered.get(CampaignIndex(index), horizon) - campaign.start)
+            for index, campaign in enumerate(self._campaigns)
+        ]
+
+    def quality(self, traffic: RunTraffic) -> InspectionQuality:
+        novel = max(self._novel, 1)
+        fpr_error, quiet_error = self._audit_errors()
+        return InspectionQuality(
+            novel_flows=self._novel,
+            missed_malware=Share(self._missed / novel),
+            inspected_malware=Share(self._inspected / novel),
+            discovery_delay=RoundDelay(np.mean(self._delays())),
+            undiscovered_families=Share(1 - len(self._discovered) / len(self._campaigns)),
+            mean_inspected_share=Share(np.mean(self._shares)),
+            mean_budget_violation=Share(np.mean(self._violations)),
+            largest_budget_violation=max(self._violations),
+            fpr_audit_error=fpr_error,
+            quiet_audit_error=quiet_error,
+            coordination_kibibytes=traffic.coordination_kibibytes,
+            model_kibibytes=traffic.model_kibibytes,
+        )

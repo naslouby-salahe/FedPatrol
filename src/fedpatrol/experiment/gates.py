@@ -4,16 +4,42 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from fedpatrol.config import study_config
-from fedpatrol.core.cells import Codebook, cell_profile, fit_codebook
-from fedpatrol.core.game import PatrolProblem, best_response, coverage_credit, detection_strength
-from fedpatrol.core.scaling import FlowScaler, fit_scaler
-from fedpatrol.datasets.prepare import prepare_dataset
-from fedpatrol.datasets.sites import PreparedDataset
-from fedpatrol.paths import gate_report_path
-from fedpatrol.runtime.logs import emit, stage, step
-from fedpatrol.runtime.parallel import run_in_processes
-from fedpatrol.runtime.storage import fingerprint, write_record
+from fedpatrol.config import (
+    runtime_settings,
+    study_config,
+)
+from fedpatrol.core.cells import (
+    Codebook,
+    FlowScaler,
+    cell_profile,
+    fit_codebook,
+    fit_scaler,
+)
+from fedpatrol.core.patrol import (
+    PatrolProblem,
+    best_response,
+    coverage_credit,
+    detection_strength,
+)
+from fedpatrol.datasets.flows import PreparedDataset
+from fedpatrol.datasets.prepare import (
+    prepare_dataset,
+    require_raw_sources,
+)
+from fedpatrol.paths import (
+    doctor_report_path,
+    gate_report_path,
+)
+from fedpatrol.runtime.execution import (
+    fingerprint,
+    run_in_processes,
+    write_record,
+)
+from fedpatrol.runtime.logs import (
+    emit,
+    stage,
+    step,
+)
 from fedpatrol.types import (
     CellVector,
     Dataset,
@@ -34,6 +60,22 @@ from fedpatrol.types import (
     SiteCellMatrix,
     SiteCount,
 )
+
+
+class DoctorReport(FrozenRecord):
+    datasets: tuple[Dataset, ...]
+    study_config: FileDigest
+    runtime_config: FileDigest
+
+
+@stage
+def check_setup() -> None:
+    report = DoctorReport(
+        datasets=require_raw_sources(),
+        study_config=fingerprint(study_config()),
+        runtime_config=fingerprint(runtime_settings()),
+    )
+    write_record(doctor_report_path(), report)
 
 
 class FeatureLeak(FrozenRecord):

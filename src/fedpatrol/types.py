@@ -18,7 +18,8 @@ FileName = NewType("FileName", str)
 OperationName = NewType("OperationName", str)
 ArrayName = NewType("ArrayName", str)
 DisplayText = NewType("DisplayText", str)
-FigureBytes = NewType("FigureBytes", bytes)
+PaperLabel = NewType("PaperLabel", str)
+RelationName = NewType("RelationName", str)
 StudyName = NewType("StudyName", str)
 TableText = NewType("TableText", str)
 SiteName = NewType("SiteName", str)
@@ -370,23 +371,18 @@ class EffectSize(FiniteFloat):
     highest: ClassVar[float] = 1
 
 
-class FigureLength(PositiveFloat):
-    pass
-
-
-class FigureResolution(PositiveInt):
-    pass
-
-
-class TickCount(PositiveInt):
-    pass
-
-
-class TickMultiple(PositiveInt):
-    pass
-
-
 class DecimalPlaces(NonNegativeInt):
+    pass
+
+
+class Switch(NonNegativeInt):
+    def __new__(cls, value: int) -> Self:
+        if value > 1:
+            raise InvalidValueError(f"{cls.__name__} must be true or false, not {value}")
+        return super().__new__(cls, value)
+
+
+class Coordinate(FiniteFloat):
     pass
 
 
@@ -699,60 +695,97 @@ class ComparisonDirection(StrEnum):
 class TableEntry(StrEnum):
     MISSING = "missing"
     NOT_MEASURED = "not measured"
-    NOT_AVAILABLE = "not available"
     NO_LEVEL = "none"
 
 
-class TableMark(StrEnum):
-    NEW_LINE = "\n"
-    LATEX_COLUMN = " & "
-    LATEX_ROW_END = " \\\\"
+class PaperFile(StrEnum):
+    CATALOG = "catalog.json"
+    STYLE = "journal.mplstyle"
 
 
-class PublishedTable(StrEnum):
-    RUNS = "runs.csv"
-    SUMMARY = "summary.csv"
-    COMPARISONS = "comparisons.csv"
-    MISSING_RUNS = "missing_runs.csv"
-    SUMMARY_LATEX = "summary.tex"
-    COMPARISONS_LATEX = "comparisons.tex"
+class Extension(StrEnum):
+    PDF = ".pdf"
+    SVG = ".svg"
+    PNG = ".png"
+    CSV = ".csv"
+    TEX = ".tex"
 
 
-class FigureKind(StrEnum):
-    SUMMARY = "summary"
-    COMPARISON = "comparison"
+class Geometry(StrEnum):
+    STEP = "step"
+    LINE = "line"
+    DOT = "dot"
+    STRIP = "strip"
+    RANGE = "range"
+    LINK = "link"
+    MATRIX = "matrix"
+    DRAWING = "drawing"
 
 
-class FigureFormat(StrEnum):
-    PDF = "pdf"
-    PNG = "png"
-
-
-class DrawingElement(StrEnum):
-    DRAWING = "svg"
-    GROUP = "g"
+class Element(StrEnum):
     TEXT = "text"
-    PATH = "path"
-    CIRCLE = "circle"
-    BACKGROUND = "rect"
+    ARROW = "arrow"
+    RULE = "rule"
+    DOT = "dot"
 
 
-class DrawingNamespace(StrEnum):
-    SVG = "http://www.w3.org/2000/svg"
+class Ink(StrEnum):
+    BLUE = "#124e84"
+    RED = "#af451d"
+    TEAL = "#128177"
+    BLACK = "#1d2632"
+    GREY = "#556273"
+    GRID = "#dbe0e5"
 
 
-class TextAnchor(StrEnum):
-    START = "start"
-    MIDDLE = "middle"
-    END = "end"
+class Alignment(StrEnum):
+    LEFT = "left"
+    CENTER = "center"
+    RIGHT = "right"
 
 
-class FigureColor(StrEnum):
-    REFERENCE = "#257de0"
-    COMPARATOR = "#666666"
-    TEXT = "#191919"
-    GRID = "#e7e7e7"
-    SURFACE = "#ffffff"
+class LabelWeight(StrEnum):
+    REGULAR = "normal"
+    BOLD = "bold"
+
+
+class LineStyle(StrEnum):
+    DASH = "--"
+    NO_LINE = "none"
+
+
+class AxisScale(StrEnum):
+    LINEAR = "linear"
+    LOG = "log"
+
+
+class ArrowOption(StrEnum):
+    STYLE = "arrowstyle"
+    WIDTH = "lw"
+    INK = "color"
+
+
+class ExportDate(StrEnum):
+    PDF = "CreationDate"
+    SVG = "Date"
+
+
+class TableFormat(StrEnum):
+    EMPHASIS = "!"
+    NEW_LINE = "\n"
+
+
+class PublicationArea(StrEnum):
+    METHODOLOGY = "methodology"
+    DATASETS = "datasets"
+    DETECTION = "detection"
+    COMPONENTS = "components"
+    BUDGETS = "budgets"
+    HETEROGENEITY = "heterogeneity"
+    ROBUSTNESS = "robustness"
+    LEARNERS = "learners"
+    SCALING = "scaling"
+    REPRODUCIBILITY = "reproducibility"
 
 
 class SourcePattern(StrEnum):
@@ -847,6 +880,11 @@ class DirectoryName(StrEnum):
     GIT = ".git"
     CACHE = "cache"
     RESULTS = "results"
+    PUBLICATION = "publication"
+    STUDIES = "studies"
+    FIGURES = "figures"
+    TABLES = "tables"
+    BACKUP = "saved_results"
     PREPARED = "prepared"
     DATASETS = "datasets"
     SPILL = "spill"
@@ -944,3 +982,7 @@ type SiteVector = NDArray[np.float64]
 type CampaignLabels = NDArray[np.int64]
 type GroupSizes = NDArray[np.int64]
 type BlendVector = NDArray[np.float32]
+type PaperRow = tuple[PaperLabel, ...]
+type PointRow = tuple[Coordinate, Coordinate, PaperLabel, PaperLabel]
+type NumericValue = Measurement | Share | DividendRatio | Probability | EffectSize
+type RangeCenter = Measurement | Share | DividendRatio

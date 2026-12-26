@@ -32,8 +32,6 @@ from fedpatrol.types import (
     FamilyName,
     FeatureName,
     FeatureSpread,
-    FigureLength,
-    FigureResolution,
     FileName,
     FlowCount,
     FlowMeasure,
@@ -70,8 +68,6 @@ from fedpatrol.types import (
     Study,
     SuspicionSlope,
     TextEncoding,
-    TickCount,
-    TickMultiple,
     Tolerance,
     TreeCount,
     VerdictCapacity,
@@ -273,20 +269,6 @@ class StatisticsSettings(FrozenRecord):
         return self
 
 
-class FigureSettings(FrozenRecord):
-    panel_width: FigureLength
-    panel_gap: FigureLength
-    label_width: FigureLength
-    row_height: FigureLength
-    font: DisplayText
-    font_size: FigureLength
-    marker_size: FigureLength
-    line_width: FigureLength
-    resolution: FigureResolution
-    tick_count: TickCount
-    tick_multiples: tuple[TickMultiple, ...]
-
-
 class ReportingSettings(FrozenRecord):
     paper_measures: Mapping[Measure, DisplayText]
     dataset_labels: Mapping[Dataset, DisplayText]
@@ -294,7 +276,6 @@ class ReportingSettings(FrozenRecord):
     attack_labels: Mapping[Attack, DisplayText]
     condition_labels: Mapping[Setting, DisplayText]
     secondary_datasets: Mapping[Dataset, DisplayText]
-    figures: FigureSettings
 
     @model_validator(mode="after")
     def everything_reported_has_a_label(self) -> Self:

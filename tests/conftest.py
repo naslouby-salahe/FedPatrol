@@ -8,7 +8,12 @@ import pytest
 import structlog
 
 from fedpatrol.runtime.logs import close_logging, configure_logging
-from tests.support.workspace import create_raw_sources, write_runtime_config, write_study_config
+from tests.support import (
+    create_raw_sources,
+    write_publication_config,
+    write_runtime_config,
+    write_study_config,
+)
 
 for _variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     _ = os.environ.setdefault(_variable, "1")
@@ -21,6 +26,7 @@ def isolated_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[No
     monkeypatch.chdir(tmp_path)
     write_runtime_config()
     write_study_config()
+    write_publication_config()
     create_raw_sources()
     configure_logging()
     yield
