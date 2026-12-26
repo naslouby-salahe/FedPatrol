@@ -109,15 +109,34 @@ def test_site_disparity_weights_sites_once_despite_unequal_family_counts() -> No
     detection = run.detection.model_copy(
         update={"families": families, "false_positive_rate": 0.125}
     )
-    write_study_record(Study.DETECTION, (run.model_copy(update={"detection": detection}),))
+    assert run.inspection is not None
+    empty = AuditEvidence.model_validate(dict.fromkeys(AuditEvidence.model_fields, 0))
+    audits = (
+        empty.model_copy(update={"true_benign": 2, "false_alerts": 1}),
+        empty.model_copy(update={"site": 1, "true_benign": 4, "false_alerts": 0}),
+    )
+    measured = run.inspection.model_copy(update={"audits": audits})
+    runs = tuple(
+        run.model_copy(update={"method": method, "detection": detection, "inspection": inspection})
+        for method, inspection in ((Method.FEDPATROL, measured), (Method.CENTRALIZED_NETWORK, None))
+    )
+    write_study_record(Study.DETECTION, runs)
     with duckdb.connect() as db:
         store = prepare_database(db, FamilySplit.VALIDATION).store
     table = store.tables[RelationName("site_operating_points")]
-    assert len(table.rows) == 2
+    assert len(table.rows) == 4
     for item in table.rows:
         row = dict(zip(map(str, table.columns), item, strict=True))
         assert float(row["run_max_site_fpr"]) == 0.25
         assert float(row["run_max_minus_mean_site_fpr"]) == 0.125
+        if row["method"] == Method.FEDPATROL:
+            assert row["run_stream_sites"] == "2"
+            assert float(row["run_max_site_stream_fpr"]) == 0.5
+            assert float(row["run_max_minus_mean_site_stream_fpr"]) == 0.25
+        else:
+            assert row["run_stream_sites"] == "0"
+            assert row["run_max_site_stream_fpr"] == TableEntry.NOT_MEASURED
+            assert row["run_max_minus_mean_site_stream_fpr"] == TableEntry.NOT_MEASURED
 
 
 def test_round_increments_use_the_current_window_denominator() -> None:

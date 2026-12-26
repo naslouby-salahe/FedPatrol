@@ -26,6 +26,7 @@ from fedpatrol.types import (
     PaperLabel,
     PaperRow,
     RelationName,
+    Share,
     SiteIndex,
     Study,
     TableEntry,
@@ -303,6 +304,13 @@ def _sensitivity(family: FamilyEvidence, counts: tuple[BenignOverlap, ...]) -> P
     return (*site.bounds(family.false_positives), *site.resolution(family.target_rate))
 
 
+def _disparity(rates: list[Share]) -> PaperRow:
+    if not rates:
+        return (PaperLabel(TableEntry.NOT_MEASURED), PaperLabel(TableEntry.NOT_MEASURED))
+    peak = max(rates)
+    return (PaperLabel(f"{peak:.17g}"), PaperLabel(f"{peak - fmean(rates):.17g}"))
+
+
 def _site_points(
     run: RunOutcome, key: PaperRow, counts: tuple[BenignOverlap, ...]
 ) -> list[PaperRow]:
@@ -312,15 +320,17 @@ def _site_points(
         groups.setdefault(family.site, []).append(family)
     if not groups:
         return []
-    rates = [fs[0].false_positives / fs[0].benign_count for fs in groups.values()]
-    peak = max(rates)
-    disparity = (PaperLabel(f"{peak:.17g}"), PaperLabel(f"{peak - fmean(rates):.17g}"))
+    held = _disparity([Share(fs[0].false_positives / fs[0].benign_count) for fs in groups.values()])
+    stream = [Share(a.false_alerts / a.true_benign) for a in audits.values() if a.true_benign > 0]
+    online = _disparity(stream)
     rows: list[PaperRow] = []
     for site, families in groups.items():
         rows.append(
             (
                 *_site_row(families, audits.get(site), key),
-                *disparity,
+                *held,
+                PaperLabel(f"{len(stream)}"),
+                *online,
                 *_sensitivity(families[0], counts),
             )
         )
@@ -407,6 +417,9 @@ def workload_table(store: PublicationStore, rows: list[PaperRow], points: list[P
         "strict_matched_detection",
         "run_max_site_fpr",
         "run_max_minus_mean_site_fpr",
+        "run_stream_sites",
+        "run_max_site_stream_fpr",
+        "run_max_minus_mean_site_stream_fpr",
         *_overlap_columns(),
     )
     store.write_table(
