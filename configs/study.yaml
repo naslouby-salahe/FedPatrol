@@ -150,10 +150,15 @@ statistics:
     - conformal_deferral
     - score_and_random
     - score_ranking
-  compared_measures: [missed_malware, novel_detection, matched_detection, false_positive_rate, quiet_audit_error, fpr_audit_error, projected_fpr_audit_error]
+  compared_measures: [missed_malware, novel_detection, matched_detection, false_positive_rate, quiet_audit_error, fpr_audit_error, projected_fpr_audit_error,
+    fixed_false_positive_rate, fixed_novel_detection, horizon_missed_malware, stream_false_positive_rate]
 reporting:
   paper_measures:
     missed_malware: Missed malware
+    horizon_missed_malware: Missed at horizon
+    stream_false_positive_rate: Stream false positive rate
+    fixed_novel_detection: Fixed threshold detection
+    fixed_false_positive_rate: Fixed threshold FPR
     novel_detection: Detection at site threshold
     matched_detection: Detection at matched 5% false positives
     quiet_audit_error: Quiet malware audit error
@@ -203,6 +208,8 @@ reporting:
     coordinated_patrol: Coordinated patrol
     no_memory: No verdict memory
     no_discount: No alert discount
+    model_alerts: Model alerts alone
+    final_model_only: Final model alone
     symmetric_feedback: Symmetric feedback
     no_second_opinion: Shared model only
     no_spreading: No spreading of doubtful flows
@@ -320,6 +327,8 @@ learning:
     variance_floor_share: 0.05
     variance_floor: 1.0e-3
 detection:
+  anchor_share: 0.5
+  anchor_limit: 1.0
   false_positive_rate: 0.05
   strict_false_positive_rate: 0.01
   smallest_target_rate: 0.005

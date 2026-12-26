@@ -127,6 +127,9 @@ def _detection_range_plots(store: PublicationStore, bundle: StudyBundle) -> None
     measure_prefixes = (
         (Measure.MISSED_MALWARE, "plot_det_missed"),
         (Measure.NOVEL_DETECTION, "plot_det_novel"),
+        (Measure.FIXED_NOVEL_DETECTION, "plot_det_fixed_recall"),
+        (Measure.FIXED_FALSE_POSITIVE_RATE, "plot_det_fixed_fpr"),
+        (Measure.STREAM_FALSE_POSITIVE_RATE, "plot_det_stream_fpr"),
         (Measure.MATCHED_DETECTION, "plot_det_matched"),
         (Measure.FALSE_POSITIVE_RATE, "plot_det_fpr"),
         (Measure.STRICT_MATCHED_DETECTION, "plot_det_strict"),
@@ -630,6 +633,10 @@ def _robustness_plots(store: PublicationStore, bundle: StudyBundle) -> None:
                 RelationName(f"plot_rob_{setting}_{dataset}"),
                 _sweep_points(bundle, dataset, setting, Measure.MISSED_MALWARE),
             )
+        store.write_points(
+            RelationName(f"plot_rob_horizon_{dataset}"),
+            _sweep_points(bundle, dataset, Setting.VERDICT_DELAY, Measure.HORIZON_MISSED_MALWARE),
+        )
         fpr_pts = [
             (
                 Coordinate(item.mean),

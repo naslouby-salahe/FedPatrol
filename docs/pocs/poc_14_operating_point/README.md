@@ -1,0 +1,17 @@
+# Combined operating point replay
+
+From the repository root with the locked environment and prepared validation snapshots, run one paired case.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  .venv/bin/python -B -m docs.pocs.poc_14_operating_point.run \
+  --dataset nbaiot --seed 7 --attack informed_boundary
+```
+
+Choose development seeds 1 through 10, datasets `ton_iot`, `gotham` or `nbaiot`, and scenarios `camouflage` or `informed_boundary`. PoC 10 fixes the split to validation and checks the 5% inspection budget.
+
+Two independent FedPatrol instances share a starting setup and seed. The baseline recreates the scientific settings of `74a35df` in the current simulator by switching to model-only alerts and setting checkpoint weight to zero before the first round. The combined arm uses standard verdict-memory alerts and checkpoint scoring. The replay verifies site inspection masks, quota fulfillment, cumulative novel arrivals, inspected novel counts and final model weights. At each round the cumulative reduction in misses must equal the sum of additional novel detections.
+
+Each case replaces `outputs/pocs/operating_point/<dataset>-<seed>-<attack>.json`. Compare the raw extra alerts, extra false positives and recovered novel flows in `differences`. Rate changes are combined minus baseline in percentage points. The stream false-positive rate measures the operational alert cost. The separate held-out false-positive rate measures detector performance at evaluation. Use PoC 13 to isolate checkpoint scoring. A paired case is development evidence only.
+
+After all 24 paired cases for seeds 7 through 10, run `.venv/bin/python -B -m docs.pocs.poc_14_operating_point.summarize`. It checks the current code and configuration, consistency of each dataset digest, quotas and cumulative counts. The output gives equal weight to each available case within each group. Rates are percentages. The evader diagnostic is defined only for informed-boundary cases.

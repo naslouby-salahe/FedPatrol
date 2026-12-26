@@ -56,6 +56,7 @@ from fedpatrol.learning import (
 from fedpatrol.runtime.execution import reuse_arrays
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
+    AlertRule,
     ArrayName,
     ArrivalPattern,
     Attack,
@@ -119,6 +120,8 @@ class RunOptions(FrozenRecord):
     patrol_share: Share
     pursuit: PursuitRule
     ood: OodRule
+    alert: AlertRule
+    anchor_share: Share
     calibration: CalibrationRule
     learner: LearnerRule
     proximity: Proximity
@@ -235,6 +238,8 @@ def standard_options() -> RunOptions:
         patrol_share=settings.patrol.patrol_share,
         pursuit=PursuitRule.PRIORITY_CLUSTERED,
         ood=OodRule.LOCAL_MANIFOLD,
+        alert=AlertRule.VERDICT_MEMORY,
+        anchor_share=settings.detection.anchor_share,
         calibration=CalibrationRule.ASYMMETRIC,
         learner=LearnerRule.BUFFERED,
         proximity=Proximity(0),

@@ -37,6 +37,7 @@ from fedpatrol.federation.setup import (
 from fedpatrol.paths import study_report_path
 from fedpatrol.runtime.execution import fingerprint
 from fedpatrol.types import (
+    AlertRule,
     ArrivalPattern,
     Attack,
     CalibrationRule,
@@ -272,6 +273,8 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
     Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},
+    Setting.MODEL_ALERTS: {RunOption.ALERT: AlertRule.MODEL_ONLY},
+    Setting.FINAL_MODEL_ONLY: {RunOption.ANCHOR_SHARE: 0},
     Setting.SYMMETRIC_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.COMPLEMENTARY_HT},
     Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
     Setting.DOUBT_SPREADING: {RunOption.PURSUIT: PursuitRule.SECOND_OPINION},

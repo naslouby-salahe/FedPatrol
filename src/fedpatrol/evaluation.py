@@ -1,3 +1,4 @@
+import math
 from collections import defaultdict
 from collections.abc import (
     Collection,
@@ -70,6 +71,14 @@ class FamilyEvidence(FrozenRecord):
     matched: FlowCount
     target_rate: FalsePositiveRate | None
     exposed: Share | None
+    strict_matched_false_positives: FlowCount
+    strict_matched: FlowCount
+    matched_benign_ties: FlowCount
+    strict_matched_benign_ties: FlowCount
+    known_count: FlowCount
+    known_matched: FlowCount
+    evader_count: FlowCount | None
+    evader_matched: FlowCount | None
 
 
 class RoundEvidence(FrozenRecord):
@@ -82,11 +91,16 @@ class RoundEvidence(FrozenRecord):
     eligible: FlowCount
     unsupported: FlowCount
     absent: FlowCount
+    extra_alerts: FlowCount
+    extra_false_positives: FlowCount
+    extra_novel_caught: FlowCount
 
 
 class DetectionQuality(FrozenRecord):
     families: tuple[FamilyEvidence, ...]
     false_positive_rate: Share
+    fixed_false_positive_rate: Share
+    fixed_novel_detection: Share
     strict_false_positive_rate: Share
     novel_detection: Share
     strict_novel_detection: Share
@@ -102,9 +116,28 @@ class DetectionQuality(FrozenRecord):
     unexposed_peer_detection: Share | None
 
 
+class AuditEvidence(FrozenRecord):
+    site: SiteIndex
+    site_rounds: ItemCount
+    eligible: FlowCount
+    unsupported: FlowCount
+    ht_numerator: Measurement
+    ht_denominator: Measurement
+    projected_numerator: Measurement
+    projected_denominator: Measurement
+    false_alerts: Measurement
+    true_benign: Measurement
+    quiet_estimated: Measurement
+    quiet_actual: Measurement
+    quiet_absolute_error: Measurement
+
+
 class InspectionQuality(FrozenRecord):
+    audits: tuple[AuditEvidence, ...]
     rounds: tuple[RoundEvidence, ...]
     novel_flows: FlowCount
+    horizon_missed_malware: Share
+    stream_false_positive_rate: Share | None
     missed_malware: Share
     inspected_malware: Share
     discovery_delay: RoundDelay
@@ -311,13 +344,28 @@ def _at_matched_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate)
     return _SiteAlerts(tuple(sites), tuple(thresholds))
 
 
-def _family_evidence(own: _SiteAlerts, matched: _SiteAlerts) -> tuple[FamilyEvidence, ...]:
+def _benign_ties(scores: ScoreVector, threshold: DetectionThreshold) -> FlowCount:
+    quantile = math.nextafter(threshold, -math.inf)
+    return FlowCount(np.count_nonzero(np.equal(scores, quantile)).item())
+
+
+def _family_evidence(
+    own: _SiteAlerts, matched: _SiteAlerts, strict: _SiteAlerts
+) -> tuple[FamilyEvidence, ...]:
     rows: list[FamilyEvidence] = []
     for index, site in enumerate(own.sites):
         threshold = own.thresholds[index]
         cutoff = matched.thresholds[index]
         exposed = site.exposed_families
+        strict_cutoff = strict.thresholds[index]
+        ties = _benign_ties(site.test_scores, cutoff)
+        strict_ties = _benign_ties(site.test_scores, strict_cutoff)
+        known = FlowCount(np.count_nonzero(site.known_scores >= cutoff).item())
+        strict_false_positives = FlowCount(
+            np.count_nonzero(site.test_scores >= strict_cutoff).item()
+        )
         for family, scores in site.family_scores.items():
+            evaders = site.evader_scores.get(family)
             rows.append(
                 FamilyEvidence(
                     site=SiteIndex(index),
@@ -334,6 +382,16 @@ def _family_evidence(own: _SiteAlerts, matched: _SiteAlerts) -> tuple[FamilyEvid
                     matched=FlowCount(np.count_nonzero(scores >= cutoff).item()),
                     target_rate=site.target_rate,
                     exposed=None if exposed is None else Share(1 if family in exposed else 0),
+                    strict_matched_false_positives=strict_false_positives,
+                    strict_matched=FlowCount(np.count_nonzero(scores >= strict_cutoff).item()),
+                    matched_benign_ties=ties,
+                    strict_matched_benign_ties=strict_ties,
+                    known_count=FlowCount(len(site.known_scores)),
+                    known_matched=known,
+                    evader_count=None if evaders is None else FlowCount(len(evaders)),
+                    evader_matched=None
+                    if evaders is None
+                    else FlowCount(np.count_nonzero(evaders >= cutoff).item()),
                 )
             )
     return tuple(rows)
@@ -345,17 +403,21 @@ def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
     rates = study_config().detection
     usual, strict = rates.false_positive_rate, rates.strict_false_positive_rate
     own = _at_calibrated_thresholds(sites, usual)
+    fixed = _at_own_thresholds(sites, usual)
     own_strict = _at_own_thresholds(sites, strict)
     matched = _at_matched_thresholds(sites, usual)
+    strict_matched = _at_matched_thresholds(sites, strict)
     rankings = [_site_rankings(site) for site in sites]
     return DetectionQuality(
-        families=_family_evidence(own, matched),
+        families=_family_evidence(own, matched, strict_matched),
         false_positive_rate=own.false_positives,
+        fixed_false_positive_rate=fixed.false_positives,
+        fixed_novel_detection=fixed.novel_detection,
         strict_false_positive_rate=own_strict.false_positives,
         novel_detection=own.novel_detection,
         strict_novel_detection=own_strict.novel_detection,
         matched_detection=matched.novel_detection,
-        strict_matched_detection=_at_matched_thresholds(sites, strict).novel_detection,
+        strict_matched_detection=strict_matched.novel_detection,
         weakest_family_detection=_average(shares.min() for shares in matched.novel_by_site),
         ranking_quality=_average(_average(each.ranking for each in site) for site in rankings),
         precision_quality=_average(_average(each.precision for each in site) for site in rankings),
@@ -508,6 +570,8 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
     detection, inspection = outcome.detection, outcome.inspection
     found = {
         Measure.FALSE_POSITIVE_RATE: detection.false_positive_rate,
+        Measure.FIXED_FALSE_POSITIVE_RATE: detection.fixed_false_positive_rate,
+        Measure.FIXED_NOVEL_DETECTION: detection.fixed_novel_detection,
         Measure.STRICT_FALSE_POSITIVE_RATE: detection.strict_false_positive_rate,
         Measure.NOVEL_DETECTION: detection.novel_detection,
         Measure.STRICT_NOVEL_DETECTION: detection.strict_novel_detection,
@@ -526,6 +590,8 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
         found |= {
             Measure.NOVEL_FLOWS: inspection.novel_flows,
             Measure.MISSED_MALWARE: inspection.missed_malware,
+            Measure.STREAM_FALSE_POSITIVE_RATE: inspection.stream_false_positive_rate,
+            Measure.HORIZON_MISSED_MALWARE: inspection.horizon_missed_malware,
             Measure.INSPECTED_MALWARE: inspection.inspected_malware,
             Measure.DISCOVERY_DELAY: inspection.discovery_delay,
             Measure.UNDISCOVERED_FAMILIES: inspection.undiscovered_families,
@@ -661,6 +727,7 @@ def cliffs_delta(reference: MeasureVector, comparator: MeasureVector) -> EffectS
 def is_lower_better(measure: Measure) -> bool:
     return measure not in {
         Measure.NOVEL_DETECTION,
+        Measure.FIXED_NOVEL_DETECTION,
         Measure.STRICT_NOVEL_DETECTION,
         Measure.MATCHED_DETECTION,
         Measure.STRICT_MATCHED_DETECTION,

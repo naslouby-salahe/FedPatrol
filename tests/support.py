@@ -40,7 +40,7 @@ from fedpatrol.evaluation import (
     StudyPlan,
     Treatment,
 )
-from fedpatrol.experiment.gates import FamilyCoherence, GateReport, GateReports, SiteDifferences
+from fedpatrol.experiment.gates import FamilyCoherence, GateReport, SiteDifferences, bound_gates
 from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study, study_manifests
 from fedpatrol.federation.rounds import (
     FederatedRun,
@@ -74,7 +74,6 @@ from fedpatrol.paths import (
 )
 from fedpatrol.runtime.execution import (
     experiment_fingerprint,
-    fingerprint,
     sources_fingerprint,
     write_record,
 )
@@ -192,8 +191,7 @@ def write_prepared_and_gates() -> None:
             duplicate_share=Share(0.1),
         )
         write_record(prepared_manifest_path(dataset), manifest)
-    reports = GateReports(
-        study_config=fingerprint(study_config()),
+    reports = bound_gates(
         reports=tuple(
             GateReport(
                 dataset=dataset,
@@ -626,6 +624,8 @@ def run_outcome(
     detection = DetectionQuality(
         families=(),
         false_positive_rate=Share(0.05),
+        fixed_false_positive_rate=Share(0.05),
+        fixed_novel_detection=Share(detected),
         strict_false_positive_rate=Share(0.01),
         novel_detection=Share(detected),
         strict_novel_detection=Share(0.6),
@@ -641,6 +641,7 @@ def run_outcome(
         unexposed_peer_detection=Share(0.79),
     )
     inspection = InspectionQuality(
+        audits=(),
         rounds=(
             RoundEvidence(
                 index=RoundIndex(0),
@@ -652,10 +653,15 @@ def run_outcome(
                 eligible=FlowCount(400),
                 unsupported=FlowCount(0),
                 absent=FlowCount(0),
+                extra_alerts=FlowCount(0),
+                extra_false_positives=FlowCount(0),
+                extra_novel_caught=FlowCount(0),
             ),
         ),
         novel_flows=FlowCount(500),
         missed_malware=Share(missed),
+        horizon_missed_malware=Share(missed),
+        stream_false_positive_rate=Share(0.05),
         inspected_malware=Share(0.3),
         discovery_delay=RoundDelay(1.5),
         undiscovered_families=Share(0),

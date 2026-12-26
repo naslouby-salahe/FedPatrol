@@ -16,6 +16,7 @@ from fedpatrol.experiment.gates import (
     GateReports,
     check_gates,
     check_setup,
+    current_gates,
     find_leaks,
     inspect_dataset,
     measure_coherence,
@@ -24,6 +25,7 @@ from fedpatrol.experiment.gates import (
 from fedpatrol.paths import (
     doctor_report_path,
     gate_report_path,
+    prepared_manifest_path,
     raw_source,
 )
 from fedpatrol.types import (
@@ -40,6 +42,7 @@ from tests.support import (
     runtime_text,
     small_dataset,
     write_hosts,
+    write_prepared_and_gates,
     write_runtime_config,
 )
 
@@ -191,3 +194,16 @@ def test_the_gates_write_one_report_per_dataset() -> None:
     (report,) = GateReports.model_validate_json(gate_report_path().read_bytes()).reports
     assert report.dataset is Dataset.TON_IOT
     assert "src_bytes" in {leak.feature for leak in report.leaks}
+
+
+def test_gate_provenance_tracks_each_prepared_manifest() -> None:
+    write_prepared_and_gates()
+    assert {report.dataset for report in current_gates()} == set(Dataset)
+    path = prepared_manifest_path(Dataset.GOTHAM)
+    path.write_bytes(path.read_bytes() + b" ")
+    assert {report.dataset for report in current_gates()} == set(Dataset) - {Dataset.GOTHAM}
+    path.unlink()
+    assert len(current_gates()) == len(Dataset) - 1
+    saved = GateReports.model_validate_json(gate_report_path().read_bytes())
+    gate_report_path().write_bytes(saved.model_dump_json(exclude={"inputs"}).encode())
+    assert current_gates() == ()

@@ -32,6 +32,7 @@ from fedpatrol.types import (
     ConfigurationError,
     DataIntegrityError,
     Dataset,
+    FalsePositiveRate,
     FamilyName,
     FamilySplit,
     FlowCount,
@@ -71,9 +72,12 @@ SWEPT = (
 
 def _inspection() -> InspectionQuality:
     return InspectionQuality(
+        audits=(),
         rounds=(),
         novel_flows=FlowCount(120),
         missed_malware=Share(0.25),
+        horizon_missed_malware=Share(0.25),
+        stream_false_positive_rate=Share(0.05),
         inspected_malware=Share(0.5),
         discovery_delay=RoundDelay(1.5),
         undiscovered_families=Share(0),
@@ -133,6 +137,15 @@ def site(offset: float = 0) -> SiteScores:
         target_rate=None,
         exposed_families=None,
     )
+
+
+def test_fixed_threshold_ignores_feedback() -> None:
+    baseline = measure_detection([site()])
+    adjusted = measure_detection([dataclasses.replace(site(), target_rate=FalsePositiveRate(0.01))])
+    assert adjusted.fixed_false_positive_rate == baseline.false_positive_rate
+    assert adjusted.fixed_novel_detection == baseline.novel_detection
+    assert adjusted.fixed_false_positive_rate > adjusted.false_positive_rate
+    assert adjusted.fixed_novel_detection > adjusted.novel_detection
 
 
 def test_a_single_site_matches_hand_computed_values() -> None:
@@ -289,12 +302,12 @@ def _sign_flip_probability(differences: tuple[float, ...]) -> float:
 
 def test_every_recorded_quantity_is_a_measure() -> None:
     recorded = {*DetectionQuality.model_fields, *InspectionQuality.model_fields}
-    assert set(Measure) == recorded - {"families", "rounds"}
+    assert set(Measure) == recorded - {"families", "rounds", "audits"}
     outcome = run_outcome(Method.FEDPATROL, 1)
     assert outcome.inspection is not None
     stored = {
         **outcome.detection.model_dump(exclude={"families"}),
-        **outcome.inspection.model_dump(exclude={"rounds"}),
+        **outcome.inspection.model_dump(exclude={"rounds", "audits"}),
     }
     assert measured(outcome) == stored
 
@@ -621,3 +634,22 @@ def test_exposure_recall_and_split_safety() -> None:
     )
     with pytest.raises(DataIntegrityError, match="uses only"):
         summarize(small_plan(), [wrong])
+
+
+def test_family_counts_distinguish_matched_quantile_ties_and_missing_evaders() -> None:
+    tied = dataclasses.replace(
+        site(),
+        test_scores=np.repeat([0.0, 195.0, 500.0], [180, 15, 5]),
+        evader_scores={WORM: np.array([0.0, 195.0, 500.0])},
+    )
+    quality = measure_detection([tied])
+    worm, scan = quality.families
+    assert (worm.matched_false_positives, worm.strict_matched_false_positives) == (5, 0)
+    assert (worm.matched_benign_ties, worm.strict_matched_benign_ties) == (15, 5)
+    assert (worm.known_matched, worm.known_count) == (3, 4)
+    assert (worm.evader_matched, worm.evader_count) == (1, 3)
+    assert scan.evader_count is None
+    assert scan.evader_matched is None
+    assert (worm.matched, scan.matched) == (1, 2)
+    assert (worm.strict_matched, scan.strict_matched) == (0, 0)
+    assert quality.strict_matched_detection == 0

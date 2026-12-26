@@ -28,6 +28,7 @@ from fedpatrol.learning import (
     train_proximal,
 )
 from fedpatrol.types import (
+    AlertRule,
     ArrivalPattern,
     Attack,
     LearnerRule,
@@ -448,3 +449,46 @@ def test_local_only_sends_zero_traffic_and_keeps_models_separate() -> None:
     assert quality.largest_budget_violation == 0
     np.testing.assert_array_equal(run.learners.weights, setup.first_weights)
     assert not np.array_equal(run.learners.separate[[0]].ravel(), setup.first_weights)
+
+
+def test_checkpoint_adjustment_is_bounded_and_specific_to_patrol() -> None:
+    model = _model(small_setup(), Attack.CAMOUFLAGE, scale=0.5)
+    queries = evaluation_queries(model.setup)
+    final = [np.full(len(query), 3.0) for query in queries]
+    corrected = rounds.deployment_scores(model, queries, final)
+    settings = study_config().detection
+    assert any(
+        not np.array_equal(before, after) for before, after in zip(final, corrected, strict=True)
+    )
+    for before, after in zip(final, corrected, strict=True):
+        assert np.max(np.abs(before - after)) <= settings.anchor_share * settings.anchor_limit
+    for request in (run_request(Method.LOGO), run_request(options=run_options(anchor_share=0))):
+        other = replace(model, request=request)
+        assert rounds.deployment_scores(other, queries, final) is final
+
+
+@pytest.mark.parametrize("reference", [0.0, 1.0])
+def test_extra_alerts_are_strict_and_do_not_reallocate_slots(
+    monkeypatch: pytest.MonkeyPatch, reference: float
+) -> None:
+    shorten_study(rounds=6, window_flows=80)
+    setup = small_setup()
+
+    def affinity(flows: np.ndarray, _history: Verdicts) -> np.ndarray:
+        return np.full(
+            len(flows), reference if len(flows) == len(setup.sites[0].threshold) else 1.0
+        )
+
+    monkeypatch.setattr(rounds, "verdict_affinity", affinity)
+    treatment = finished_run(run_request(), setup)
+    control = finished_run(run_request(options=run_options(alert=AlertRule.MODEL_ONLY)), setup)
+    first, second = treatment.finish(), control.finish()
+    assert all(row.extra_alerts == 0 for row in second.rounds)
+    assert (sum(row.extra_alerts for row in first.rounds) > 0) == (reference == 0)
+    assert (
+        first.rounds[-1].missed + sum(row.extra_novel_caught for row in first.rounds)
+        == second.rounds[-1].missed
+    )
+    assert first.inspected_malware == second.inspected_malware
+    assert all(row.inspected == row.quota for row in first.rounds)
+    np.testing.assert_array_equal(treatment.learners.weights, control.learners.weights)

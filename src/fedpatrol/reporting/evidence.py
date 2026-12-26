@@ -1,12 +1,13 @@
 from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement, tostring
 
-from fedpatrol.evaluation import FamilyEvidence, RoundEvidence, StudyPlan
+from fedpatrol.evaluation import AuditEvidence, FamilyEvidence, RoundEvidence, StudyPlan
 from fedpatrol.paths import published_artifact, published_index
 from fedpatrol.reporting.catalog import Chart, Library, library
 from fedpatrol.reporting.database import PublicationStore, StudyBundle, run_purpose, seed_ranges
 from fedpatrol.runtime.execution import write_text
 from fedpatrol.types import (
+    Dataset,
     DirectoryName,
     Extension,
     FamilySplit,
@@ -35,8 +36,60 @@ def coverage_row(study: Study, plan: StudyPlan, completed: ItemCount) -> PaperRo
     )
 
 
+def _family_row(family: FamilyEvidence) -> PaperRow:
+    return tuple(
+        map(
+            PaperLabel,
+            (
+                f"{family.site}",
+                family.family,
+                f"{family.benign_count}",
+                f"{family.novel_count}",
+                f"{family.false_positives}",
+                f"{family.matched_false_positives}",
+                f"{family.detected}",
+                f"{family.matched}",
+                "" if family.target_rate is None else f"{family.target_rate}",
+                "" if family.exposed is None else f"{family.exposed}",
+                f"{family.strict_matched_false_positives}",
+                f"{family.strict_matched}",
+                f"{family.matched_benign_ties}",
+                f"{family.strict_matched_benign_ties}",
+                f"{family.known_count}",
+                f"{family.known_matched}",
+                "" if family.evader_count is None else f"{family.evader_count}",
+                "" if family.evader_matched is None else f"{family.evader_matched}",
+            ),
+        )
+    )
+
+
+def _audit_row(record: AuditEvidence) -> PaperRow:
+    return tuple(
+        map(
+            PaperLabel,
+            (
+                f"{record.site}",
+                f"{record.site_rounds}",
+                f"{record.eligible}",
+                f"{record.unsupported}",
+                f"{record.ht_numerator}",
+                f"{record.ht_denominator}",
+                f"{record.projected_numerator}",
+                f"{record.projected_denominator}",
+                f"{record.false_alerts}",
+                f"{record.true_benign}",
+                f"{record.quiet_estimated}",
+                f"{record.quiet_actual}",
+                f"{record.quiet_absolute_error}",
+            ),
+        )
+    )
+
+
 def diagnostic_tables(store: PublicationStore, bundle: StudyBundle) -> None:
     keys = tuple(map(PaperLabel, ("dataset", "attack", "setting", "level", "method", "seed")))
+    audit_rows: list[PaperRow] = []
     family_rows: list[PaperRow] = []
     round_rows: list[PaperRow] = []
     for run in bundle.record.outcomes:
@@ -48,28 +101,9 @@ def diagnostic_tables(store: PublicationStore, bundle: StudyBundle) -> None:
             PaperLabel(run.method),
             PaperLabel(f"{run.seed}"),
         )
-        family_rows.extend(
-            (
-                *key,
-                *map(
-                    PaperLabel,
-                    (
-                        f"{family.site}",
-                        family.family,
-                        f"{family.benign_count}",
-                        f"{family.novel_count}",
-                        f"{family.false_positives}",
-                        f"{family.matched_false_positives}",
-                        f"{family.detected}",
-                        f"{family.matched}",
-                        "" if family.target_rate is None else f"{family.target_rate}",
-                        "" if family.exposed is None else f"{family.exposed}",
-                    ),
-                ),
-            )
-            for family in run.detection.families
-        )
+        family_rows.extend((*key, *_family_row(family)) for family in run.detection.families)
         if run.inspection is not None:
+            audit_rows.extend((*key, *_audit_row(record)) for record in run.inspection.audits)
             round_rows.extend(
                 (
                     *key,
@@ -85,11 +119,19 @@ def diagnostic_tables(store: PublicationStore, bundle: StudyBundle) -> None:
                             f"{record.eligible}",
                             f"{record.unsupported}",
                             f"{record.absent}",
+                            f"{record.extra_alerts}",
+                            f"{record.extra_false_positives}",
+                            f"{record.extra_novel_caught}",
                         ),
                     ),
                 )
                 for record in run.inspection.rounds
             )
+    store.write_table(
+        RelationName(f"table_{bundle.study}_audits"),
+        (*keys, *map(PaperLabel, AuditEvidence.model_fields)),
+        audit_rows,
+    )
     store.write_table(
         RelationName(f"table_{bundle.study}_families"),
         (*keys, *map(PaperLabel, FamilyEvidence.model_fields)),
@@ -174,6 +216,11 @@ td:first-child{text-align:left}"""
     body = SubElement(page, "body")
     SubElement(body, "h1").text = f"FedPatrol · {run_purpose(families)}"
     SubElement(body, "strong").text = status
+    gates = store.tables.get(RelationName("table_gates"))
+    covered = len(gates.rows) if gates else 0
+    SubElement(
+        body, "p"
+    ).text = f"Current dataset gate reports available for {covered} of {len(Dataset)} datasets."
     SubElement(body, "p").text = """The replication unit is the seed. Counts give outcomes.
 Development results are exploratory. Check input hashes, gates and missing runs before quoting
 any value. Edge-IIoTset is secondary."""
@@ -182,9 +229,12 @@ any value. Edge-IIoTset is secondary."""
         cells = SubElement(table, "tr")
         for value in row:
             SubElement(cells, "th" if index == 0 else "td").text = value
-    SubElement(body, "p").text = """Rates are fractions. Family rows repeat benign counts.
+    SubElement(body, "p").text = """Rates are fractions. Family rows repeat benign and known counts.
+Ties count benign scores equal to the empirical quantile.
+Known and evader hits use the ordinary matched threshold.
 Round novel, missed and inspected-novel counts are cumulative. Other counts describe one round.
 Eligible and unsupported refer to participating sites. Absent counts flows at other sites.
-Missing measurements are unknown."""
+Extra alerts count only newly flagged flows. Extra novel catches exclude confirmed positives.
+Audit totals sum within-window shares at each site. Missing measurements are unknown."""
     _assets(body, root, catalog)
     write_text(published_index(root), TableText(tostring(page, encoding="unicode", method="html")))

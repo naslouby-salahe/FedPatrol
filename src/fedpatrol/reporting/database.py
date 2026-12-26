@@ -26,7 +26,7 @@ from fedpatrol.evaluation import (
     runs_by_scenario,
     summarize,
 )
-from fedpatrol.experiment.gates import GateReports
+from fedpatrol.experiment.gates import GateReport, current_gates
 from fedpatrol.experiment.studies import StudyRecord
 from fedpatrol.paths import (
     every_source_file,
@@ -35,7 +35,7 @@ from fedpatrol.paths import (
     publication_file,
     study_report_path,
 )
-from fedpatrol.runtime.execution import file_digest, fingerprint, read_record
+from fedpatrol.runtime.execution import file_digest, read_record
 from fedpatrol.runtime.logs import emit, step
 from fedpatrol.types import (
     ComparisonDirection,
@@ -43,7 +43,6 @@ from fedpatrol.types import (
     DataIntegrityError,
     Dataset,
     DisplayText,
-    FailureDetail,
     FamilySplit,
     FileDigest,
     FileName,
@@ -392,25 +391,52 @@ def dataset_tables(store: PublicationStore) -> frozenset[PublicationArea]:
     return _gate_tables(store) | {PublicationArea.DATASETS}
 
 
+def _gate_details(store: PublicationStore, reports: tuple[GateReport, ...]) -> None:
+    store.write_table(
+        RelationName("gate_features"),
+        tuple(map(PaperLabel, ("dataset", "feature", "ranking_quality"))),
+        [
+            (
+                PaperLabel(report.dataset),
+                PaperLabel(leak.feature),
+                _numeric_text(leak.ranking_quality),
+            )
+            for report in reports
+            for leak in report.leaks
+        ],
+    )
+    store.write_table(
+        RelationName("gate_families"),
+        tuple(
+            map(
+                PaperLabel,
+                ("dataset", "family", "sites_compared", "core_share", "likeness_across_sites"),
+            )
+        ),
+        [
+            (
+                PaperLabel(report.dataset),
+                PaperLabel(item.family),
+                PaperLabel(f"{item.sites_compared}"),
+                _numeric_text(item.core_share),
+                _numeric_text(item.likeness_across_sites),
+            )
+            for report in reports
+            for item in report.coherence
+        ],
+    )
+
+
 def _gate_tables(store: PublicationStore) -> frozenset[PublicationArea]:
-    path = gate_report_path()
-    if not path.is_file():
+    reports = current_gates()
+    if not reports:
         return frozenset()
-    gates = read_record(path, GateReports)
-    if gates.study_config != fingerprint(study_config()):
-        emit(
-            LogLevel.WARNING,
-            LogEvent.RESULT_UNREADABLE,
-            {LogField.DETAIL: FailureDetail("Omitting gates from a different study configuration")},
-        )
-        return frozenset()
-    if not gates.reports:
-        return frozenset()
+    _gate_details(store, reports)
     rows: list[PaperRow] = []
     div_points: list[PointRow] = []
     coh_points: list[PointRow] = []
     labels: list[PaperLabel] = []
-    for index, report in enumerate(gates.reports):
+    for index, report in enumerate(reports):
         labels.append(dataset_label(report.dataset))
         diff = report.differences
         likeness = [
@@ -451,6 +477,8 @@ def settings_table(store: PublicationStore) -> None:
     cfg = study_config()
     rows: list[PaperRow] = [
         (PaperLabel("rounds"), PaperLabel(f"{cfg.federation.rounds}")),
+        (PaperLabel("anchor_share"), PaperLabel(f"{cfg.detection.anchor_share}")),
+        (PaperLabel("anchor_limit"), PaperLabel(f"{cfg.detection.anchor_limit}")),
         (PaperLabel("budget"), PaperLabel(f"{cfg.federation.budget}")),
         (PaperLabel("patrol_share"), PaperLabel(f"{cfg.patrol.patrol_share}")),
         (PaperLabel("floor_share"), PaperLabel(f"{cfg.patrol.floor_share}")),
@@ -584,6 +612,7 @@ def _summary_data(store: PublicationStore, bundle: StudyBundle) -> None:
                 "measure",
                 "planned_seeds",
                 "completed_seeds",
+                "measured_seeds",
                 "seeds",
                 "mean",
                 "standard_deviation",
@@ -605,6 +634,7 @@ def _summary_data(store: PublicationStore, bundle: StudyBundle) -> None:
                 PaperLabel(item.measure),
                 PaperLabel(f"{len(bundle.record.plan.seeds)}"),
                 PaperLabel(f"{len(item.seeds)}"),
+                PaperLabel(f"{len(item.seeds) if item.mean is not None else 0}"),
                 PaperLabel(seed_ranges(item.seeds)),
                 _numeric_text(item.mean),
                 _numeric_text(item.deviation),

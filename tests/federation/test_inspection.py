@@ -464,7 +464,7 @@ def test_a_hand_computed_run() -> None:
     tally.add_window(_result([-1, 0, 1, 1], "..x.", "...."), RoundIndex(6))
     tally.add_budget(_flags("x..."), Quota(1))
     tally.add_budget(_flags("xx.."), Quota(1))
-    quality = tally.quality(TRAFFIC)
+    quality = tally.quality(TRAFFIC, FlowCount(0))
     assert quality.novel_flows == 9
     assert quality.missed_malware == pytest.approx((3 + 1 + 2) / 9)
     assert quality.inspected_malware == pytest.approx(1 / 9)
@@ -480,7 +480,7 @@ def test_an_inspected_flow_with_a_wrong_benign_verdict_is_still_missed() -> None
     tally = _tally()
     tally.add_budget(_flags("x."), Quota(1))
     tally.add_window(_result([0, 0], "..", "x.", ".."), RoundIndex(3))
-    quality = tally.quality(TRAFFIC)
+    quality = tally.quality(TRAFFIC, FlowCount(0))
     assert (quality.missed_malware, quality.inspected_malware) == (1, 0.5)
     assert quality.undiscovered_families == 1
 
@@ -493,7 +493,9 @@ def test_a_campaign_is_known_only_once_its_verdict_arrives(
     tally.add_budget(_flags("x"), Quota(1))
     tally.add_window(_result([0], ".", "x"), RoundIndex(found))
     tally.add_window(_result([0], ".", "x"), RoundIndex(found + 1))
-    assert tally.quality(TRAFFIC).discovery_delay == pytest.approx((expected + 16) / 2)
+    assert tally.quality(TRAFFIC, FlowCount(0)).discovery_delay == pytest.approx(
+        (expected + 16) / 2
+    )
 
 
 def test_the_estimate_of_quiet_malware_is_logged_next_to_the_truth() -> None:
@@ -513,7 +515,7 @@ def test_the_estimate_of_quiet_malware_is_logged_next_to_the_truth() -> None:
     (record,) = logged(LogEvent.QUIET_MALWARE_ESTIMATED)
     assert json.loads(json.dumps([record["estimated"], record["actual"]])) == [0.5, 0.5]
     tally.add_budget(_flags("x..x"), Quota(2))
-    quality = tally.quality(TRAFFIC)
+    quality = tally.quality(TRAFFIC, FlowCount(0))
     assert quality.quiet_audit_error == pytest.approx(0.0)
     assert quality.fpr_audit_error == pytest.approx(0.0)
 
@@ -533,7 +535,7 @@ def test_unequal_windows_have_zero_audit_error_under_full_inspection() -> None:
             SiteInspection(SiteIndex(0), window, selection, window.malicious, alerts), alerts
         )
         tally.add_budget(selection.mask, Quota(n))
-    assert tally.quality(TRAFFIC).fpr_audit_error == 0
+    assert tally.quality(TRAFFIC, FlowCount(0)).fpr_audit_error == 0
 
 
 def test_inverse_probability_error_can_exceed_one_without_clipping() -> None:
@@ -550,7 +552,7 @@ def test_inverse_probability_error_can_exceed_one_without_clipping() -> None:
         _flags(".."),
     )
     tally.add_budget(selection.mask, Quota(1))
-    assert tally.quality(TRAFFIC).quiet_audit_error == pytest.approx(4.5)
+    assert tally.quality(TRAFFIC, FlowCount(0)).quiet_audit_error == pytest.approx(4.5)
 
 
 @pytest.mark.parametrize("quota", [1, 2, 3])
@@ -594,6 +596,43 @@ def test_projection_prevents_a_negative_alert_count_cancelling_a_later_false_ala
         selection = Selection(alerts, np.array([0.5, 0.5]), np.zeros(1))
         tally.add_estimate(SiteInspection(SiteIndex(0), window, selection, labels, alerts), alerts)
         tally.add_budget(alerts, Quota(1))
-    quality = tally.quality(TRAFFIC)
+    quality = tally.quality(TRAFFIC, FlowCount(0))
     assert quality.fpr_audit_error == pytest.approx(1 / 3)
     assert quality.projected_fpr_audit_error == pytest.approx(0)
+
+
+def test_horizon_counts_only_unalerted_positive_reports_still_awaiting_delivery() -> None:
+    desk = _desk(verdict_delay=2)
+    alerted = replace(_inspection(1, 3), alerted=_flags("x..."))
+    desk.submit(RoundIndex(4), (_inspection(0, 3), alerted))
+    tally = _tally(2)
+    tally.add_budget(_flags("x..."), Quota(1))
+    tally.add_window(_result([0, 0, 1, 1], "..x.", "x.x."), RoundIndex(4))
+    quality = tally.quality(TRAFFIC, desk.pending_quiet_confirmations())
+    assert quality.missed_malware == pytest.approx(0.5)
+    assert quality.horizon_missed_malware == pytest.approx(0.75)
+    buffers = _buffers()
+    generator = np.random.default_rng(0)
+    desk.settle(RoundIndex(6), np.array([False, True]), buffers, generator)
+    assert desk.pending_quiet_confirmations() == 1
+    desk.settle(RoundIndex(7), ALL_PRESENT, buffers, generator)
+    assert desk.pending_quiet_confirmations() == 0
+
+
+def test_site_audit_totals_retain_unsupported_flows_and_quiet_errors() -> None:
+    tally = _tally()
+    first = _inspection(0, 3)
+    for labels in (_flags("xx.."), _flags("....")):
+        chosen = replace(first, reported=labels)
+        tally.add_estimate(chosen, chosen.alerted)
+        tally.add_budget(chosen.selection.mask, Quota(2))
+    quality = tally.quality(TRAFFIC, FlowCount(0))
+    active, absent = quality.audits
+    assert (active.site, active.site_rounds, active.eligible, active.unsupported) == (0, 2, 8, 2)
+    assert (active.ht_numerator, active.ht_denominator) == (0, 1.5)
+    assert (active.projected_numerator, active.projected_denominator) == (0, 1.5)
+    assert (active.false_alerts, active.true_benign) == (0, 1)
+    assert (active.quiet_estimated, active.quiet_actual) == (0.5, 1)
+    assert active.quiet_absolute_error == 0.5
+    assert quality.quiet_audit_error == pytest.approx(0.25)
+    assert (absent.site, absent.site_rounds, absent.eligible, absent.unsupported) == (1, 0, 0, 0)

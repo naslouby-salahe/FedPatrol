@@ -1,5 +1,5 @@
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -28,11 +28,17 @@ from fedpatrol.datasets.prepare import (
 )
 from fedpatrol.paths import (
     doctor_report_path,
+    experiment_source_files,
     gate_report_path,
+    prepared_manifest_path,
 )
 from fedpatrol.runtime.execution import (
+    experiment_fingerprint,
+    file_digest,
     fingerprint,
+    read_record,
     run_in_processes,
+    sources_fingerprint,
     write_record,
 )
 from fedpatrol.runtime.logs import (
@@ -42,6 +48,7 @@ from fedpatrol.runtime.logs import (
 )
 from fedpatrol.types import (
     CellVector,
+    DataIntegrityError,
     Dataset,
     DividendRatio,
     FailureDetail,
@@ -105,9 +112,18 @@ class GateReport(FrozenRecord):
     coherence: tuple[FamilyCoherence, ...]
 
 
-class GateReports(FrozenRecord):
+class GateInputs(FrozenRecord):
+    code: FileDigest
+    manifests: Mapping[Dataset, FileDigest]
+
+
+class GateSummary(FrozenRecord):
     reports: tuple[GateReport, ...]
     study_config: FileDigest
+
+
+class GateReports(GateSummary):
+    inputs: GateInputs
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,11 +296,54 @@ def inspect_dataset(dataset: Dataset) -> GateReport:
     return report
 
 
+def bound_gates(reports: tuple[GateReport, ...]) -> GateReports:
+    inputs = GateInputs(
+        code=sources_fingerprint(experiment_source_files()),
+        manifests={
+            report.dataset: file_digest(prepared_manifest_path(report.dataset))
+            for report in reports
+        },
+    )
+    return GateReports(reports=reports, study_config=experiment_fingerprint(), inputs=inputs)
+
+
+def current_gates() -> tuple[GateReport, ...]:
+    path = gate_report_path()
+    if not path.is_file():
+        return ()
+    try:
+        saved = read_record(path, GateReports)
+    except DataIntegrityError:
+        _ = read_record(path, GateSummary)
+        emit(
+            LogLevel.WARNING,
+            LogEvent.RESULT_UNREADABLE,
+            {LogField.DETAIL: FailureDetail("Omitting gates without source and manifest hashes")},
+        )
+        return ()
+    inputs = saved.inputs
+    if saved.study_config != experiment_fingerprint() or inputs.code != sources_fingerprint(
+        experiment_source_files()
+    ):
+        emit(
+            LogLevel.WARNING,
+            LogEvent.RESULT_UNREADABLE,
+            {LogField.DETAIL: FailureDetail("Omitting gates with outdated or missing provenance")},
+        )
+        return ()
+    return tuple(
+        report
+        for report in saved.reports
+        if (manifest := prepared_manifest_path(report.dataset)).is_file()
+        and inputs.manifests.get(report.dataset) == file_digest(manifest)
+    )
+
+
 @stage
 def check_gates(chosen: Sequence[Dataset]) -> None:
     label = OperationName(inspect_dataset.__qualname__)
     reports = run_in_processes(inspect_dataset, chosen, label)
-    write_record(
-        gate_report_path(),
-        GateReports(reports=reports, study_config=fingerprint(study_config())),
-    )
+    retained = {report.dataset: report for report in current_gates()}
+    retained.update((report.dataset, report) for report in reports)
+    ordered = tuple(retained[dataset] for dataset in Dataset if dataset in retained)
+    write_record(gate_report_path(), bound_gates(ordered))

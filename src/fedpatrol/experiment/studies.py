@@ -59,6 +59,7 @@ from fedpatrol.runtime.logs import (
     step,
 )
 from fedpatrol.types import (
+    AlertRule,
     ArrivalPattern,
     Attack,
     BudgetShare,
@@ -323,6 +324,8 @@ def _fixed_change(setting: Setting) -> OptionChange:
         Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
         Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
         Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},
+        Setting.MODEL_ALERTS: {RunOption.ALERT: AlertRule.MODEL_ONLY},
+        Setting.FINAL_MODEL_ONLY: {RunOption.ANCHOR_SHARE: Share(0)},
         Setting.SYMMETRIC_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.COMPLEMENTARY_HT},
         Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
         Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
@@ -393,6 +396,8 @@ def study_conditions(study: Study) -> tuple[RunCondition, ...]:
             Setting.COORDINATED_PATROL,
             Setting.NO_MEMORY,
             Setting.NO_DISCOUNT,
+            Setting.MODEL_ALERTS,
+            Setting.FINAL_MODEL_ONLY,
             Setting.SYMMETRIC_FEEDBACK,
             Setting.NO_SECOND_OPINION,
             Setting.NO_SPREADING,

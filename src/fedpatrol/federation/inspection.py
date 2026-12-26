@@ -35,7 +35,7 @@ from fedpatrol.core.patrol import (
     estimate_missed,
     plan_patrol,
 )
-from fedpatrol.evaluation import InspectionQuality, RoundEvidence
+from fedpatrol.evaluation import AuditEvidence, InspectionQuality, RoundEvidence
 from fedpatrol.federation.setup import (
     RunRequest,
     Window,
@@ -77,6 +77,7 @@ from fedpatrol.types import (
     LogEvent,
     LogField,
     LogLevel,
+    Measurement,
     Method,
     MissedShareEstimate,
     ModelBatch,
@@ -212,10 +213,11 @@ class SiteReading:
     novelty: ScoreVector
     local: FlowScores | None
     anomaly: ScoreVector | None
+    additional: SelectionMask
 
     @property
     def alerted(self) -> SelectionMask:
-        return self.scores.logits >= self.threshold
+        return (self.scores.logits >= self.threshold) | self.additional
 
 
 @dataclass(frozen=True, slots=True)
@@ -334,6 +336,7 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
     return tuple(
         SiteReading(
             window=windows[index],
+            additional=np.zeros(len(scored[index].logits), dtype=np.bool_),
             scores=scored[index],
             threshold=threshold,
             novelty=_novelty_for_site(
@@ -426,6 +429,14 @@ class VerdictDesk:
             rule, SiteCount(len(dishonest))
         )
 
+    def pending_quiet_confirmations(self) -> FlowCount:
+        count = 0
+        for delivery in self._pending:
+            record = delivery.inspection
+            quiet = (record.window.campaigns >= 0) & ~record.alerted
+            count += np.count_nonzero(quiet & record.selection.mask & record.reported).item()
+        return FlowCount(count)
+
     def hot_cells(self) -> CellMask:
         hot = self._hot.mask()
         return hot if has_shared_hot_cells(self._request) else np.zeros_like(hot)
@@ -495,6 +506,9 @@ class RoundAllocation:
     selections: tuple[Selection, ...]
     quotas: Sequence[Quota]
     total: FlowCount
+    extra_alerts: FlowCount
+    extra_false_positives: FlowCount
+    extra_novel_caught: FlowCount
 
     def evidence(
         self, index: RoundIndex, novel: FlowCount, missed: FlowCount, inspected: FlowCount
@@ -512,22 +526,14 @@ class RoundAllocation:
                 sum(np.count_nonzero(s.inclusion <= 0).item() for s in self.selections)
             ),
             absent=FlowCount(self.total - eligible),
+            extra_alerts=self.extra_alerts,
+            extra_false_positives=self.extra_false_positives,
+            extra_novel_caught=self.extra_novel_caught,
         )
 
 
-class InspectionTally:
-    def __init__(
-        self, campaigns: Sequence[Campaign], delay: VerdictDelay, sites: SiteCount
-    ) -> None:
-        self._campaigns: tuple[Campaign, ...] = tuple(campaigns)
-        self._delay: VerdictDelay = delay
-        self._discovered: dict[CampaignIndex, RoundIndex] = {}
-        self._rounds: list[RoundEvidence] = []
-        self._novel: FlowCount = FlowCount(0)
-        self._missed: FlowCount = FlowCount(0)
-        self._inspected: FlowCount = FlowCount(0)
-        self._shares: list[Share] = []
-        self._violations: list[Share] = []
+class _AuditTally:
+    def __init__(self, sites: SiteCount) -> None:
         self._estimated: list[MissedShareEstimate] = []
         self._quiet: list[Share] = []
         self._ht_num: SiteVector = np.zeros(sites, dtype=np.float64)
@@ -537,39 +543,23 @@ class InspectionTally:
         self._false_alerts: SiteVector = np.zeros(sites, dtype=np.float64)
         self._true_ben: SiteVector = np.zeros(sites, dtype=np.float64)
         self._site_rounds: FlowCounts = np.zeros(sites, dtype=np.int64)
-
-    def record_round(self, index: RoundIndex, allocation: RoundAllocation) -> None:
-        self._rounds.append(allocation.evidence(index, self._novel, self._missed, self._inspected))
-
-    def add_window(self, result: WindowResult, round_index: RoundIndex) -> None:
-        novel = result.campaigns >= 0
-        confirmed = novel & result.confirmed
-        missed = novel & ~result.alerted & ~confirmed
-        self._novel = FlowCount(self._novel + len(np.flatnonzero(novel)))
-        self._missed = FlowCount(self._missed + len(np.flatnonzero(missed)))
-        inspected = novel & result.inspected
-        self._inspected = FlowCount(self._inspected + len(np.flatnonzero(inspected)))
-        known_from = RoundIndex(round_index + self._delay)
-        if known_from >= study_config().federation.rounds:
-            return
-        for index in range(len(self._campaigns)):
-            if np.any(np.isin(result.campaigns[confirmed], index)):
-                _ = self._discovered.setdefault(CampaignIndex(index), known_from)
-
-    def add_budget(self, inspected: SelectionMask, quota: Quota) -> None:
-        flows, used = len(inspected), np.count_nonzero(inspected).item()
-        self._shares.append(Share(used / flows))
-        self._violations.append(Share(max(used - quota, 0) / flows))
+        self._eligible: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._unsupported: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._quiet_estimated: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._quiet_actual: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._quiet_absolute_error: SiteVector = np.zeros(sites, dtype=np.float64)
 
     def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
         if not len(alerted):
             return
         selection = inspection.selection
         truth = inspection.window.malicious
-        self._estimated.append(
-            estimate_missed(selection.mask, selection.inclusion, inspection.reported, alerted)
+        estimated = estimate_missed(
+            selection.mask, selection.inclusion, inspection.reported, alerted
         )
-        self._quiet.append(Share(np.mean(truth & ~alerted)))
+        actual = Share(np.mean(truth & ~alerted))
+        self._estimated.append(estimated)
+        self._quiet.append(actual)
         flows = len(alerted)
         site = inspection.site
         settings = study_config().detection
@@ -587,8 +577,13 @@ class InspectionTally:
         self._false_alerts[site] += np.mean(alerted & benign)
         self._true_ben[site] += np.mean(benign)
         self._site_rounds[site] += 1
+        self._eligible[site] += flows
+        self._unsupported[site] += np.count_nonzero(selection.inclusion <= 0)
+        self._quiet_estimated[site] += estimated
+        self._quiet_actual[site] += actual
+        self._quiet_absolute_error[site] += abs(estimated - actual)
 
-    def _quiet_error(self) -> MissedShareEstimate:
+    def quiet_error(self) -> MissedShareEstimate:
         return (
             MissedShareEstimate(abs(np.mean(self._estimated) - np.mean(self._quiet)))
             if self._estimated
@@ -622,6 +617,83 @@ class InspectionTally:
         }
         emit(LogLevel.DEBUG, LogEvent.QUIET_MALWARE_ESTIMATED, fields)
 
+    def stream_rate(self) -> Share | None:
+        valid = self._true_ben > 0
+        if not np.any(valid):
+            return None
+        return Share(np.mean(self._false_alerts[valid] / self._true_ben[valid]))
+
+    def raw_error(self) -> Share:
+        return self._fpr_error(self._ht_num, self._ht_den)
+
+    def projected_error(self) -> Share:
+        return self._fpr_error(self._projected_num, self._projected_den)
+
+    def evidence(self) -> tuple[AuditEvidence, ...]:
+        return tuple(
+            AuditEvidence(
+                site=SiteIndex(site),
+                site_rounds=ItemCount(self._site_rounds.item(site)),
+                eligible=FlowCount(self._eligible.item(site)),
+                unsupported=FlowCount(self._unsupported.item(site)),
+                ht_numerator=Measurement(self._ht_num.item(site)),
+                ht_denominator=Measurement(self._ht_den.item(site)),
+                projected_numerator=Measurement(self._projected_num.item(site)),
+                projected_denominator=Measurement(self._projected_den.item(site)),
+                false_alerts=Measurement(self._false_alerts.item(site)),
+                true_benign=Measurement(self._true_ben.item(site)),
+                quiet_estimated=Measurement(self._quiet_estimated.item(site)),
+                quiet_actual=Measurement(self._quiet_actual.item(site)),
+                quiet_absolute_error=Measurement(self._quiet_absolute_error.item(site)),
+            )
+            for site in range(len(self._site_rounds))
+        )
+
+
+class InspectionTally:
+    def __init__(
+        self, campaigns: Sequence[Campaign], delay: VerdictDelay, sites: SiteCount
+    ) -> None:
+        self._campaigns: tuple[Campaign, ...] = tuple(campaigns)
+        self._delay: VerdictDelay = delay
+        self._discovered: dict[CampaignIndex, RoundIndex] = {}
+        self._rounds: list[RoundEvidence] = []
+        self._novel: FlowCount = FlowCount(0)
+        self._missed: FlowCount = FlowCount(0)
+        self._inspected: FlowCount = FlowCount(0)
+        self._shares: list[Share] = []
+        self._violations: list[Share] = []
+        self._audit: _AuditTally = _AuditTally(sites)
+
+    def record_round(self, index: RoundIndex, allocation: RoundAllocation) -> None:
+        self._rounds.append(allocation.evidence(index, self._novel, self._missed, self._inspected))
+
+    def add_window(self, result: WindowResult, round_index: RoundIndex) -> None:
+        novel = result.campaigns >= 0
+        confirmed = novel & result.confirmed
+        missed = novel & ~result.alerted & ~confirmed
+        self._novel = FlowCount(self._novel + len(np.flatnonzero(novel)))
+        self._missed = FlowCount(self._missed + len(np.flatnonzero(missed)))
+        inspected = novel & result.inspected
+        self._inspected = FlowCount(self._inspected + len(np.flatnonzero(inspected)))
+        known_from = RoundIndex(round_index + self._delay)
+        if known_from >= study_config().federation.rounds:
+            return
+        for index in range(len(self._campaigns)):
+            if np.any(np.isin(result.campaigns[confirmed], index)):
+                _ = self._discovered.setdefault(CampaignIndex(index), known_from)
+
+    def add_budget(self, inspected: SelectionMask, quota: Quota) -> None:
+        flows, used = len(inspected), np.count_nonzero(inspected).item()
+        self._shares.append(Share(used / flows))
+        self._violations.append(Share(max(used - quota, 0) / flows))
+
+    def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
+        self._audit.add_estimate(inspection, alerted)
+
+    def report_estimate(self, method: Method) -> None:
+        self._audit.report_estimate(method)
+
     def _delays(self) -> list[RoundDelay]:
         horizon = study_config().federation.rounds
         return [
@@ -629,21 +701,24 @@ class InspectionTally:
             for index, campaign in enumerate(self._campaigns)
         ]
 
-    def quality(self, traffic: RunTraffic) -> InspectionQuality:
+    def quality(self, traffic: RunTraffic, pending: FlowCount) -> InspectionQuality:
         novel = max(self._novel, 1)
         return InspectionQuality(
+            audits=self._audit.evidence(),
+            stream_false_positive_rate=self._audit.stream_rate(),
             rounds=tuple(self._rounds),
             novel_flows=self._novel,
             missed_malware=Share(self._missed / novel),
+            horizon_missed_malware=Share((self._missed + pending) / novel),
             inspected_malware=Share(self._inspected / novel),
             discovery_delay=RoundDelay(np.mean(self._delays())),
             undiscovered_families=Share(1 - len(self._discovered) / len(self._campaigns)),
             mean_inspected_share=Share(np.mean(self._shares)),
             mean_budget_violation=Share(np.mean(self._violations)),
             largest_budget_violation=max(self._violations),
-            fpr_audit_error=self._fpr_error(self._ht_num, self._ht_den),
-            projected_fpr_audit_error=self._fpr_error(self._projected_num, self._projected_den),
-            quiet_audit_error=self._quiet_error(),
+            fpr_audit_error=self._audit.raw_error(),
+            projected_fpr_audit_error=self._audit.projected_error(),
+            quiet_audit_error=self._audit.quiet_error(),
             coordination_kibibytes=traffic.coordination_kibibytes,
             model_kibibytes=traffic.model_kibibytes,
         )

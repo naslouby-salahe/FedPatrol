@@ -3,7 +3,7 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import islice
 
 import numpy as np
@@ -79,6 +79,7 @@ from fedpatrol.runtime.logs import (
     tracked,
 )
 from fedpatrol.types import (
+    AlertRule,
     BudgetShare,
     CellMask,
     CellRates,
@@ -337,21 +338,41 @@ def _evader_jobs(model: TrainedModel, scores: Sequence[ScoreVector]) -> list[Ble
     ]
 
 
-def _score_blends(owners: ModelBatch, jobs: Sequence[BlendingJob]) -> list[ScoreVector]:
+def deployment_scores(
+    model: TrainedModel, queries: Sequence[FlowMatrix], final: list[ScoreVector]
+) -> list[ScoreVector]:
+    share = model.request.options.anchor_share
+    if not share or model.request.method not in {Method.FEDPATROL, Method.PLANNED_PATROL}:
+        return final
+    limit = study_config().detection.anchor_limit
+    initial = np.repeat(model.setup.first_weights[np.newaxis], len(queries), axis=0)
+    original = score_batch(initial, queries)
+    return [
+        latest
+        + share * np.clip(first.logits - latest, -limit, limit) * np.exp(-np.abs(first.logits))
+        for first, latest in zip(original, final, strict=True)
+    ]
+
+
+def _score_blends(
+    model: TrainedModel, owners: ModelBatch, jobs: Sequence[BlendingJob]
+) -> list[ScoreVector]:
     if not jobs:
         return []
     blended = hug_boundary([owners], jobs)
-    return [scores.logits for scores in score_batch(owners, [found.flows for found in blended])]
+    flows = [found.flows for found in blended]
+    final = [scores.logits for scores in score_batch(owners, flows)]
+    return deployment_scores(model, flows, final)
 
 
-def _score_evaders(
-    models: Sequence[TrainedModel], scores: Sequence[Sequence[ScoreVector]]
-) -> list[list[ScoreVector]]:
-    jobs = [_evader_jobs(model, found) for model, found in zip(models, scores, strict=True)]
-    sizes = [len(own) for own in jobs]
-    owners = np.repeat(np.stack([model.weights for model in models]), sizes, axis=0)
-    scored = iter(_score_blends(owners, [job for own in jobs for job in own]))
-    return [list(islice(scored, size)) for size in sizes]
+def _assess_detector(
+    model: TrainedModel, queries: Sequence[FlowMatrix], final: list[ScoreVector]
+) -> DetectionQuality:
+    jobs = _evader_jobs(model, final)
+    owners = np.repeat(model.weights[np.newaxis], len(jobs), axis=0)
+    evading = _score_blends(model, owners, jobs)
+    scores = deployment_scores(model, queries, final)
+    return measure_detection(_site_scores(model, scores, evading))
 
 
 def _assess_per_site(model: TrainedModel, weights: ModelBatch) -> DetectionQuality:
@@ -371,6 +392,7 @@ def _assess_per_site(model: TrainedModel, weights: ModelBatch) -> DetectionQuali
             entry.logits for entry in score_batch(owners, queries)
         )
         evading = _score_blends(
+            model,
             np.repeat(weights[[index]], len(novel_rows), axis=0),
             _site_evader_jobs(model, site, threshold_scores),
         )
@@ -396,10 +418,9 @@ def _assess_shared(shared: Sequence[TrainedModel]) -> list[DetectionQuality]:
     owners = np.repeat(weights, [len(own) for own in queries], axis=0)
     scored = iter(score_batch(owners, [flows for own in queries for flows in own]))
     scores = [[next(scored).logits for _ in own] for own in queries]
-    evaders = _score_evaders(shared, scores)
     return [
-        measure_detection(_site_scores(model, own_scores, evading))
-        for model, own_scores, evading in zip(shared, scores, evaders, strict=True)
+        _assess_detector(model, own, final)
+        for model, own, final in zip(shared, queries, scores, strict=True)
     ]
 
 
@@ -485,10 +506,22 @@ def _round_allocation(
     inspections: Mapping[SiteIndex, SiteInspection],
     quotas: Sequence[Quota],
 ) -> RoundAllocation:
+    extra = 0
+    false = 0
+    caught = 0
+    for site, record in inspections.items():
+        additional = readings[site].additional
+        extra += np.count_nonzero(additional).item()
+        false += np.count_nonzero(additional & ~record.window.malicious).item()
+        missed = (record.window.campaigns >= 0) & ~(record.selection.mask & record.reported)
+        caught += np.count_nonzero(additional & missed).item()
     return RoundAllocation(
         tuple(item.selection for item in inspections.values()),
         quotas,
         FlowCount(sum(len(reading.window.malicious) for reading in readings)),
+        FlowCount(extra),
+        FlowCount(false),
+        FlowCount(caught),
     )
 
 
@@ -629,7 +662,9 @@ class FederatedRun:
             site_rounds=self.site_rounds,
         )
         self.tally.report_estimate(self.request.method)
-        return self.tally.quality(average_traffic(self.request, size))
+        return self.tally.quality(
+            average_traffic(self.request, size), self.desk.pending_quiet_confirmations()
+        )
 
 
 def _inspection_views(
@@ -651,14 +686,42 @@ def _inspection_views(
     return tuple(views)
 
 
+def _alert_readings(
+    run: FederatedRun, readings: Sequence[SiteReading], inspection: InspectionRound
+) -> Sequence[SiteReading]:
+    if run.request.options.alert is AlertRule.MODEL_ONLY or run.request.method not in {
+        Method.FEDPATROL,
+        Method.PLANNED_PATROL,
+    }:
+        return readings
+    result = list(readings)
+    for site, view in zip(run.present_indices(), inspection.views, strict=True):
+        if view.affinity is None or not np.any(view.affinity > 0):
+            continue
+        history = run.learners.buffers[site].contents()
+        reference = verdict_affinity(run.setup.sites[site].threshold, history)
+        if reference is not None and len(reference):
+            reading = readings[site]
+            extra = (view.affinity > np.max(reference)) & ~reading.alerted
+            result[site] = replace(reading, additional=extra)
+    return result
+
+
+def _inspect_round(
+    run: FederatedRun, index: RoundIndex, readings: Sequence[SiteReading]
+) -> RunLessons:
+    inspection = run.ask_for_inspections(readings)
+    observed = _alert_readings(run, readings, inspection)
+    return run.close_round(index, observed, inspect_windows(inspection))
+
+
 @step
 def advance(runs: Sequence[FederatedRun], round_index: RoundIndex) -> None:
     inputs = [run.open_round(round_index) for run in runs]
     read = iter(read_windows([site for sites in inputs for site in sites]))
     readings = [tuple(islice(read, len(sites))) for sites in inputs]
     lessons = [
-        run.close_round(round_index, seen, inspect_windows(run.ask_for_inspections(seen)))
-        for run, seen in zip(runs, readings, strict=True)
+        _inspect_round(run, round_index, seen) for run, seen in zip(runs, readings, strict=True)
     ]
     train_sites(
         [

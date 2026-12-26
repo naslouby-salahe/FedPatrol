@@ -417,6 +417,8 @@ class LearningSettings(FrozenRecord):
 
 
 class DetectionSettings(FrozenRecord):
+    anchor_share: Share
+    anchor_limit: ScoreMargin
     false_positive_rate: FalsePositiveRate
     strict_false_positive_rate: FalsePositiveRate
     smallest_target_rate: FalsePositiveRate

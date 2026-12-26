@@ -1,46 +1,32 @@
-manuscript_readiness:
-  lock: Asymmetric calibration doubles feedback only for overshoot. Check seeds 4-6 on three primary datasets and both scenarios. Require lower mean absolute FPR gap and no more than 0.25 pp novel detection loss. Keep the original calibration if either fails.
-  status: retained for validation only
-  design: Validation snapshots only. Compare one-sided and multiplicative threshold adjustments with existing calibration at 5%. Test second-neighbour support and removal of memory with 10% incorrect reports. Explore seeds 1-3, require improved calibration without worsening novel recall by more than 0.25 pp, and lower misses without loss of matched detection for noise. Separate reporting prototype before source changes.
-  history: docs/archive/research_log.yaml
-  scope: Hash-checked prepared validation snapshots, 20 rounds at 5% inspection, TON-IoT, Gotham and N-BaIoT. Seeds were previously used for development. No confirmation.
-  columns_percent: [mean_fpr, mean_absolute_gap_from_five_percent, novel_detection, missed_malware, matched_detection]
-  selection_18_dataset_scenario_seed_cells:
-    symmetric: [5.5676, 1.6066, 94.4551, 5.9212, 94.8399]
-    asymmetric: [4.9940, 1.4823, 94.4515, 5.9212, 94.8399]
-    mean_fpr_before_after:
-      gotham: [7.5246, 6.7624]
-      ton_iot: [5.0208, 4.6872]
-      nbaiot: [4.1574, 3.5324]
-  interpretation: Both selection conditions passed. Gotham remained high. N-BaIoT moved farther below target. Operating-point error differs from audit estimation error. This evaluation change cannot improve matched detection or stream misses.
-  rejected: With 10% wrong reports across nine development cases, second-nearest support and removal of memory increased misses from 3.9613% to 4.1116% and 4.2962% despite small gains in matched detection.
-  replay: Six seed-4 cases reproduced selection endpoints. The pilot reassessed models after consuming the random stream for evader evaluation. Repeating all three informed-boundary cases with identical initial streams reproduced the evader scalar too. Do not compare evader values from the original pilot.
-  next: Evaluate the locked method against symmetric and fixed calibration and memory ablations. Check both audit errors and matched detection with paired seeds. Withhold superiority claims until the planned evidence exists.
-audit_projection:
-  protocol: Compare window-level estimates on identical decisions. Floor negative estimates of benign mass separately for alerted and quiet flows before accumulating. Keep the raw estimator. During selection require lower average error and no increase in any dataset.
-  scope: Same validation setup as calibration, two scenarios and three datasets, seeds 1-3 for exploration and 4-6 for selection. Eighteen cells each.
-  mean_absolute_fpr_audit_error_percentage_points_before_after:
-    exploration: [0.24069, 0.15154]
-    selection: [0.29225, 0.12905]
-    selection_ton_iot: [0.34738, 0.12923]
-    selection_gotham: [0.17180, 0.09467]
-    selection_nbaiot: [0.35757, 0.16327]
-  paired_cells: Projected FPR error decreased in 11 cells, tied within 1e-12 in seven and increased in none. Mean error decreased on all three selection seeds. Cells sharing seeds are dependent.
-  decision: Retain projected FPR audit as a sensitivity analysis. Projection may bias estimates. Keep original HT results and existing learning and feedback rules.
-  rejected: Normalizing the quiet estimate by the observed sum of weights increased average quiet error from 0.07878 to 0.09075 percentage points on selection.
-  verification: All 18 integrated replays matched pilot errors within 1e-12 and retained previous missed, matched and site detection. All 360 round counts equalled quotas. See docs/pocs/poc_12_calibration/README.md for paired reproduction.
-  development_cells_percent:
-    columns: [missed_malware, matched_detection, novel_detection, false_positive_rate, fpr_audit_error, projected_fpr_audit_error, quiet_audit_error]
-    ton_iot: [5.2104, 88.9631, 88.6633, 4.6872, 0.3474, 0.1292, 0.0581]
-    gotham: [3.9624, 95.6705, 95.1227, 6.7624, 0.1718, 0.0947, 0.1075]
-    nbaiot: [8.5908, 99.8860, 99.5684, 3.5324, 0.3576, 0.1633, 0.0708]
-checkpoint_screen:
-  method: Average logits from the initial and final shared model on the same evaluation flows, using the same mix for benign calibration and held-out scores. Training and inspections are unchanged.
-  design: Validation only. Explore six seed-1 cells. Select with 18 cases using seeds 4-6 on the three primary datasets and two scenarios. No evader assessment in this screen.
-  rule: Require improved mean matched detection, no increase in mean absolute gap from nominal FPR, no dataset losing over 0.10 percentage points of matched detection or 0.25 points of site detection.
-  matched_percent_final_then_equal_mix:
-    overall: [94.8399, 95.2620]
-    ton_iot: [88.9631, 92.2645]
-    gotham: [95.6705, 93.6111]
-    nbaiot: [99.8860, 99.9105]
-  decision: Reject. The apparent global gain conceals a Gotham regression. Mixing one quarter of the initial model also reduced Gotham matched detection to 95.1090%. A half-weight previous-round model reduced overall matched detection to 94.5327%.
+operating_point:
+  status: Reused development seeds only. Exclude from manuscript estimates.
+  protocol: Validation families, 20 rounds, 5% inspection, seeds 7 through 10, camouflage and informed boundary. Each dataset contributes eight paired cases.
+  replay: docs/pocs/poc_14_operating_point/README.md
+  predecessor: docs/archive/development-74a35df.yaml
+  control: Scientific settings of 74a35df reconstructed in the same simulator with model-only alerts and no checkpoint correction.
+  candidate: Strict verdict-memory alert above the maximum benign calibration affinity. Correct final logits toward the initial checkpoint with bounded uncertainty weighting.
+  screening:
+    scoring: Rejected a clipped midpoint on seeds 4 through 6 after Gotham matched detection fell from 95.67% to 94.86%. Required higher TON-IoT and overall matched detection, higher overall site detection, smaller Gotham FPR and no worse mean absolute FPR gap. Allowed up to 0.10 pp matched and 0.25 pp site loss per dataset.
+    alerts: On seeds 4 through 6 required lower N-BaIoT and overall misses, no dataset mean miss increase, mean stream FPR increase at most 0.05 pp, mean raw and projected error increases at most 0.005 pp and no higher quiet error. Rejected score reweighting that increased N-BaIoT misses.
+  checks: Identical site inspection masks and final model weights. Each arm used all 69600 inspection slots. Cumulative misses reconcile to incremental novel coverage every round.
+  mean_percent:
+    columns: [missed, matched, held_out_fpr, stream_fpr, site_detection, weakest_family_detection]
+    overall:
+      control: [7.5299, 94.8840, 4.7037, 5.1485, 94.0590, 90.2474]
+      candidate: [7.2184, 95.0679, 4.4612, 5.1704, 94.2356, 90.5951]
+    ton_iot:
+      control: [9.4963, 88.5355, 4.0209, 4.9150, 87.6293, 78.3622]
+      candidate: [9.3078, 89.0884, 4.0145, 4.9278, 88.1841, 79.4018]
+    nbaiot:
+      control: [9.2942, 99.7701, 3.0486, 4.7096, 98.7052, 99.6871]
+      candidate: [8.8282, 99.7705, 3.1510, 4.7577, 98.6992, 99.6940]
+    gotham:
+      control: [3.7991, 96.3465, 7.0417, 5.8208, 95.8426, 92.6930]
+      candidate: [3.5192, 96.3448, 6.2179, 5.8258, 95.8234, 92.6895]
+  mean_errors_pp:
+    columns: [absolute_gap_from_five_percent, raw_fpr, projected_fpr, quiet]
+    control: [1.9153, 0.2144, 0.1423, 0.0605]
+    candidate: [1.5579, 0.2177, 0.1443, 0.0595]
+  burden: 1243 additional alerts, 286 additional false alarms and 30 newly covered novel flows. N-BaIoT contributed 208 false alarms and 15 recovered novel flows.
+  limits: TON-IoT fixed-workload evader detection fell from 73.21% to 72.16%. Gotham informed-boundary FPR remained at 7.53%. N-BaIoT informed-boundary misses remained at 17.53%. Both FPR audit errors increased slightly.
+  next: Check all seven planned studies and paired uncertainty before any claim. Keep confirmation sealed.

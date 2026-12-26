@@ -17,6 +17,14 @@ Count a novel flow as missed when it is neither alerted nor confirmed. This meas
 
 For each site-window estimate benign mass in alerted and quiet traffic by subtracting inverse-probability weighted reported positives from the respective observed group sizes. Preserve the original complementary estimator. For the projected variant, floor each mass at zero before accumulating site totals. Divide accumulated alerted benign mass by accumulated total benign mass with the configured denominator floor. Report mean absolute site error and the original quiet-malware error. Projection can introduce bias. No unbiasedness claim applies to ratios, clipped estimates, corrupted reports or unsupported traffic.
 
+## Decision rules and controls
+
+For each participating site with a whole patrol slot and both verdict classes in its pre-round buffer, compute the log ratio of distance to the nearest benign and malicious examples, using the configured smoothing and clipping. A quiet flow produces an additional alert only if this value strictly exceeds its maximum on the local benign calibration pool. Ties do not qualify. Reusing a calibration pool and overlapping buffers precludes an independent-test interpretation. Count each additional alert, each additional false alarm and each newly covered novel flow. Deduct flows already confirmed when counting incremental novel coverage. The number of alerts can exceed the inspection quota. Include the cost of triaging false alarms.
+
+For deployment let $z$ denote the final shared logit and $u$ the initial logit. The corrected score is $z + w \exp(-|u|) \operatorname{clip}(u-z,-c,c)$. The configured share is $w=0.5$ and the bound is $c=1$. Recompute the threshold with the same scoring function on local calibration rows. This requires one additional forward pass and retention of the initial checkpoint. It does not require a second model transmission per round. Describe memory search costs in terms of buffer size and flow dimension. Avoid claims about measured inference latency from the logical communication model.
+
+Report the model-only alert ablation separately from deployment with the final model alone. The former isolates the extra alerts. The latter keeps online decisions fixed and removes checkpoint scoring. For comparisons with fixed-calibration policies, report `common_threshold_detection` and `common_threshold_fpr`. Policies share the threshold rule in this comparison while their learned scores still differ. The evader diagnostic uses a fixed workload based on the unadjusted detector. It cannot establish robustness to an attacker adaptive to the new score.
+
 ## Proposed main tables
 
 | ID | Question and evidence | Editorial check |
@@ -25,8 +33,8 @@ For each site-window estimate benign mass in alerted and quiet traffic by subtra
 | T2 | Who receives which information and budget? Use `experimental_settings`, baseline settings and `detection_runs`. | Give supervision, sharing, inspection access and update rules for each method. Separate full inspection, static and centralized references from quota-matched competitors. Conformal deferral targets an expected budget and can overspend in individual windows. Report its violations separately. Label adaptations and verify original citations. |
 | T3 | How often is malware missed? Use `primary_endpoints`, then `detection_summary` for precision and intervals. | Show all 12 primary dataset by attack cells. Include FedPatrol, LoGo, planned patrol and local only. Give matched detection alongside achieved FPR. Include all methods in S1. |
 | T4 | Where is the gain reliable? Use `detection_comparisons` for FedPatrol against LoGo, planned patrol, local only, random and local patrol. | Report mean paired differences in percentage points, 95% intervals, adjusted probabilities and direction. Include both audit errors, the projected alternative, site and matched detection. |
-| T5 | Which components matter? Use `components_summary` and `components_comparisons`. | Separate memory, discount, coordination, local opinion, learner, patrol and threshold effects. Include symmetric feedback and fixed calibration. Show regressions by scenario. |
-| T6 | What does deployment cost? Use `budgets_runs`, `budgets_rounds`, `scaling_summary` and `robustness_comparisons`. | Report largest violation, unsupported share, delay, undiscovered fraction and model versus coordination KiB. Distinguish simulated traffic from measured runtime. |
+| T5 | Which components matter? Use `components_summary` and `components_comparisons`. | Separate memory, discount, coordination, local opinion, learner, patrol and threshold effects. Include symmetric feedback, fixed calibration, model-only alerts and the final checkpoint alone. Show regressions by scenario. |
+| T6 | What does deployment cost? Use `budgets_runs`, `budgets_rounds`, `scaling_summary` and `robustness_comparisons`. | Report largest violation, unsupported share, delay, undiscovered fraction, extra alerts, incremental catches, false alarms and model versus coordination KiB. Distinguish simulated traffic from measured runtime. |
 
 ## Proposed main figures
 
@@ -35,23 +43,29 @@ For each site-window estimate benign mass in alerted and quiet traffic by subtra
 | F1 | `system_overview`, `inspection_pipeline`, `calibration_mechanism` | Trace one round, local versus shared state and evaluation-only feedback. |
 | F2 | `missed_malware_overview`, `paired_missed_malware`, `round_misses` | Show absolute risk, paired effects and how misses accumulate. Exclude rounds without a novel denominator. |
 | F3 | `operating_fpr`, `matched_detection_overview`, `paired_matched_detection`, `detection_tradeoff` | Separate improved ranking from a more permissive alarm threshold. |
-| F4 | `risk_audit_error`, `audit_projection`, `budget_compliance` | Show both original audit errors, the projected sensitivity check and inspection cost. |
+| F4 | `risk_audit_error`, `audit_projection`, `stream_false_alarms`, `budget_compliance` | Show both original audit errors, the projected sensitivity check and inspection cost. |
 | F5 | `ablation_paired_deltas`, `budget_curves`, `budget_matched_detection` | Identify mechanism and operating range. Show the 1% budget even if performance deteriorates. |
 | F6 | `verdict_delay_and_noise`, `byzantine_robustness`, `communication_and_delay` | Locate failure conditions and communication costs. |
 
 ## Supplement and reviewer checks
 
-Each study exports runs, missing combinations, summaries, comparisons, family counts and round counts when records exist. Use the split index for exact filenames. Data tables include diagnostics beyond those selected for typesetting.
+Each study exports runs, missing combinations, summaries, comparisons, family counts, site audits and round counts when records exist. Use the split index for exact filenames. Data tables include diagnostics beyond those selected for typesetting.
 
 | ID | Comparisons and figures |
 |---|---|
 | S1 | All 19 detection methods, all four scenarios and Edge-IIoTset separately. Include local and random patrol, cell coverage, KAFAL, CELEST, FedMADS, IFAL, novelty sampling, conformal deferral and score baselines. Show `site_threshold_detection`, `paired_novel_detection`, `matched_at_one_percent`, `known_family_detection`, `precision_recall_area` and ranking quality. |
-| S2 | Show `seed_distributions`, `seed_ecdf`, `win_loss_matrix`, `weakest_family`, `exposure_split`, `undiscovered_families` and `evasion_detection`. Report site-family denominators and actual versus matched positive counts. Count repeated benign support once per site and run. Exposure denotes scheduled campaign membership for a site and family. The weakest-family statistic averages the minimum matched family detection rate at each site. |
+| S2 | Show `seed_distributions`, `seed_ecdf`, `win_loss_matrix`, `weakest_family`, `exposure_split`, `undiscovered_families` and `evasion_detection`. Report site-family denominators and actual versus matched positive counts. Count repeated benign and known support once per site and run. Use hits at both nominal matched rates, tie counts and available evader denominators. Exposure denotes scheduled campaign membership for a site and family. The weakest-family statistic averages the minimum matched family detection rate at each site. |
 | S3 | Report every component variant, `ablation_missed_malware`, `ablation_detection_fpr` and `learner_comparison`. The learner study covers TON-IoT and Gotham in three scenarios. |
 | S4 | Show `mixed_budgets`, both budget audit curves and `heterogeneity_curves`. Compare 1%, 2%, 3%, 5% and 10% budgets. Concentration varies on TON-IoT only. |
-| S5 | Show `byzantine_quorum`, `robustness_wrong_verdicts`, `robustness_verdict_delay`, `bursts_and_dropout` and `robustness_fpr_control`. These stress tests use camouflage. Avoid extrapolation to other scenarios. |
+| S5 | Compare retrospective misses with `missed_at_horizon`, which includes unalerted novel positives still awaiting delivery. Show `byzantine_quorum`, `robustness_wrong_verdicts`, `robustness_verdict_delay`, `bursts_and_dropout` and `robustness_fpr_control`. These stress tests use camouflage. Avoid extrapolation to other scenarios. |
 | S6 | Report `scaling_curves` at 8, 12, 40 and 65 Gotham sites. For hardware claims measure repeated uncached runs under identical worker and thread limits. Record hardware, package versions, peak memory and elapsed time separately. Cached operation logs cannot establish per-method speedups. |
-| S7 | Archive `dataset_overview`, `gate_diagnostics`, `study_coverage`, `reproducibility_manifest`, `figure_points`, `figure_labels` and the catalog. Range tags contain lower and upper endpoints. Tradeoff tags identify the method. Round indices start at zero in CSV and one on plots. Difference consecutive cumulative counts to recover increments. During dropout, novel outcomes include all sites. Eligible and unsupported flow counts cover participating sites. Absent flows are separate. |
+| S7 | Archive `dataset_overview`, `gate_diagnostics`, `gate_features`, `gate_families`, `study_coverage`, `reproducibility_manifest`, `figure_points`, `figure_labels` and the catalog. Range tags contain lower and upper endpoints. Tradeoff tags identify the method. Round indices start at zero in CSV and one on plots. Difference consecutive cumulative counts to recover increments. During dropout, novel outcomes include all sites. Eligible and unsupported flow counts cover participating sites. Absent flows are separate. |
+
+## Reconstructing operational metrics
+
+The audits CSV contains site sums of within-window shares. For stream FPR divide false alerts by true benign mass per site and average over sites with positive benign mass. For either audit estimate divide the numerator by the larger of the denominator and the configured floor times the number of active rounds, then clip the result to the unit interval. Reconstruct quiet-window MAE by dividing accumulated absolute error by active windows. Distinguish this from the absolute error of the overall quiet mean, where errors of opposite sign can cancel. Identify deterministic policies and report zero-probability flows. Audit errors for such policies are descriptive and do not validate design-based inference.
+
+Report the distribution of extra alerts across sites or windows only at the resolution available. The rounds CSV provides per-round totals across sites. Additional false positives refer to benign flows, while additional novel catches exclude already confirmed flows. The remainder includes known malware and redundant alarms on confirmed novel flows. Report the two denominators separately. A change in held-out FPR can have a different sign from the change in stream FPR.
 
 ## Statistical and release decisions
 

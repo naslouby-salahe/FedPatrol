@@ -489,6 +489,11 @@ class OodRule(StrEnum):
     GLOBAL = "global"
 
 
+class AlertRule(StrEnum):
+    MODEL_ONLY = "model_only"
+    VERDICT_MEMORY = "verdict_memory"
+
+
 class CalibrationRule(StrEnum):
     ASYMMETRIC = "asymmetric"
     COMPLEMENTARY_HT = "complementary_ht"
@@ -541,6 +546,8 @@ class RunOption(StrEnum):
     PURSUIT = "pursuit"
     OOD = "ood"
     CALIBRATION = "calibration"
+    ALERT = "alert"
+    ANCHOR_SHARE = "anchor_share"
     LEARNER = "learner"
     PROXIMITY = "proximity"
     ARRIVALS = "arrivals"
@@ -632,6 +639,10 @@ class ThreadLimit(StrEnum):
 
 class Measure(StrEnum):
     FALSE_POSITIVE_RATE = "false_positive_rate"
+    FIXED_FALSE_POSITIVE_RATE = "fixed_false_positive_rate"
+    FIXED_NOVEL_DETECTION = "fixed_novel_detection"
+    STREAM_FALSE_POSITIVE_RATE = "stream_false_positive_rate"
+    HORIZON_MISSED_MALWARE = "horizon_missed_malware"
     STRICT_FALSE_POSITIVE_RATE = "strict_false_positive_rate"
     NOVEL_DETECTION = "novel_detection"
     STRICT_NOVEL_DETECTION = "strict_novel_detection"
@@ -670,6 +681,8 @@ class Setting(StrEnum):
     COORDINATED_PATROL = "coordinated_patrol"
     NO_MEMORY = "no_memory"
     NO_DISCOUNT = "no_discount"
+    MODEL_ALERTS = "model_alerts"
+    FINAL_MODEL_ONLY = "final_model_only"
     SYMMETRIC_FEEDBACK = "symmetric_feedback"
     NO_SECOND_OPINION = "no_second_opinion"
     NO_SPREADING = "no_spreading"
@@ -957,6 +970,7 @@ type OptionChange = Mapping[
     | HotCellSharing
     | PursuitRule
     | OodRule
+    | AlertRule
     | CalibrationRule
     | LearnerRule
     | ArrivalPattern
