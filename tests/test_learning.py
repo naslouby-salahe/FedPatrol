@@ -229,10 +229,15 @@ def test_scores_match_an_ordinary_network() -> None:
     np.testing.assert_allclose(scores.embeddings, embeddings.detach().numpy(), atol=5e-6)
 
 
-def test_batched_scores_match_scoring_alone() -> None:
-    flows = [flows_of(count) for count in (20, 173, 0, 50, 101)]
-    together = score_batch(fresh_models(5), flows)
-    for seed, (rows, scores) in enumerate(zip(flows, together, strict=True)):
+@pytest.mark.parametrize("counts", [(20, 173, 0, 50, 101), (32, 32, 0, 32), (32, 7, 32, 7, 0)])
+def test_batched_scores_match_scoring_alone(counts: tuple[int, ...]) -> None:
+    flows = [labelled_flows(count, seed=index).flows for index, count in enumerate(counts)]
+    models = fresh_models(len(flows))
+    together = score_batch(models, flows)
+    repeated = score_batch(models, flows)
+    for seed, (rows, scores, replay) in enumerate(zip(flows, together, repeated, strict=True)):
+        np.testing.assert_array_equal(scores.logits, replay.logits)
+        np.testing.assert_array_equal(scores.embeddings, replay.embeddings)
         alone = score_flows(fresh_model(seed), rows)
         assert scores.logits.shape == (len(rows),)
         assert scores.embeddings.shape == (len(rows), 32)
@@ -245,15 +250,8 @@ def test_every_model_needs_its_own_flows() -> None:
         score_batch(fresh_models(2), [flows_of(4)])
 
 
-def test_equal_length_batching_is_exact_and_handles_empty_input() -> None:
+def test_empty_model_batch_returns_no_scores() -> None:
     assert score_batch(np.empty((0, len(fresh_model())), dtype=np.float32), []) == ()
-    flows = [flows_of(32), flows_of(32), flows_of(0), flows_of(32)]
-    models = fresh_models(4)
-    batched = score_batch(models, flows)
-    for index, (rows, entry) in enumerate(zip(flows, batched, strict=True)):
-        alone = score_flows(fresh_model(index), rows)
-        np.testing.assert_array_equal(entry.logits, alone.logits)
-        np.testing.assert_array_equal(entry.embeddings, alone.embeddings)
 
 
 def test_logits_are_finite_for_extreme_inputs() -> None:

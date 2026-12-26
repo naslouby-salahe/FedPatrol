@@ -1,3 +1,10 @@
+quality_follow_up:
+  date: '2026-12-26'
+  status: local_checks_passed
+  evidence: GitHub Actions passed for 73a9e0e. The preceding run on 6e13452 failed a bitwise cross-shape comparison with maximum absolute logit difference 1.78813934e-7.
+  correction: Require exact replay of identical batches and use existing numerical tolerances against singleton scoring. Cover repeated lengths with distinct inputs, interleaved groups and empty batches.
+  verification: All quality gates passed with 1167 tests and 98.17% coverage. Focused tests also passed under AVX2 and compatible MKL modes. Confirmation untouched.
+  next_step: Check the analysis for the pushed revision after aligning SonarQube Cloud visibility with the public repository.
 bounded_review:
   date: '2026-12-26'
   status: completed
