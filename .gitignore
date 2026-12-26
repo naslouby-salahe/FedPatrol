@@ -57,3 +57,6 @@ dist/
 # Split-specific publications are built locally from matching study records.
 /results/validation/
 /results/confirmation/
+
+# Temporary publication staging directories used by make results.
+/results/tmp*/
