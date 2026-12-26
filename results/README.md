@@ -11,6 +11,20 @@ In each rounds CSV, `novel`, `missed` and `inspected_novel` accumulate through t
 
 For detection runs with prepared arrays, `site_operating_points` counts benign test vectors matching bootstrap, calibration or stream vectors after scaling. Any-site counts include same-site matches. The unmatched FPR bounds hold the detector and threshold fixed and exclude all any-site matches. They describe possible rates given the aggregate false-positive count, not sampling uncertainty. Bounds are blank without remaining support. Feature collisions alone do not establish repeated events. Other study layouts are outside this diagnostic.
 
+## Selector comparisons
+
+LoGo, KAFAL, CELEST, FedMADS and IFAL denote adaptations to the same binary stream and inspection quota. Comparisons quantify the implemented selectors within this learner and data protocol. They do not reproduce the full training systems or the published scores.
+
+| Selector | Ranking or allocation used here |
+| --- | --- |
+| LoGo | Group flows by local uncertainty and select uncertain shared predictions within groups. |
+| KAFAL | Rank by binary local-to-shared KL divergence plus weighted shared entropy. |
+| CELEST | Reserve part of the quota for high shared scores and allocate the remainder by anomaly score. |
+| FedMADS | Combine local-to-shared embedding divergence with binary prediction cross-entropy. |
+| IFAL | Combine disagreement and shared entropy, then spread selections across local embedding clusters. |
+
+## Rendering
+
 LaTeX tables use `booktabs`. Tables longer than one preview page also use `longtable` and need a single-column layout.
 
 The catalog defines 50 figures and 61 tables. The index lists how many datasets have current gate records. Gate reports missing a source or manifest digest are omitted. When a summary has completed runs but zero measured seeds, the endpoint was unavailable. Use the reported measured count as the denominator.

@@ -1,7 +1,7 @@
 {
   "title": "FedPatrol: Coordinated Budget-Constrained Inspection for Collaborative IoT Malware Detection",
   "upload_type": "software",
-  "description": "FedPatrol trains a malware detector across IoT sites that can only inspect a few flows per time window. Each site spends part of its budget on suspicious flows and the rest on a patrol plan agreed with the other sites.",
+  "description": "FedPatrol trains a malware detector across IoT sites that can only inspect a few flows per time window. Sites exchange model updates and capped cell counts. Each site combines targeted inspection with uniform sampling outside its shortlist.",
   "creators": [
     {
       "name": "Naslouby, Salaheddine",
