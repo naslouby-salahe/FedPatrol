@@ -1,3 +1,74 @@
+refinement_study:
+  verification: All local checks passed after the comparison fix. 1177 tests passed with 98.19% coverage. Replayed all six seed-4 cases again after the fix and reproduced all 18 results. No confirmation runs.
+  design: All named screens use paired 20-round simulations, identical starting weights, workloads, budgets and random streams on hash-checked snapshots. Allocation changes can affect the subsequent stream and training. No data refresh.
+  notation:
+    first: Add positive threshold excess back to the score (cap), use twice the sigmoid instead of softplus (bounded), add twice the excess (anchor), or add the excess and 0.4 times standardized site logits (local).
+    adapt: Weight residual inclusion using one plus mean-normalized exponentiated scores (risk) or reciprocal ranks (rank). Use exact quotas and actual inclusion. Report mean inclusion by cell including pursuit for those two exploratory arms. Scale the aggregated update by 1.5 (boost), add half the previous velocity (mom), or halve the step (slow).
+    blend: Cell redistributes half of each residual cell allocation according to within-cell softmax unless it would exceed probability one. Concatenated names combine mechanisms.
+    memory: Near adds the positive log ratio of distances to the nearest benign and malicious examples in each site's prior inspected buffer, using 0.0001 smoothing and a cap of 5. Echo combines near and cap.
+    tilt: Momentum with one plus a quarter mean-normalized softmax (light), squared positive excess (focus), or odds with logit capped at 8 (odds), reporting expected patrol rates only on residuals.
+  exploration_percent_columns: [arm, miss, gotham_miss, matched, quiet_audit_error, fpr_audit_error, fpr]
+  first_percent:
+      - ['base', 7.20183, 3.03195, 94.70066, 0.09343, 0.29624, 5.38712]
+      - ['cap', 7.22422, 3.48997, 94.5144, 0.06954, 0.25474, 5.75938]
+      - ['bounded', 7.87981, 3.19288, 94.44497, 0.07666, 0.31003, 5.3838]
+      - ['anchor', 8.10093, 2.99461, 94.3643, 0.08489, 0.15058, 5.39011]
+      - ['local', 7.22167, 2.88465, 94.57135, 0.08364, 0.21633, 5.7718]
+  adapt_percent:
+      - ['risk', 7.24058, 3.58796, 94.40394, 0.05363, 0.08898, 5.36656]
+      - ['rank', 7.94644, 2.91518, 94.3236, 0.07033, 0.10205, 5.75132]
+      - ['boost', 7.45224, 2.86608, 94.18364, 0.08772, 0.42575, 5.40815]
+      - ['mom', 6.8356, 2.89538, 95.08452, 0.06431, 0.43269, 5.04463]
+      - ['slow', 8.07862, 3.60014, 92.897, 0.05653, 0.24862, 5.82665]
+  blend_percent:
+      - ['cell', 7.6067, 3.18277, 94.42916, 0.07503, 0.26767, 5.37531]
+      - ['cellmom', 7.22466, 3.06373, 95.08828, 0.04699, 0.35008, 4.88901]
+      - ['localmom', 6.9425, 2.42086, 94.45345, 0.05731, 0.31021, 4.91325]
+      - ['localboost', 6.88174, 2.64512, 94.20147, 0.07359, 0.25882, 5.35972]
+  memory_percent:
+      - ['near', 6.74793, 2.09241, 94.76986, 0.07273, 0.24069, 5.66818]
+      - ['echo', 6.62906, 2.33998, 94.84768, 0.06742, 0.13094, 5.44283]
+      - ['riskmom', 7.19958, 3.21413, 94.59576, 0.04834, 0.13247, 4.78622]
+      - ['rankmom', 7.10675, 2.53681, 94.39416, 0.09225, 0.10551, 4.85989]
+  tilt_percent:
+      - ['lightmom', 7.17275, 3.09962, 94.35504, 0.08137, 0.14327, 4.73127]
+      - ['focusmom', 7.78994, 2.76808, 94.37235, 0.06716, 0.12666, 4.87459]
+      - ['oddsmom', 7.32833, 3.053, 94.99648, 0.06278, 0.12731, 4.69744]
+  finalist_lock: Test near and echo only on seeds 4-10 with the same paired six conditions per seed. Both passed the five exploration directions. Require lower means on misses, Gotham misses and both audit errors plus higher matched detection versus 7161913. Prefer the lower miss rate if both pass. Compare against Gotham before soft cost as a second reference. No tuning on selection. Reject other screens for promotion.
+  status: integrated_near
+  date: '2026-12-26'
+  paired_delta_pp_columns: [measure, mean, lower, upper, seeds_improved]
+  paired_delta_pp:
+    - [missed_malware, -0.51024, -1.03675, -0.04573, 6]
+    - [gotham_miss, -0.93763, -2.12710, -0.01075, 5]
+    - [matched_detection, 0.26693, -0.12599, 0.72505, 3]
+    - [quiet_audit_error, -0.01581, -0.03130, -0.00229, 5]
+    - [fpr_audit_error, -0.06124, -0.13024, -0.00809, 5]
+    - [false_positive_rate, 0.03821, -0.05959, 0.14564, 3]
+  uncertainty: Near minus previous production. Compute differences within each cell then average within seed. Resample seven seed means 10000 times using default_rng(0) and take pointwise percentile 95% intervals. Reused selection seeds, multiple candidates and a small sample preclude confirmatory inference.
+  miss_percent_columns: [group, previous, near, echo]
+  miss_percent:
+    - [ton_iot, 7.9295, 7.6595, 8.0233]
+    - [nbaiot, 9.3158, 8.9928, 10.1949]
+    - [gotham, 4.8067, 3.8691, 3.6077]
+    - [camouflage, 1.0564, 1.1024, 1.1462]
+    - [informed_boundary, 13.6450, 12.5786, 13.4044]
+  interpretation: Near beat both the 4.8067% and pre-cost 4.6540% Gotham references. Matched improved on Gotham and TON-IoT but fell from 99.8395% to 99.8197% on N-BaIoT. Quiet audit error on TON-IoT increased from 0.0666% to 0.0699%. Echo had the lowest FPR audit error but increased missed malware on two datasets. Reject it for deployment.
+  replay: All 42 prior production records matched the archived smooth-cost arm, including configuration and data digests. All 18 arms across the six seed-4 cases matched exactly after integration. FedPatrol, planned patrol and local-only pursuit use their own prior local verdicts with whole patrol slots. Shared-model-only pursuit deliberately omits local evidence to preserve comparability with local patrol.
+  cost: Best of three four-call batches on 300 synthetic rows with 32 features, 1.19 ms for 460 prior verdicts and 13.27 ms for 5000. Distances are local and transient. The feature transformation and accuracy of previously reported labels affect reliability.
+  safeguards: The first regression suite caught unintended local evidence in the shared-model comparison and an oversized class. Isolated inspection setup, restored the comparison, and tested that flipping every current malicious label leaves local evidence unchanged. The fractional case still skips memory.
+  next_step: Freeze the selected rule. Recheck drift, noisy feedback, all budget levels and latency in the next authorized development campaign after refreshing prepared data. Further tuning against this selection block would compromise its value. Keep confirmation untouched.
+  selection: Both passed on 42 validation cells with zero overspend. Selected near using the locked tie-breaker before modifying production. It preserves uniform patrol and exact inclusion.
+  selection_percent:
+      - [base, 7.3507, 4.8067, 94.5982, 0.0842, 0.3090, 5.4825]
+      - [near, 6.8405, 3.8691, 94.8651, 0.0683, 0.2478, 5.5207]
+      - [echo, 7.2753, 3.6077, 95.0363, 0.0727, 0.0899, 5.5402]
+  protocol: Compare current soft cost against symmetric taper, bounded sigmoid, positive anchors and local evidence on validation seeds 1-3, three primary datasets and two scenarios at 5%. Require joint improvement in missed, matched, Gotham misses and both audits before promotion. Keep confirmation sealed.
+  motivation:
+    - "https://proceedings.mlr.press/v235/zrnic24a.html — test model-guided sampling with explicit inclusion probabilities. No transfer of asymptotic guarantees to this adaptive finite design."
+    - "https://arxiv.org/abs/2312.12670 — compare server momentum to a larger single-round update under heterogeneous site data."
+    - "https://gwern.net/doc/ai/tabular/1994-smith.pdf — distance-ratio confidence motivates checking earlier inspected examples of opposing classes."
+  follow_up: Test model-guided residual sampling, aggregation and previous local verdicts only in the isolated replay. Learning never sees the hidden current labels. Select on joint outcomes with no dataset-specific switches.
 decision_study:
   replay_hardening: The cloud scan of ecb9a4b flagged inference of the comparison view type and construction of filenames from parsed arguments. Build an explicit pursuit view and select from 60 predefined output paths. Verified distinct paths, invalid dataset rejection and exact reproduction of all three TON-IoT seed 4 informed-boundary arms.
   verification: All make check gates passed with 1172 tests and 98.18% coverage. Replaced a default flag with explicit patrol quota after architecture checks. The CLI integration test timed out during concurrent replays and passed in the isolated full suite without changing its timeout.

@@ -562,3 +562,20 @@ def test_small_positive_quotas_keep_the_requested_expected_patrol_share(quota: i
         assert chosen.inclusion.min() == pytest.approx(0.15 * quota / (len(chosen.mask) - quota))
         assert chosen.inclusion.max() == pytest.approx(0.85)
         np.testing.assert_allclose(chosen.cell_rates, chosen.inclusion.min())
+
+
+def test_local_memory_uses_only_verdicts_available_before_the_draw() -> None:
+    readings = read_windows(_inputs())
+    changed = tuple(
+        replace(site, window=replace(site.window, malicious=~site.window.malicious))
+        for site in readings
+    )
+    original = _round(readings, 15, Method.FEDPATROL)
+    flipped = _round(changed, 15, Method.FEDPATROL)
+    for before, after in zip(original.views, flipped.views, strict=True):
+        assert before.affinity is not None
+        np.testing.assert_array_equal(before.affinity, after.affinity)
+    fractional = _round(readings, 3, Method.FEDPATROL, budget=0.01, patrol_share=0.15)
+    assert all(view.affinity is None for view in fractional.views)
+    shared = _round(readings, 15, Method.FEDPATROL, pursuit=PursuitRule.SHARED_MODEL)
+    assert all(view.affinity is None for view in shared.views)

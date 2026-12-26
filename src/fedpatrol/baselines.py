@@ -164,6 +164,7 @@ class WindowView:
     local: FlowScores | None
     shared_embeddings: EmbeddingMatrix
     anomaly: ScoreVector | None
+    affinity: ScoreVector | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -272,6 +273,7 @@ def split_window(
             spread_share=shares.spread,
             rule=shares.rule,
             patrol_quota=patrol_quota,
+            affinity=view.affinity,
         ),
         Quota(quota - patrol_quota),
         generator,

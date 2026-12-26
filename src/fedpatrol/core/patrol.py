@@ -7,7 +7,7 @@ from dataclasses import (
 import numpy as np
 
 from fedpatrol.config import study_config
-from fedpatrol.learning import FlowScores
+from fedpatrol.learning import FlowScores, Verdicts
 from fedpatrol.runtime.logs import step
 from fedpatrol.types import (
     BudgetShare,
@@ -19,6 +19,7 @@ from fedpatrol.types import (
     DetectionStrength,
     DetectionThreshold,
     FeatureMatrix,
+    FlowMatrix,
     GroupSizes,
     InclusionVector,
     InvalidValueError,
@@ -350,6 +351,20 @@ class PursuitView:
     spread_share: Share
     rule: PursuitRule
     patrol_quota: Quota
+    affinity: ScoreVector | None
+
+
+def verdict_affinity(flows: FlowMatrix, history: Verdicts) -> ScoreVector | None:
+    from scipy.spatial.distance import cdist
+
+    if not history.labels.any() or history.labels.all():
+        return None
+    settings = study_config().pursuit
+    benign = cdist(flows, history.flows[~history.labels]).min(axis=1)
+    malicious = cdist(flows, history.flows[history.labels]).min(axis=1)
+    floor = settings.deviation_floor
+    evidence = np.log((benign + floor) / (malicious + floor))
+    return np.clip(evidence, 0, settings.largest_standing)
 
 
 def robust_standing(values: ScoreVector) -> ScoreVector:
@@ -432,6 +447,8 @@ def _priority_scores(view: PursuitView, rows: RowIndices) -> ScoreVector:
         priority = priority + settings.opinion_weight * robust_standing(strength)
     if view.patrol_quota > 0:
         priority = priority - np.logaddexp(0, scores - view.threshold)
+        if view.affinity is not None:
+            priority = priority + view.affinity[rows]
     return priority
 
 

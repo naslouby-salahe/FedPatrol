@@ -23,7 +23,7 @@ from fedpatrol.baselines import (
     pool_labels,
 )
 from fedpatrol.config import study_config
-from fedpatrol.core.patrol import detection_strength
+from fedpatrol.core.patrol import detection_strength, verdict_affinity
 from fedpatrol.datasets.flows import SiteFlows
 from fedpatrol.evaluation import (
     DetectionQuality,
@@ -93,6 +93,7 @@ from fedpatrol.types import (
     ModelWeights,
     OperationName,
     Proximity,
+    PursuitRule,
     Quota,
     RoundIndex,
     ScoreVector,
@@ -461,7 +462,9 @@ def _window_result(reading: SiteReading, found: SiteInspection | None) -> Window
     )
 
 
-def _window_view(reading: SiteReading, hot: CellMask, desk: VerdictDesk) -> WindowView:
+def _window_view(
+    reading: SiteReading, hot: CellMask, desk: VerdictDesk, affinity: ScoreVector | None
+) -> WindowView:
     return WindowView(
         scores=reading.scores.logits,
         cells=reading.window.cells,
@@ -472,6 +475,7 @@ def _window_view(reading: SiteReading, hot: CellMask, desk: VerdictDesk) -> Wind
         local=reading.local,
         shared_embeddings=reading.scores.embeddings,
         anomaly=reading.anomaly,
+        affinity=affinity,
     )
 
 
@@ -537,14 +541,12 @@ class FederatedRun:
         )
 
     def ask_for_inspections(self, readings: Sequence[SiteReading]) -> InspectionRound:
-        hot = self.desk.hot_cells()
+        quotas = self.quotas(readings)
         return InspectionRound(
             request=self.request,
             federation=self.setup.site_count,
-            views=tuple(
-                _window_view(readings[site], hot, self.desk) for site in self.present_indices()
-            ),
-            quotas=self.quotas(readings),
+            views=_inspection_views(self, readings, quotas),
+            quotas=quotas,
             overclaimed=claims_in_attacked_cells(
                 self.stream, self.present, [reading.window for reading in readings]
             ),
@@ -614,6 +616,24 @@ class FederatedRun:
         )
         self.tally.report_estimate(self.request.method)
         return self.tally.quality(average_traffic(self.request, size))
+
+
+def _inspection_views(
+    run: FederatedRun, readings: Sequence[SiteReading], quotas: Sequence[Quota]
+) -> tuple[WindowView, ...]:
+    options = run.request.options
+    use_history = (
+        run.request.coordination is not None and options.pursuit is not PursuitRule.SHARED_MODEL
+    )
+    hot = run.desk.hot_cells()
+    views: list[WindowView] = []
+    for site, quota in zip(run.present_indices(), quotas, strict=True):
+        affinity = None
+        if use_history and round(options.patrol_share * quota):
+            history = run.learners.buffers[site].contents()
+            affinity = verdict_affinity(readings[site].window.flows, history)
+        views.append(_window_view(readings[site], hot, run.desk, affinity))
+    return tuple(views)
 
 
 @step

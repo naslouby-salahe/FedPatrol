@@ -2,7 +2,9 @@
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 from unittest.mock import patch
 
 from fedpatrol.baselines import Selection
@@ -49,6 +51,7 @@ def original_priority(view: patrol.PursuitView, rows: RowIndices) -> ScoreVector
         spread_share=view.spread_share,
         rule=view.rule,
         patrol_quota=Quota(0),
+        affinity=None,
     )
     return _priority_scores(original, rows)
 
@@ -65,7 +68,37 @@ def measure(run: rounds.FederatedRun) -> rounds.TrainedModel:
     )
 
 
-def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
+def run_control(runs: list[rounds.FederatedRun]) -> None:
+    inspect = rounds.inspect_windows
+
+    def inspect_arm(current: InspectionRound) -> tuple[Selection, ...]:
+        if current.request is runs[0].request:
+            with patch.object(patrol, "_priority_scores", original_priority):
+                return inspect(current)
+        return inspect(current)
+
+    with (
+        patch.object(rounds, "inspect_windows", inspect_arm),
+        patch.object(rounds, "verdict_affinity", return_value=None),
+    ):
+        rounds.complete_rounds(runs)
+
+
+class Cell(NamedTuple):
+    dataset: Dataset
+    seed: Seed
+    attack: Attack
+
+
+def paired_runs(
+    cell: Cell,
+    code: str,
+    methods: dict[str, Method],
+    complete: Callable[[list[rounds.FederatedRun]], None],
+) -> dict:
+    dataset, seed, attack = cell
+    if dataset not in PRIMARY or seed not in SEEDS or attack not in SCENARIOS:
+        raise ValueError("Expected a primary development cell")
     manifest = PreparedManifest.model_validate_json(prepared_manifest_path(dataset).read_bytes())
     snapshot = _read_arrays(dataset, manifest)
     layout = setup.SiteLayout(dataset=dataset, concentration=None, site_count=None)
@@ -75,7 +108,6 @@ def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
     options = setup.standard_options()
     if options.budget != BUDGET:
         raise ValueError("Expected a five percent inspection budget")
-    methods = {"base": Method.FEDPATROL, "soft": Method.FEDPATROL, "logo": Method.LOGO}
     runs = [
         rounds.FederatedRun(
             setup.RunRequest(
@@ -90,16 +122,7 @@ def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
         )
         for method in methods.values()
     ]
-    inspect = rounds.inspect_windows
-
-    def inspect_arm(current: InspectionRound) -> tuple[Selection, ...]:
-        if current.request is runs[0].request:
-            with patch.object(patrol, "_priority_scores", original_priority):
-                return inspect(current)
-        return inspect(current)
-
-    with patch.object(rounds, "inspect_windows", inspect_arm):
-        rounds.complete_rounds(runs)
+    complete(runs)
     quality = rounds.assess_models([measure(run) for run in runs])
     rows = {
         name: {**run.finish().model_dump(), **metrics.model_dump()}
@@ -113,6 +136,11 @@ def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
         "data": setup.data_digest(snapshot),
         "rows": rows,
     }
+
+
+def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
+    methods = {"base": Method.FEDPATROL, "soft": Method.FEDPATROL, "logo": Method.LOGO}
+    return paired_runs(Cell(dataset, seed, attack), code, methods, run_control)
 
 
 if __name__ == "__main__":

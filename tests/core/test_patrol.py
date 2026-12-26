@@ -21,8 +21,9 @@ from fedpatrol.core.patrol import (
     plan_patrol,
     robust_standing,
     select_pursuit,
+    verdict_affinity,
 )
-from fedpatrol.learning import FlowScores
+from fedpatrol.learning import FlowScores, Verdicts
 from fedpatrol.types import (
     BudgetShare,
     CellRates,
@@ -501,6 +502,7 @@ def view(flows: int, seed: int = 0, hot_cells: tuple[int, ...] = ()) -> PursuitV
         spread_share=Share(0),
         rule=PursuitRule.SECOND_OPINION,
         patrol_quota=Quota(0),
+        affinity=None,
     )
 
 
@@ -647,6 +649,32 @@ def test_sparse_hot_cells_are_selected_even_below_the_hot_limit() -> None:
 
 def test_alert_discount_breaks_symmetric_boundary_ties_in_favour_of_quiet_flows() -> None:
     watched = replace(view(2), scores=np.array([2.0, 0.0]), novelty=np.zeros(2))
+    np.testing.assert_array_equal(_select(watched, 1), [True, False])
+    np.testing.assert_array_equal(
+        _select(replace(watched, patrol_quota=Quota(1)), 1), [False, True]
+    )
+
+
+@pytest.mark.parametrize("label", [False, True])
+def test_verdict_affinity_needs_both_classes(*, label: bool) -> None:
+    flows = np.eye(2, dtype=np.float32)
+    history = Verdicts(flows, np.full(2, label), np.ones(2))
+    assert verdict_affinity(flows, history) is None
+
+
+def test_verdict_affinity_caps_duplicates_and_ignores_benign_neighbours() -> None:
+    reference = np.array([[0.0], [4.0]], dtype=np.float32)
+    history = Verdicts(reference, np.array([False, True]), np.ones(2))
+    flows = np.arange(5, dtype=np.float32).reshape(-1, 1)
+    affinity = verdict_affinity(flows, history)
+    assert affinity is not None
+    np.testing.assert_allclose(affinity, [0, 0, 0, np.log(3.0001 / 1.0001), 5])
+
+
+def test_verdict_affinity_breaks_ties_only_with_whole_patrol_slots() -> None:
+    watched = replace(
+        view(2), scores=np.zeros(2), novelty=np.zeros(2), affinity=np.array([0.0, 1.0])
+    )
     np.testing.assert_array_equal(_select(watched, 1), [True, False])
     np.testing.assert_array_equal(
         _select(replace(watched, patrol_quota=Quota(1)), 1), [False, True]

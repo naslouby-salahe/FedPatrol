@@ -174,6 +174,7 @@ def _window(flows: int, seed: int = 0) -> WindowView:
         local=_local(generator.normal(-2, 3, flows), generator.normal(size=(flows, 8))),
         shared_embeddings=generator.normal(size=(flows, 8)).astype(np.float32),
         anomaly=generator.gamma(2, 1, flows),
+        affinity=None,
     )
 
 

@@ -363,7 +363,13 @@ Inputs: shared logits s, threshold tau, hot cells, local novelty d, local logits
 For a row set A, z is the median-centred standing over A, scaled by
 1.4826 * MAD + 0.0001 and clipped to [-5, 5].
 priority(A) = 0.60 z(-abs(s - tau)) + 0.40 z(d) + 0.60 z(u - s)
-              - logaddexp(0, s - tau) if r > 0, otherwise omit this last term.
+              + affinity - logaddexp(0, s - tau) when r > 0.
+Omit both terms on the second line if r = 0.
+For each row, let B and M be its Euclidean distances in transformed feature
+space to the nearest benign and malicious examples in the local verdict buffer.
+affinity = clip(log((B + 0.0001) / (M + 0.0001)), 0, 5).
+Use zero if either class is absent. Only settled history and initialization
+examples are available before the current draw.
 1. Take up to round(0.35 m) quiet hot-cell rows ranked by full-window priority.
 2. Let k be the remaining pursuit count and b = round(0.67 k).
    Take k - b rows by descending priority recomputed on remaining rows.
@@ -373,7 +379,7 @@ priority(A) = 0.60 z(-abs(s - tau)) + 0.40 z(d) + 0.60 z(u - s)
 4. Return the shortlist. Fractional patrol can replace one row under §6.8.
 ```
 
-The smooth cost reduces priority as the shared logit approaches and exceeds the alert threshold. It leaves alerted rows eligible for learning. The term is a ranking heuristic, not a calibrated probability. It applies when the split reserves at least one whole patrol slot. Comparisons that remove patrol also remove the cost. PoC 10 isolates the cost at fixed patrol allocation. The development check measured fewer misses alongside lower matched detection and higher FPR audit error. Historical results below predate this change.
+The smooth cost reduces priority as the shared logit approaches and exceeds the alert threshold. It leaves alerted rows eligible for learning. The term is a ranking heuristic, not a calibrated probability. It applies when the split reserves at least one whole patrol slot. Comparisons that remove patrol also remove the cost and memory term. The shared-model-only control omits local verdict evidence. Memory uses the pursuit deviation floor and standing cap. It adds no communication. Its distance calculations scale with window size times local buffer size times feature count. Incorrect past labels can make this evidence misleading. PoC 10 isolates the cost at fixed patrol allocation. The cost alone reduced misses alongside lower matched detection and higher FPR audit error. PoC 11 compared the cost alone with the same cost plus verdict memory. The latter lowered mean misses and both audit errors, with mixed matched detection changes across seeds. Historical results below predate this change.
 
 *Latent Mahalanobis OOD distance (strictly on disjoint `thr_ben` embeddings $H_{\text{val}}$):*
 $$\mu_h = \mathrm{mean}(H_{\text{val}}), \quad v_h = \mathrm{var}(H_{\text{val}}), \quad \epsilon_h = \max(0.05 \cdot \mathrm{median}(v_h), 10^{-3}), \quad d_{\text{OOD}}(x) = \sqrt{\frac{1}{32}\sum_{j=1}^{32}\frac{(h_j(x) - \mu_{h,j})^2}{v_{h,j} + \epsilon_h}}.$$

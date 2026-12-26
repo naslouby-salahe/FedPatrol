@@ -30,6 +30,17 @@ before any change enters `src/fedpatrol/` or `configs/study.yaml`.
 | `poc_08` | `poc_08_audit_and_unexposed/` | Operational risk-audit error (Prop. A complementary HT vs. deterministic SOTA) and `attacked_site` vs. `unexposed_peer` TPR (`FedPatrol` vs. `local_only`) | `4–10` | done |
 | `poc_09` | `poc_09_fractional_patrol/` | Exact small quotas with positive sampling support under camouflage | `1, 4` | integrated |
 | `poc_10` | `poc_10_alert_cost/` | Smooth discount for already alerted flows at 5% | `1–10` | integrated for whole patrol slots |
+| `poc_11` | `poc_11_verdict_memory/` | Prior local verdicts as additional ranking evidence at 5% | `1–10` | integrated nearest-class ratio |
+
+## Verdict memory replay
+
+From the repository root, run one validation cell at a time against manifest-checked prepared arrays. Repeat for `ton_iot`, `nbaiot`, `gotham` and both `camouflage` and `informed_boundary`. Use 1–3 for exploration and 4–10 for the recorded selection comparison.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run --locked python -m docs.pocs.poc_11_verdict_memory.run --seed 4 --dataset ton_iot --attack informed_boundary
+```
+
+Outputs under `outputs/pocs/verdict_memory/` pair the previous ranking (`base`), production (`near`) and a symmetric cost variant (`echo`). The last adds back the positive logit excess over the threshold, leaving a cost of softplus applied to negative absolute distance. Use six equally weighted cells per seed, or two for Gotham alone. For audit errors, lower means closer agreement with the simulated truth. The actual false-positive rate is a separate measure.
 
 ## Alert cost replay
 
@@ -39,7 +50,7 @@ Use the same manifest-verified snapshots as PoC 09. Run one cell per invocation.
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run --locked python docs/pocs/poc_10_alert_cost/run.py --dataset ton_iot --seed 4 --attack informed_boundary
 ```
 
-Each JSON file in `outputs/pocs/alert_cost/` pairs the original score (`base`), current production (`soft`) and LoGo. Average the six paired differences within each seed before summarizing across seeds. All arms use validation families.
+Each JSON file in `outputs/pocs/alert_cost/` pairs the original score (`base`), the smooth cost without verdict memory (`soft`) and LoGo. Average the six paired differences within each seed before summarizing across seeds. All arms use validation families.
 
 ## Fractional patrol replay
 
