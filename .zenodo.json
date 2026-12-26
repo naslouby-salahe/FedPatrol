@@ -1,0 +1,30 @@
+{
+  "title": "FedPatrol: Coordinated Budget-Constrained Inspection for Collaborative IoT Malware Detection",
+  "upload_type": "software",
+  "description": "FedPatrol trains a malware detector across IoT sites that can only inspect a few flows per time window. Each site spends part of its budget on suspicious flows and the rest on a patrol plan agreed with the other sites.",
+  "creators": [
+    {
+      "name": "Naslouby, Salaheddine",
+      "affiliation": "Hassan First University, UH1, National School of Applied Sciences (ENSA), LAMSAD Laboratory, Berrechid, Morocco",
+      "orcid": "0009-0002-7295-7816"
+    },
+    {
+      "name": "Lachgar, Mohamed",
+      "affiliation": "Cadi Ayyad University, UCA, Higher Normal School (ENS), L2IS Laboratory, Marrakech, Morocco",
+      "orcid": "0000-0002-6155-3309"
+    },
+    {
+      "name": "Hrimech, Hamid",
+      "affiliation": "Hassan First University, UH1, National School of Applied Sciences (ENSA), LAMSAD Laboratory, Berrechid, Morocco",
+      "orcid": "0000-0002-3980-1214"
+    }
+  ],
+  "keywords": [
+    "federated learning",
+    "malware detection",
+    "Internet of Things",
+    "intrusion detection",
+    "active learning"
+  ],
+  "license": "mit"
+}

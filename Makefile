@@ -1,6 +1,6 @@
 SEMGREP = semgrep@1.188.0
 
-.PHONY: setup check fast format test build doctor prepare experiment results
+.PHONY: setup check fast format test build doctor prepare experiments results
 
 setup:
 	uv sync --locked
@@ -40,8 +40,10 @@ doctor:
 prepare:
 	$(RUN) prepare $(if $(DATASET),--dataset $(DATASET))
 
-experiment:
-	$(RUN) experiment $(if $(STUDY),--study $(STUDY)) $(if $(DATASET),--dataset $(DATASET)) $(if $(ATTACK),--attack $(ATTACK)) $(if $(FAMILIES),--families $(FAMILIES))
+experiments:
+	$(if $(STUDY),$(error Use EXP to select the study))
+	$(if $(SEED),$(error Individual seed filtering is unsupported))
+	$(RUN) experiment $(if $(EXP),--study $(EXP)) $(if $(DATASET),--dataset $(DATASET)) $(if $(ATTACK),--attack $(ATTACK)) $(if $(FAMILIES),--families $(FAMILIES))
 
 results:
 	$(RUN) results $(if $(FAMILIES),--families $(FAMILIES))

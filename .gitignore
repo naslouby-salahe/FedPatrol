@@ -50,9 +50,7 @@ dist/
 /results/**/*.png
 /results/**/*.pdf
 
-# Prior local renders travel with their archived numerical tables.
-/docs/archive/**/**.pdf
-/docs/archive/**/**.png
+/docs/
 
 # Split-specific publications are built locally from matching study records.
 /results/validation/

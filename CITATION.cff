@@ -9,6 +9,7 @@ type: software
 authors:
   - family-names: Naslouby
     given-names: Salaheddine
+    email: naslouby.salahe@gmail.com
     affiliation: Hassan First University, UH1, National School of Applied Sciences (ENSA), LAMSAD Laboratory, Berrechid, Morocco
     orcid: https://orcid.org/0009-0002-7295-7816
   - family-names: Lachgar

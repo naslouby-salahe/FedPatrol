@@ -14,18 +14,20 @@ The audit estimates the false-positive rate from selectively inspected traffic. 
 
 ## Evidence
 
-Use the [publication guide](results/README.md) to locate the current evidence and the [manuscript plan](docs/manuscript/README.md) to map each claim to data. The [development log](docs/research_log.yaml) records the latest paired comparison, its tradeoffs and the rejected alternatives. [PoC 14](docs/pocs/poc_14_operating_point/README.md) reproduces a paired case. For estimated false-positive rates above target, the site reduces its target rate with a linear and a quadratic penalty. It affects evaluation only.
-
-There is no complete study of this revision yet. Previous numbers, including those for Gotham, belong to earlier versions. Edge-IIoTset is secondary because a single feature nearly separates the classes.
+See the [evidence guide](results/README.md). Validation seeds 31–40 support development. Check coverage and provenance before quoting results. Edge-IIoTset is secondary because one feature nearly separates the classes.
 
 Confirmation seeds 201–230 remain reserved. The original exploratory work used some of the same test families. New seeds alone do not establish independent family generalization.
 
 ## Usage
 
+Install Python 3.12 and uv, then run `make setup`. Place or link the raw datasets under `data/raw/` to match the four paths in `configs/study.yaml`. Brackets mark optional arguments.
+
+Choose one EXP from `detection`, `components`, `heterogeneity`, `budgets`, `robustness`, `learners` and `scaling`. For example, `make experiments EXP=detection DATASET=nbaiot ATTACK=camouflage` selects one dataset and scenario across the configured seeds. Other dataset IDs are `ton_iot`, `edge_iiot` and `gotham`. Other attack IDs are `opportunistic`, `boundary` and `informed_boundary`. Reserve `FAMILIES=confirmation` for a frozen protocol.
+
 ```sh
 make doctor
 make prepare [DATASET=...]
-make experiment [STUDY=...] [DATASET=...] [ATTACK=...] [FAMILIES=...]
+make experiments [EXP=...] [DATASET=...] [ATTACK=...] [FAMILIES=...]
 make results [FAMILIES=...]
 ```
 
@@ -33,4 +35,4 @@ The default split is validation. Unfiltered experiments run all studies. Study r
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Cite the authors in [CITATION.cff](CITATION.cff) and the commit used. MIT, see [LICENSE](LICENSE).
