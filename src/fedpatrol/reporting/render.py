@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import tempfile
 from collections import defaultdict
 from collections.abc import Sequence
@@ -235,16 +236,19 @@ def _has_panel_data(store: PublicationStore, panel: Panel) -> bool:
 def draw_chart(store: PublicationStore, chart: Chart, root: Path, style: Appearance) -> None:
     from matplotlib.figure import Figure
 
-    if not any(_has_panel_data(store, panel) for panel in chart.panels):
+    available = [panel for panel in chart.panels if _has_panel_data(store, panel)]
+    if not available:
         return
     path = destination(root, chart)
-    selections = (None, *chart.panels) if len(chart.panels) > 1 else (None,)
+    selections = (None, *available) if len(chart.panels) > 1 else (None,)
     for selected in selections:
-        panels = chart.panels if selected is None else [selected]
-        width = chart.width * len(panels) / len(chart.panels)
-        fig = Figure(figsize=(width, chart.height), layout="constrained")
+        panels = available if selected is None else [selected]
+        rows = math.ceil(len(panels) / style.maximum_columns)
+        columns = math.ceil(len(panels) / rows)
+        width = max(chart.width / len(chart.panels), style.minimum_panel_width) * columns
+        fig = Figure(figsize=(width, chart.height * rows), layout="constrained")
         for index, panel in enumerate(panels):
-            ax = fig.add_subplot(1, len(panels), index + 1)
+            ax = fig.add_subplot(rows, columns, index + 1)
             _panel(ax, panel, store, style)
         stem = (
             path
@@ -388,7 +392,7 @@ def _build(root: Path, families: FamilySplit) -> None:
 def publish_results(families: FamilySplit = FamilySplit.VALIDATION) -> None:
     import matplotlib.style
 
-    target = published_root()
+    target = published_root(families)
     target.mkdir(parents=True, exist_ok=True)
     with (
         tempfile.TemporaryDirectory(dir=target.parent) as working,

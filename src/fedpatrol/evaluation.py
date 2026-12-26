@@ -44,6 +44,7 @@ from fedpatrol.types import (
     Measurement,
     MeasureVector,
     Method,
+    MissedShareEstimate,
     Probability,
     ResampleCount,
     ResampleWeights,
@@ -83,7 +84,7 @@ class InspectionQuality(FrozenRecord):
     mean_budget_violation: Share
     largest_budget_violation: Share
     fpr_audit_error: Share
-    quiet_audit_error: Share
+    quiet_audit_error: MissedShareEstimate
     coordination_kibibytes: Kibibytes
     model_kibibytes: Kibibytes
 
@@ -153,15 +154,21 @@ def _average(shares: Iterable[Share | np.float64]) -> Share:
     return Share(np.mean(np.array(list(shares))))
 
 
-def _family_ranking(benign: ScoreVector, malicious: ScoreVector) -> _RankingQuality:
-    from sklearn.metrics import average_precision_score, roc_auc_score
-
-    labels = np.concatenate([np.zeros(len(benign)), np.ones(len(malicious))])
-    scores = np.concatenate([benign, malicious])
+def _family_ranking(sorted_benign: ScoreVector, malicious: ScoreVector) -> _RankingQuality:
+    levels, counts = np.unique(malicious, return_counts=True)
+    below = sorted_benign.searchsorted(levels)
+    through = sorted_benign.searchsorted(levels, side="right")
+    positives = np.cumsum(counts[::-1])[::-1]
+    precision = positives / (positives + len(sorted_benign) - below)
     return _RankingQuality(
-        ranking=Share(min(roc_auc_score(labels, scores), 1)),
-        precision=Share(min(average_precision_score(labels, scores), 1)),
+        ranking=Share(np.average((below + through) / (2 * len(sorted_benign)), weights=counts)),
+        precision=Share(np.average(precision, weights=counts)),
     )
+
+
+def _site_rankings(site: SiteScores) -> list[_RankingQuality]:
+    benign = np.sort(site.test_scores)
+    return [_family_ranking(benign, scores) for scores in site.family_scores.values()]
 
 
 def _pooled_matched_detection(sites: Sequence[SiteScores], rate: FalsePositiveRate) -> Share:
@@ -181,6 +188,11 @@ def _require_scores(sites: Sequence[SiteScores]) -> None:
         raise InvalidValueError("Detection cannot be measured without sites")
     for site in sites:
         needed = (site.test_scores, site.known_scores, *site.family_scores.values())
+        if not all(
+            np.isfinite(scores).all()
+            for scores in (*needed, site.threshold_scores, *site.evader_scores.values())
+        ):
+            raise InvalidValueError("Detection requires finite scores")
         if not site.family_scores or not all(map(len, (*needed, *site.evader_scores.values()))):
             raise InvalidValueError("Every site needs test, known and novel family scores")
 
@@ -277,10 +289,7 @@ def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
     own = _at_calibrated_thresholds(sites, usual)
     own_strict = _at_own_thresholds(sites, strict)
     matched = _at_matched_thresholds(sites, usual)
-    rankings = [
-        [_family_ranking(site.test_scores, scores) for scores in site.family_scores.values()]
-        for site in sites
-    ]
+    rankings = [_site_rankings(site) for site in sites]
     return DetectionQuality(
         false_positive_rate=own.false_positives,
         strict_false_positive_rate=own_strict.false_positives,
@@ -507,17 +516,18 @@ def bootstrap_interval(values: MeasureVector) -> Interval:
     )
     tail = (1 - settings.confidence) / 2
     means = weights @ values
-    return Interval(
-        lower=Measurement(np.quantile(means, tail)),
-        upper=Measurement(np.quantile(means, 1 - tail)),
-    )
+    lower, upper = map(float, np.quantile(means, [tail, 1 - tail]))
+    return Interval(lower=Measurement(lower), upper=Measurement(upper))
 
 
 def _summary(
-    scenario: Scenario, treatment: Treatment, measure: Measure, runs: Mapping[Seed, RunOutcome]
+    scenario: Scenario,
+    treatment: Treatment,
+    measure: Measure,
+    runs: Mapping[Seed, Mapping[Measure, Measurement | None]],
 ) -> MeasureSummary:
     seeds = tuple(sorted(runs))
-    found = [measured(runs[seed])[measure] for seed in seeds]
+    found = [runs[seed][measure] for seed in seeds]
     values = np.array([value for value in found if value is not None], dtype=np.float64)
     if values.size not in {0, len(seeds)}:
         raise DataIntegrityError(f"{treatment} has {measure} for only some seeds of {scenario}")
@@ -535,23 +545,35 @@ def _summary(
 
 @stage
 def summarize(plan: StudyPlan, outcomes: Sequence[RunOutcome]) -> tuple[MeasureSummary, ...]:
+    if any(outcome.families is not plan.families for outcome in outcomes):
+        raise DataIntegrityError(f"The {plan.name} study uses only {plan.families} runs")
     runs = runs_by_scenario(outcomes)
     return tuple(
-        _summary(scenario, treatment, measure, runs.get(scenario, {}).get(treatment, {}))
+        _summary(scenario, treatment, measure, readings)
         for scenario in plan.scenarios
         for treatment in plan.treatments
+        for readings in [
+            {seed: measured(run) for seed, run in runs.get(scenario, {}).get(treatment, {}).items()}
+        ]
         for measure in Measure
     )
 
 
 def signed_rank_probability(differences: MeasureVector) -> Probability:
-    from scipy.stats import wilcoxon
-
     rounded = np.round(differences, study_config().statistics.tie_decimals)
     changed = rounded[rounded != 0]
     if not changed.size:
         return Probability(1)
-    return Probability(wilcoxon(changed, alternative="two-sided", method="auto").pvalue)
+    absolute = np.abs(changed)
+    ordered = np.sort(absolute)
+    ranks = ordered.searchsorted(absolute) + ordered.searchsorted(absolute, side="right") + 1
+    tail = min(ranks[changed > 0].sum(), ranks[changed < 0].sum())
+    mass = np.zeros(tail + 1, dtype=np.float64)
+    mass[0] = 1
+    for rank in map(int, ranks):
+        mass[rank:] += mass[:-rank]
+        mass /= 2
+    return Probability(min(1, 2 * mass.sum()))
 
 
 def holm_adjusted(
@@ -583,6 +605,8 @@ def is_lower_better(measure: Measure) -> bool:
         Measure.WEAKEST_FAMILY_DETECTION,
         Measure.KNOWN_DETECTION,
         Measure.EVADER_DETECTION,
+        Measure.ATTACKED_SITE_DETECTION,
+        Measure.UNEXPOSED_PEER_DETECTION,
         Measure.RANKING_QUALITY,
         Measure.PRECISION_QUALITY,
         Measure.INSPECTED_MALWARE,

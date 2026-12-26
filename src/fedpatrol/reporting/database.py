@@ -34,7 +34,7 @@ from fedpatrol.paths import (
     publication_file,
     study_report_path,
 )
-from fedpatrol.runtime.execution import file_digest, read_record
+from fedpatrol.runtime.execution import file_digest, fingerprint, read_record
 from fedpatrol.runtime.logs import emit, step
 from fedpatrol.types import (
     ComparisonDirection,
@@ -42,6 +42,7 @@ from fedpatrol.types import (
     DataIntegrityError,
     Dataset,
     DisplayText,
+    FailureDetail,
     FamilySplit,
     FileDigest,
     FileName,
@@ -218,11 +219,11 @@ def _fmt3(value: NumericValue | None) -> PaperLabel:
 
 
 def _fmt4(value: NumericValue | None) -> PaperLabel:
-    return PaperLabel(TableEntry.NOT_MEASURED if value is None else f"{value:.4f}")
+    return PaperLabel(TableEntry.NOT_MEASURED if value is None else f"{value:.4g}")
 
 
-def _fmt6(value: NumericValue | None) -> PaperLabel:
-    return PaperLabel(TableEntry.NOT_MEASURED if value is None else f"{value:.6f}")
+def _numeric_text(value: NumericValue | None) -> PaperLabel:
+    return PaperLabel(TableEntry.NOT_MEASURED if value is None else f"{value:.17g}")
 
 
 def range_tag(low: RangeCenter | None, high: RangeCenter | None, center: RangeCenter) -> PaperLabel:
@@ -393,6 +394,13 @@ def _gate_tables(store: PublicationStore) -> frozenset[PublicationArea]:
     if not path.is_file():
         return frozenset()
     gates = read_record(path, GateReports)
+    if gates.study_config != fingerprint(study_config()):
+        emit(
+            LogLevel.WARNING,
+            LogEvent.RESULT_UNREADABLE,
+            {LogField.DETAIL: FailureDetail("Omitting gates from a different study configuration")},
+        )
+        return frozenset()
     if not gates.reports:
         return frozenset()
     rows: list[PaperRow] = []
@@ -477,7 +485,7 @@ def _run_rows(bundle: StudyBundle) -> tuple[PaperRow, list[PaperRow]]:
             _level_text(outcome.condition),
             PaperLabel(outcome.method),
             PaperLabel(f"{outcome.seed}"),
-            *(_fmt6(measured(outcome)[measure]) for measure in Measure),
+            *map(_numeric_text, measured(outcome).values()),
         )
         for outcome in bundle.record.outcomes
     ]
@@ -553,7 +561,69 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
         PaperLabel(col)
         for col in ("scenario", "comparator", "measure", "difference", "adjusted_p", "delta")
     )
-    _write_pair(store, RelationName(f"{name}_comparisons"), cmp_cols, _comparison_rows(bundle))
+    store.write_table(
+        RelationName(f"summary_{name}_comparisons"), cmp_cols, _comparison_rows(bundle)
+    )
+    _comparison_data(store, bundle)
+
+
+def _comparison_data(store: PublicationStore, bundle: StudyBundle) -> None:
+    columns = tuple(
+        PaperLabel(label)
+        for label in (
+            "dataset",
+            "attack",
+            "runs",
+            "reference",
+            "reference_setting",
+            "reference_level",
+            "comparator",
+            "comparator_setting",
+            "comparator_level",
+            "measure",
+            "seeds",
+            "family_size",
+            "reference_mean",
+            "comparator_mean",
+            "difference",
+            "interval_lower",
+            "interval_upper",
+            "p_value",
+            "adjusted_p_value",
+            "cliffs_delta",
+            "direction",
+        )
+    )
+    rows: list[PaperRow] = []
+    for item in bundle.comparisons:
+        contrast = item.contrast
+        first, second = contrast.reference, contrast.comparator
+        rows.append(
+            (
+                PaperLabel(contrast.scenario.dataset),
+                PaperLabel(contrast.scenario.attack),
+                PaperLabel(run_purpose(bundle.record.plan.families)),
+                PaperLabel(first.method),
+                PaperLabel(first.condition.setting),
+                _level_text(first.condition),
+                PaperLabel(second.method),
+                PaperLabel(second.condition.setting),
+                _level_text(second.condition),
+                PaperLabel(item.measure),
+                PaperLabel(seed_ranges(item.seeds)),
+                PaperLabel(f"{item.family_size}"),
+                _numeric_text(item.reference_mean),
+                _numeric_text(item.comparator_mean),
+                _numeric_text(item.difference),
+                _numeric_text(item.interval.lower),
+                _numeric_text(item.interval.upper),
+                _numeric_text(item.p_value),
+                _numeric_text(item.adjusted_p_value),
+                _numeric_text(item.cliffs_delta),
+                PaperLabel(item.direction),
+            )
+        )
+    store.write_table(RelationName(f"table_{bundle.study}_comparisons"), columns, rows)
 
 
 def csv_text(data: TableData) -> TableText:

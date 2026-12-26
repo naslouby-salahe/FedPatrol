@@ -338,6 +338,10 @@ class Kibibytes(NonNegativeFloat):
     pass
 
 
+class PanelCount(PositiveInt):
+    pass
+
+
 class ItemCount(NonNegativeInt):
     pass
 

@@ -40,7 +40,7 @@ from fedpatrol.evaluation import (
     Treatment,
 )
 from fedpatrol.experiment.gates import FamilyCoherence, GateReport, GateReports, SiteDifferences
-from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study
+from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study, study_manifests
 from fedpatrol.federation.rounds import (
     FederatedRun,
     complete_rounds,
@@ -90,6 +90,7 @@ from fedpatrol.types import (
     LearningRate,
     LogEvent,
     Method,
+    MissedShareEstimate,
     ModelBatch,
     ModelWeights,
     PaperFile,
@@ -162,6 +163,7 @@ def write_study_record(study: Study, outcomes: tuple[RunOutcome, ...]) -> None:
         study=study,
         plan=plan,
         outcomes=outcomes,
+        manifests=study_manifests(outcomes),
         study_config=fingerprint(study_config()),
         code=sources_fingerprint(every_source_file()),
     )
@@ -640,7 +642,7 @@ def run_outcome(
         mean_budget_violation=Share(0),
         largest_budget_violation=Share(0),
         fpr_audit_error=Share(0.004),
-        quiet_audit_error=Share(0.001),
+        quiet_audit_error=MissedShareEstimate(0.001),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
     )

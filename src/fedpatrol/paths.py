@@ -84,8 +84,8 @@ def study_report_path(families: FamilySplit, study: Study) -> Path:
     return Path(DirectoryName.OUTPUTS) / DirectoryName.STUDIES / families / name
 
 
-def published_root() -> Path:
-    return Path(DirectoryName.RESULTS)
+def published_root(families: FamilySplit) -> Path:
+    return Path(DirectoryName.RESULTS) / families
 
 
 def published_artifact(

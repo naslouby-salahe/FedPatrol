@@ -1,6 +1,7 @@
 import pytest
 
 from fedpatrol.experiment.studies import StudyChoice, plan_study
+from fedpatrol.paths import prepared_manifest_path
 from fedpatrol.reporting.database import (
     condition_label,
     csv_text,
@@ -30,6 +31,7 @@ from tests.support import (
     populate_all_studies,
     run_outcome,
     small_plan,
+    write_prepared_and_gates,
     write_study_record,
 )
 
@@ -74,7 +76,35 @@ def test_prepare_database_populates_all_areas_and_rejects_mismatched_outcomes() 
     with duckdb.connect() as db:
         prepared = prepare_database(db, FamilySplit.VALIDATION)
     assert prepared.sources
+    comparisons = prepared.store.tables[RelationName("table_detection_comparisons")]
+    assert {
+        "p_value",
+        "adjusted_p_value",
+        "interval_lower",
+        "interval_upper",
+        "seeds",
+        "family_size",
+    } <= set(comparisons.columns)
+    assert comparisons.rows
+    assert all(len(row) == len(comparisons.columns) for row in comparisons.rows)
     assert prepared.areas == set(PublicationArea)
     write_study_record(Study.DETECTION, (run_outcome(Method.FEDPATROL, 99),))
     with duckdb.connect() as db, pytest.raises(DataIntegrityError, match="do not match"):
         _ = prepare_database(db, FamilySplit.VALIDATION)
+
+
+def test_publication_rejects_a_different_family_and_changed_manifest() -> None:
+    import duckdb
+
+    run = run_outcome(Method.FEDPATROL, 31)
+    wrong = run.model_copy(update={"families": FamilySplit.CONFIRMATION})
+    write_study_record(Study.DETECTION, (wrong,))
+    with duckdb.connect() as db, pytest.raises(DataIntegrityError, match="mismatched"):
+        prepare_database(db, FamilySplit.VALIDATION)
+    write_prepared_and_gates()
+    write_study_record(Study.DETECTION, (run,))
+    path = prepared_manifest_path(run.dataset)
+    path.parent.mkdir(exist_ok=True, parents=True)
+    path.write_bytes(path.read_bytes() + b" ")
+    with duckdb.connect() as db, pytest.raises(DataIntegrityError, match="Stale"):
+        prepare_database(db, FamilySplit.VALIDATION)

@@ -482,7 +482,6 @@ class ConditionSettings(FrozenRecord):
 class ExperimentSettings(FrozenRecord):
     development_seeds: tuple[Seed, ...]
     confirmation_seeds: tuple[Seed, ...]
-    seeds_per_cohort: SeedCount
     matrices: Mapping[Study, StudyMatrix]
     conditions: ConditionSettings
 

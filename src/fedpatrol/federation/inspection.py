@@ -506,8 +506,8 @@ class InspectionTally:
         self._quiet: list[Share] = []
         self._ht_num: SiteVector = np.zeros(sites, dtype=np.float64)
         self._ht_den: SiteVector = np.zeros(sites, dtype=np.float64)
-        self._false_alerts: FlowCounts = np.zeros(sites, dtype=np.int64)
-        self._true_ben: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._false_alerts: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._true_ben: SiteVector = np.zeros(sites, dtype=np.float64)
         self._site_rounds: FlowCounts = np.zeros(sites, dtype=np.int64)
 
     def add_window(self, result: WindowResult, round_index: RoundIndex) -> None:
@@ -531,6 +531,8 @@ class InspectionTally:
         self._violations.append(Share(max(used - quota, 0) / flows))
 
     def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
+        if not len(alerted):
+            return
         selection = inspection.selection
         truth = inspection.window.malicious
         self._estimated.append(
@@ -538,8 +540,6 @@ class InspectionTally:
         )
         self._quiet.append(Share(np.mean(truth & ~alerted)))
         flows = len(alerted)
-        if not flows:
-            return
         site = inspection.site
         settings = study_config().detection
         positives = selection.mask & inspection.reported
@@ -549,15 +549,15 @@ class InspectionTally:
         ) / flows
         self._ht_den[site] += 1 - np.sum(weights) / flows
         benign = ~truth
-        self._false_alerts[site] += np.count_nonzero(alerted & benign)
-        self._true_ben[site] += np.count_nonzero(benign)
+        self._false_alerts[site] += np.mean(alerted & benign)
+        self._true_ben[site] += np.mean(benign)
         self._site_rounds[site] += 1
 
-    def _audit_errors(self) -> tuple[Share, Share]:
+    def _audit_errors(self) -> tuple[Share, MissedShareEstimate]:
         quiet_error = (
-            Share(abs(np.mean(self._estimated) - np.mean(self._quiet)))
+            MissedShareEstimate(abs(np.mean(self._estimated) - np.mean(self._quiet)))
             if self._estimated
-            else Share(0)
+            else MissedShareEstimate(0)
         )
         seen = self._site_rounds > 0
         if not np.any(seen):
@@ -567,7 +567,12 @@ class InspectionTally:
         estimated = np.clip(
             (self._ht_num[seen] / rounds) / np.maximum(self._ht_den[seen] / rounds, floor), 0, 1
         )
-        actual = self._false_alerts[seen] / np.maximum(self._true_ben[seen], 1)
+        actual = np.divide(
+            self._false_alerts[seen],
+            self._true_ben[seen],
+            out=np.zeros_like(estimated),
+            where=self._true_ben[seen] > 0,
+        )
         return Share(np.mean(np.abs(estimated - actual))), quiet_error
 
     def report_estimate(self, method: Method) -> None:

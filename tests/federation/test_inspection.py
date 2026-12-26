@@ -516,3 +516,49 @@ def test_the_estimate_of_quiet_malware_is_logged_next_to_the_truth() -> None:
     quality = tally.quality(TRAFFIC)
     assert quality.quiet_audit_error == pytest.approx(0.0)
     assert quality.fpr_audit_error == pytest.approx(0.0)
+
+
+def test_unequal_windows_have_zero_audit_error_under_full_inspection() -> None:
+    tally = _tally()
+    for n in (1, 9):
+        alerts = np.full(n, n == 1)
+        window = Window(
+            np.zeros((n, 2), dtype=np.float32),
+            np.zeros(n, dtype=np.int64),
+            np.zeros(n, dtype=bool),
+            np.full(n, -1),
+        )
+        selection = Selection(np.ones(n, dtype=bool), np.ones(n), np.zeros(1))
+        tally.add_estimate(
+            SiteInspection(SiteIndex(0), window, selection, window.malicious, alerts), alerts
+        )
+        tally.add_budget(selection.mask, Quota(n))
+    assert tally.quality(TRAFFIC).fpr_audit_error == 0
+
+
+def test_inverse_probability_error_can_exceed_one_without_clipping() -> None:
+    tally = _tally()
+    window = Window(
+        np.zeros((2, 2), dtype=np.float32),
+        np.zeros(2, dtype=np.int64),
+        _flags("x."),
+        np.array([0, -1]),
+    )
+    selection = Selection(_flags("x."), np.array([0.1, 0.9]), np.zeros(1))
+    tally.add_estimate(
+        SiteInspection(SiteIndex(0), window, selection, window.malicious, _flags("..")),
+        _flags(".."),
+    )
+    tally.add_budget(selection.mask, Quota(1))
+    assert tally.quality(TRAFFIC).quiet_audit_error == pytest.approx(4.5)
+
+
+@pytest.mark.parametrize("quota", [1, 2, 3])
+def test_small_positive_quotas_keep_the_requested_expected_patrol_share(quota: int) -> None:
+    current = _round(read_windows(_inputs()), quota, Method.FEDPATROL, patrol_share=0.15)
+    for chosen in inspect_windows(current):
+        assert chosen.mask.sum() == quota
+        assert chosen.inclusion.sum() == pytest.approx(quota)
+        assert chosen.inclusion.min() == pytest.approx(0.15 * quota / (len(chosen.mask) - quota))
+        assert chosen.inclusion.max() == pytest.approx(0.85)
+        np.testing.assert_allclose(chosen.cell_rates, chosen.inclusion.min())

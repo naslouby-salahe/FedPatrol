@@ -154,7 +154,7 @@ statistics:
 reporting:
   paper_measures:
     missed_malware: Missed malware
-    novel_detection: Detection at 5% false positives
+    novel_detection: Detection at site threshold
     matched_detection: Detection at matched 5% false positives
     false_positive_rate: False positive rate
     largest_budget_violation: Largest budget violation
@@ -348,7 +348,6 @@ experiments:
   confirmation_seeds: [201, 202, 203, 204, 205, 206, 207, 208, 209, 210,
     211, 212, 213, 214, 215, 216, 217, 218, 219, 220,
     221, 222, 223, 224, 225, 226, 227, 228, 229, 230]
-  seeds_per_cohort: 5
   matrices:
     detection:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]

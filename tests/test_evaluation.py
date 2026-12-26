@@ -42,6 +42,7 @@ from fedpatrol.types import (
     Measurement,
     MeasureVector,
     Method,
+    MissedShareEstimate,
     Probability,
     RoundDelay,
     Seed,
@@ -79,7 +80,7 @@ def _inspection() -> InspectionQuality:
         mean_budget_violation=Share(0),
         largest_budget_violation=Share(0),
         fpr_audit_error=Share(0.01),
-        quiet_audit_error=Share(0.002),
+        quiet_audit_error=MissedShareEstimate(0.002),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
     )
@@ -577,3 +578,38 @@ def test_holm_counts_missing_tests_and_refuses_too_many() -> None:
 def test_a_plan_that_repeats_runs_is_refused(repeated: dict[str, object]) -> None:
     with pytest.raises(ConfigurationError, match="twice"):
         _changed(small_plan(), **repeated)
+
+
+def test_rank_metrics_match_reference_with_shared_ties_and_unbalanced_classes() -> None:
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    generator = np.random.default_rng(22)
+    for decimals in range(5):
+        benign = generator.normal(size=800).round(decimals)
+        attacks = generator.normal(size=47).round(decimals)
+        scores = np.concatenate((benign, attacks))
+        labels = (np.arange(len(scores)) >= len(benign)).astype(np.float64)
+        sample = dataclasses.replace(site(), test_scores=benign, family_scores={WORM: attacks})
+        quality = measure_detection([sample])
+        assert quality.ranking_quality == pytest.approx(roc_auc_score(labels, scores), abs=1e-14)
+        assert quality.precision_quality == pytest.approx(
+            average_precision_score(labels, scores), abs=1e-14
+        )
+    with pytest.raises(InvalidValueError, match="finite"):
+        measure_detection([dataclasses.replace(site(), test_scores=np.array([np.nan]))])
+
+
+def test_exact_tied_probabilities_at_study_sizes() -> None:
+    differences = (1.0, -2.0, 3.0, -2.0, 1.0) * 3
+    assert signed_rank_probability(np.array(differences)) == _sign_flip_probability(differences)
+    assert signed_rank_probability(np.ones(30)) == 2**-29
+
+
+def test_exposure_recall_and_split_safety() -> None:
+    assert not is_lower_better(Measure.ATTACKED_SITE_DETECTION)
+    assert not is_lower_better(Measure.UNEXPOSED_PEER_DETECTION)
+    wrong = run_outcome(Method.FEDPATROL, 1).model_copy(
+        update={"families": FamilySplit.CONFIRMATION}
+    )
+    with pytest.raises(DataIntegrityError, match="uses only"):
+        summarize(small_plan(), [wrong])

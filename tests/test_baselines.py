@@ -7,10 +7,12 @@ from numpy.typing import NDArray
 from fedpatrol.baselines import (
     LabelSources,
     Selection,
+    WindowSplit,
     WindowView,
     centralized_network,
     centralized_trees,
     fit_anomaly_scorer,
+    patrol_window,
     pool_labels,
     select_flows,
 )
@@ -20,6 +22,7 @@ from fedpatrol.learning import (
     Verdicts,
 )
 from fedpatrol.types import (
+    BudgetShare,
     DetectionThreshold,
     FlowCount,
     FlowMatrix,
@@ -29,6 +32,7 @@ from fedpatrol.types import (
     Quota,
     ScoreVector,
     Seed,
+    Share,
 )
 
 
@@ -386,3 +390,20 @@ def test_celest_combines_global_scores_and_local_anomaly() -> None:
     assert chosen.mask[[47, 48, 49, 2, 5, 8]].all()
     fallback = _select(Method.CELEST, replace(view, anomaly=None, novelty=anomaly), 6)
     np.testing.assert_array_equal(fallback.mask, chosen.mask)
+
+
+def test_fractional_patrol_draws_match_conditional_inclusion_probabilities() -> None:
+    split = WindowSplit(
+        pursued=np.arange(6) < 2,
+        patrolled_cells=np.zeros(4, dtype=np.int64),
+        exchange=Share(0.3),
+        quota=Quota(0),
+        budget=BudgetShare(0),
+        profile=np.ones(1),
+    )
+    rng = np.random.default_rng(42)
+    draws = [patrol_window(split, np.zeros(1), Share(0), rng).mask for _ in range(8000)]
+    np.testing.assert_array_equal(np.sum(draws, axis=1), np.full(len(draws), 2))
+    np.testing.assert_allclose(
+        np.mean(draws, axis=0), [0.85, 0.85, 0.075, 0.075, 0.075, 0.075], atol=0.015
+    )

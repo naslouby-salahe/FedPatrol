@@ -1,7 +1,42 @@
-execution_state:
-  active_phase: priority_1_complete_ready_for_confirmation_if_requested
+bounded_review:
+  date: '2026-12-26'
   status: completed
-  updated_at: '2026-12-26T01:04:00Z'
+  scope: Development validation only. The earlier execution_state records the prior frozen campaign. No confirmation or full study was run.
+  audit:
+    - Recounted 6060 distinct development rows across seven archived studies, seeds 31-40. Exact-budget methods had zero recorded overspend. These records predate the current cap and exchange.
+    - Across TON-IoT, N-BaIoT and Gotham, averaged four attacks per dataset then paired by seed. FedPatrol minus LoGo missed fraction -0.026818 (SD 0.015579, pointwise 95% paired bootstrap [-0.035637, -0.017179]). Matched recall difference -0.000449 [-0.003775, 0.002786]. Miss difference versus planned patrol +0.001064 [-0.000358, 0.002662]. Exploratory only, 10000 resamples, seed 0.
+    - Edge-IIoTset stays secondary because of the MQTT feature. Retain cross-site overlap and Gotham drift caveats. The local IoT-23 archive offers capture-level stress data, but only three benign captures in the published design. Do not treat malware captures as independent benign sites.
+    - Rechecked archived matched-recall losses. The N-BaIoT figures near 0.0008 were effect magnitudes. Correct Holm probabilities are 0.046875 twice and 0.025390625.
+  fractional_patrol:
+    decision: Retain to preserve conditional sampling support when rounding would allocate zero patrol despite a positive quota and share. No change to ordinary integer patrol. No claim of improved detection or uniformly lower audit error.
+    design: With probability q times patrol share, replace one uniformly chosen pursuit candidate with one uniformly chosen outside flow. At most one exchange, exact count and known inclusion probabilities. Zero quotas cannot support inverse weighting.
+    protocol: Camouflage, 1% budget, 20 rounds, seed 1 exploration and seed 4 fixed development check. LoGo as paired control. Always-swap forces one replacement using the same shortlist. No tuning after seed 4.
+    snapshots: TON-IoT refreshed automatically. Interrupted the separate Gotham rebuild to avoid expensive capture processing. Reused local manifest-checked prepared arrays for development. Frozen snapshots establish array integrity, not raw-source freshness.
+    columns: [dataset, seed, rounded_miss, exchange_miss, always_swap_miss, logo_miss, exchange_matched, exchange_fpr_error, exchange_quiet_error]
+    rows:
+      - [ton_iot, 1, 0.1261905, 0.1404762, 0.1666667, 0.1547619, 0.8824438, 0.0050674, 0.0011042]
+      - [nbaiot, 1, 0.0023810, 0.0071429, 0.0071429, 0.0095238, 0.9993766, 0.0100580, 0.0000450]
+      - [edge_iiot, 1, 0.0080128, 0.0160256, 0.0192308, 0.0368590, 1.0, 0.0114449, 0.0001629]
+      - [gotham, 1, 0.0138889, 0.0231481, 0.0393519, 0.0648148, 0.9997917, 0.0030391, 0.0000768]
+      - [ton_iot, 4, 0.128788, 0.156566, 0.181818, 0.194444, 0.892062, 0.005355, 0.012598]
+      - [nbaiot, 4, 0.002525, 0.0, 0.002525, 0.007576, 0.999208, 0.004888, 0.000003]
+      - [edge_iiot, 4, 0.001701, 0.003401, 0.003401, 0.015306, 1.0, 0.009283, 0.000030]
+      - [gotham, 4, 0.068627, 0.083333, 0.154412, 0.225490, 0.999907, 0.002662, 0.000341]
+    verification: No overspending. Seed 1 replay matched isolated outputs to seven decimal places. LoGo unchanged across arms. Exchange missed more than rounding in 7/8 cases and no more than always swapping in 8/8. TON-IoT seed 4 shows the cost of high inverse weights. 8000-draw test checks marginals at quota two.
+  corrections:
+    - Aligned audit truth and estimate by window. Two benign windows with 1/1 and 0/9 alerts previously produced 0.4 error even at census. Allow quiet audit errors greater than one and skip empty windows.
+    - Exact signed-rank sign distribution with doubled midranks, dropping zeros. For 30 equal positive differences exact p = 2^-29 versus automatic approximation 4.32e-8. Preserve Holm across planned comparisons per dataset, attack and measure. Correct direction for both exposure recalls.
+    - Reject mismatched study, code, configuration, plan, prepared manifests and family splits. Keep validation and confirmation publication directories separate. Omit stale gate reports. Removed unused seeds_per_cohort.
+    - Publish unrounded numeric run and comparison data, paired intervals, raw and adjusted probabilities. Omit empty individual panels and size charts for readable labels. Fixed misleading calibration, coordination and hot-cell labels.
+  profiling:
+    - Single BLAS thread, synthetic eight sites, 800 benign scores and three families of 200 per site. cProfile attributed 104 of 110 ms to ranking. Grouping equal positives and searching sorted benign scores matched sklearn within 1e-14 on 150 random cases. Median of five warm evaluations 85.24 to 4.58 ms. Traced peak 138584 to 116220 bytes. Host load variable.
+    - Reusing measured fields for 190 synthetic detection records cut median row formatting from 58.45 to 6.99 ms. Combined quantiles and measurement reuse cut summary time from 209.47 to 127.14 ms over three repeats. No end-to-end training speedup claimed.
+  verification: Doctor passed. Initial 260 focused tests passed. First full suite found one disallowed literal and panel layout warnings. Fixed both and validated with warnings raised as errors. Final make check passed all gates, 1165 tests, 98.17% combined coverage and no warnings. Rendered four methodology figures in PDF, SVG and PNG under outputs/check.
+  next_step: Before the next authorized campaign, refresh prepared snapshots and gates with make prepare, then freeze source, configuration and data digests. Regenerate validation studies under the current method before making any updated cross-study claims. Confirmation remains separately authorized only.
+execution_state:
+  active_phase: bounded_review_complete
+  status: completed
+  updated_at: '2026-12-26T15:04:00Z'
   workspace_rules:
     modify_src_or_study_yaml: false
     poc_directory: docs/pocs
@@ -144,8 +179,8 @@ execution_state:
       risk auditing + attacked_site vs unexposed_peer TPR vs local_only) on dev seeds 4-10, followed by
       Phase B production integration, DuckDB RLIMIT_DATA worker clamp, make check (10/10 gates, 1,180
       passed, 98.89% branch coverage), fedpatrol doctor, and targeted dev smoke verification.
-  checkpoint: priority_1_phase_b_integrated_and_verified
-  next_step: optional_single_shot_confirmation_seeds_201_230_only_when_authorized
+  checkpoint: fractional_patrol_and_reporting_verified
+  next_step: see_bounded_review_next_step
   audit_measurements:
     informed_boundary_tau_discrepancy_seeds_1_3:
       ton_iot:
@@ -1605,7 +1640,7 @@ execution_state:
     commit: a39cae2
 overview:
   date: '2026-12-26'
-  status: superseded_by_execution_state_priority_1
+  status: superseded_by_bounded_review
   note: Updated post-Priority-1 snapshot (see execution_state.stage_2b_validation_seeds_31_40 and execution_state.priority_1_integration
     for exact metrics). Earlier snapshots are preserved in git history.
   method_now: Exact per-window Stage-2 quotas (max_viol=0.0000). 85% pursuit uses PRIORITY_CLUSTERED (hot_share=0.35,

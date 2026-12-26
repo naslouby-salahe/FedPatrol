@@ -11,8 +11,8 @@ from fedpatrol.evaluation import (
     Scenario,
     measured,
 )
-from fedpatrol.experiment.studies import StudyRecord
-from fedpatrol.paths import study_report_path
+from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study
+from fedpatrol.paths import every_source_file, study_report_path
 from fedpatrol.reporting.database import (
     PreparedPublication,
     PublicationStore,
@@ -28,11 +28,12 @@ from fedpatrol.reporting.database import (
     study_bundle,
     study_tables,
 )
-from fedpatrol.runtime.execution import read_record
+from fedpatrol.runtime.execution import read_record, sources_fingerprint
 from fedpatrol.runtime.logs import stage, step
 from fedpatrol.types import (
     Attack,
     Coordinate,
+    DataIntegrityError,
     Dataset,
     FamilySplit,
     Measure,
@@ -628,11 +629,15 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
     areas: set[PublicationArea] = {PublicationArea.METHODOLOGY, PublicationArea.REPRODUCIBILITY}
     areas.update(dataset_tables(store))
     settings_table(store)
+    code = sources_fingerprint(every_source_file())
+    choice = StudyChoice(dataset=None, attack=None, families=families)
     for study in Study:
         path = study_report_path(families, study)
         if not path.is_file():
             continue
         record = read_record(path, StudyRecord)
+        if not record.is_current(study, plan_study(study, choice), code):
+            raise DataIntegrityError(f"Stale or mismatched {families} record for {study}")
         if not record.outcomes:
             continue
         bundle = study_bundle(study, record)

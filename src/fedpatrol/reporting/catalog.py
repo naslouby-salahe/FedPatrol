@@ -13,6 +13,7 @@ from fedpatrol.types import (
     Geometry,
     Ink,
     ItemCount,
+    PanelCount,
     PaperFile,
     PaperLabel,
     PublicationArea,
@@ -77,6 +78,8 @@ class Appearance(FrozenRecord):
     inks: list[PaperLabel]
     markers: list[PaperLabel]
     marker_area: Coordinate
+    minimum_panel_width: Coordinate
+    maximum_columns: PanelCount
     dot_alpha: Share
     legend_y: Coordinate
     line_width: Coordinate

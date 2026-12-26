@@ -101,6 +101,7 @@ class _Recorder:
             outcomes=(run_outcome(plan.reference, plan.seeds[0]),),
             study_config=fingerprint(study_config()),
             code=sources_fingerprint(every_source_file()),
+            manifests=(),
         )
 
     def publish(self, families: FamilySplit = FamilySplit.VALIDATION) -> None:
@@ -178,7 +179,7 @@ def test_experiment_writes_outputs_and_results_publishes_results_folder() -> Non
     write_hosts(every_host_flow((*roles.known, *roles.validation, *roles.test)))
     _run("experiment", "--study", "learners", "--dataset", "ton_iot", "--attack", "camouflage")
     assert study_report_path(FamilySplit.VALIDATION, Study.LEARNERS).is_file()
-    assert not published_root().exists()
+    assert not published_root(FamilySplit.VALIDATION).exists()
     style_path = publication_file(PaperFile.STYLE)
     style_path.write_text(
         style_path.read_text(encoding="utf-8").replace("savefig.dpi: 360", "savefig.dpi: 40"),
@@ -201,7 +202,15 @@ def test_experiment_writes_outputs_and_results_publishes_results_folder() -> Non
     )
     publication_file(PaperFile.CATALOG).write_text(trimmed.model_dump_json(), encoding="utf-8")
     _run("results")
-    assert (published_root() / "tables" / "learners" / "learners_runs.csv").is_file()
-    assert (published_root() / "tables" / "learners" / "learners_summary.tex").is_file()
-    assert (published_root() / "figures" / "learners" / "learner_comparison.pdf").is_file()
-    assert (published_root() / "figures" / "methodology" / "system_overview.svg").is_file()
+    assert (
+        published_root(FamilySplit.VALIDATION) / "tables" / "learners" / "learners_runs.csv"
+    ).is_file()
+    assert (
+        published_root(FamilySplit.VALIDATION) / "tables" / "learners" / "learners_summary.tex"
+    ).is_file()
+    assert (
+        published_root(FamilySplit.VALIDATION) / "figures" / "learners" / "learner_comparison.pdf"
+    ).is_file()
+    assert (
+        published_root(FamilySplit.VALIDATION) / "figures" / "methodology" / "system_overview.svg"
+    ).is_file()

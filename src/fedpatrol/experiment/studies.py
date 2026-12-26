@@ -42,8 +42,9 @@ from fedpatrol.federation.setup import (
     set_up_federation,
     standard_options,
 )
-from fedpatrol.paths import every_source_file, study_report_path
+from fedpatrol.paths import every_source_file, prepared_manifest_path, study_report_path
 from fedpatrol.runtime.execution import (
+    file_digest,
     fingerprint,
     read_record,
     results_bound_to_code,
@@ -289,6 +290,26 @@ class StudyRecord(FrozenRecord):
     outcomes: tuple[RunOutcome, ...]
     study_config: FileDigest
     code: FileDigest
+    manifests: tuple[FileDigest, ...]
+
+    def is_current(self, study: Study, plan: StudyPlan, code: FileDigest) -> bool:
+        return (
+            self.study is study
+            and self.plan == plan
+            and self.code == code
+            and self.study_config == fingerprint(study_config())
+            and self.manifests == study_manifests(self.outcomes)
+            and all(run.families is plan.families for run in self.outcomes)
+        )
+
+
+def study_manifests(outcomes: Sequence[RunOutcome]) -> tuple[FileDigest, ...]:
+    datasets = sorted({run.dataset for run in outcomes})
+    return tuple(
+        file_digest(path)
+        for dataset in datasets
+        if (path := prepared_manifest_path(dataset)).is_file()
+    )
 
 
 def _fixed_change(setting: Setting) -> OptionChange:
@@ -451,7 +472,7 @@ def study_units(plan: StudyPlan) -> tuple[WorkUnit, ...]:
     )
 
 
-def _existing_outcomes(study: Study, plan: StudyPlan) -> tuple[RunOutcome, ...]:
+def _existing_outcomes(study: Study, plan: StudyPlan, code: FileDigest) -> tuple[RunOutcome, ...]:
     path = study_report_path(plan.families, study)
     if not path.is_file():
         return ()
@@ -464,8 +485,7 @@ def _existing_outcomes(study: Study, plan: StudyPlan) -> tuple[RunOutcome, ...]:
         }
         emit(LogLevel.WARNING, LogEvent.RESULT_UNREADABLE, fields)
         return ()
-    current_config = fingerprint(study_config())
-    if saved.study_config != current_config or saved.plan != plan:
+    if not saved.is_current(study, plan, code):
         return ()
     return saved.outcomes
 
@@ -507,16 +527,22 @@ def run_study(plan: StudyPlan) -> StudyResult:
 
 @stage
 def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
+    code = sources_fingerprint(every_source_file())
     result = run_study(plan_study(study, choice))
+    if code != sources_fingerprint(every_source_file()):
+        raise DataIntegrityError(f"Source changed while running {study}")
     full_choice = StudyChoice(dataset=None, attack=None, families=choice.families)
     full_plan = plan_study(study, full_choice)
-    merged = _merged_outcomes(full_plan, _existing_outcomes(study, full_plan), result.outcomes)
+    merged = _merged_outcomes(
+        full_plan, _existing_outcomes(study, full_plan, code), result.outcomes
+    )
     record = StudyRecord(
         study=study,
         plan=full_plan,
         outcomes=merged,
         study_config=fingerprint(study_config()),
-        code=sources_fingerprint(every_source_file()),
+        code=code,
+        manifests=study_manifests(merged),
     )
     write_record(study_report_path(choice.families, study), record)
     return record

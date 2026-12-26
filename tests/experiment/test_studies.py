@@ -430,3 +430,11 @@ def test_save_study_merges_filtered_runs_into_outputs(monkeypatch: pytest.Monkey
     assert not (
         study_report_path(FamilySplit.VALIDATION, Study.DETECTION).parent.parent / "results"
     ).exists()
+
+    def changed_source(_: object) -> FileDigest:
+        return FileDigest("different")
+
+    monkeypatch.setattr(studies, "sources_fingerprint", changed_source)
+    refreshed = save_study(Study.DETECTION, gotham)
+    assert {item.dataset for item in refreshed.outcomes} == {Dataset.GOTHAM}
+    assert refreshed.code != merged.code

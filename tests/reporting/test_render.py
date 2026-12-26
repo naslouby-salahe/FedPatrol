@@ -108,7 +108,7 @@ def test_publish_results_swaps_directory_and_splits_panels() -> None:
         encoding="utf-8",
     )
     publish_results(FamilySplit.VALIDATION)
-    root = published_root()
+    root = published_root(FamilySplit.VALIDATION)
     assert (root / "figures" / "methodology" / "system_overview.pdf").is_file()
     assert (root / "figures" / "detection" / "missed_malware_overview_1.pdf").is_file()
     assert (root / "tables" / "datasets" / "dataset_summary.tex").is_file()

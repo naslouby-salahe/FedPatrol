@@ -1,14 +1,16 @@
 # FedPatrol
 
-FedPatrol trains a malware detector across IoT sites under exact per-window Stage-2 inspection quotas. Each site spends most of its budget on suspicious flows using a unified priority-clustered pursuit rule (combining the shared model, a local model kept strictly at the site, and local-manifold novelty distance) and the remaining share on a uniform same-rate patrol with a positive inclusion floor. For evaluation operating points, each site adjusts its split-conformal false-positive target using an eval-only, unclipped pooled complementary Horvitz–Thompson ratio-of-means estimator. Raw traffic, labels, local models, and propensities stay at the site.
+FedPatrol trains a collaborative IoT malware detector under a fixed inspection quota per site and traffic window. Pursuit ranks flows using the shared model, a local model and distance from known benign traffic. Patrol samples outside the shortlist. Sites exchange model updates and capped cell counts. Raw traffic, individual verdicts, local models and inspection probabilities stay at the site.
 
-## Status
+When a positive patrol allocation rounds to zero, a randomized exchange preserves a chance of inspection for every flow without spending an extra slot. A zero quota offers no coverage. Site thresholds use benign calibration data and an evaluation-only adjustment from inspected verdicts. The 5% false-positive rate is a target. Matched detection uses evaluation benign scores for comparison only.
 
-The consolidated framework, faithful exact-budget baselines (`LoGo`, `KAFAL`, `CELEST`, `FedMADS`, `IFAL`, `planned_patrol`, `local_patrol`, `random_patrol`, `cell_coverage`, `novelty_sampling`, `conformal_deferral`, `score_and_random`, `score_ranking`, and zero-traffic standalone `local_only`), attacks (including aligned local-threshold `informed_boundary`), single-Byzantine-delayed hot-cell quorum (`site_cap_1_min_2`), exposure and operational risk-audit metrics (`attacked_site_detection`, `unexposed_peer_detection`, `fpr_audit_error`, `quiet_audit_error`), studies, and reporting are implemented and verified (`1,155` tests passing, `98.24%` branch coverage, all 10 quality gates green).
+## Evidence
 
-All seven validation studies (`detection`, `components`, `robustness`, `budgets`, `heterogeneity`, `learners`, `scaling`) have been run on fresh development seeds `31–40` (`6,060` runs total, `0` missing runs, `0.0000` maximum budget violation across all exact-budget methods), with Priority 1 additions (`poc_07` `site_cap_1_min_2` and `poc_08` risk auditing / `local_only` exposure split) verified on dev seeds `4–10` and `fedpatrol doctor` passing (including DuckDB `RLIMIT_DATA` worker memory clamping). Their published tables are in [`results/`](results) under `validation_*`. Untouched confirmation seeds `201–230` with test families have **not** been run.
+The seven [archived validation studies](results) contain 6,060 development runs on seeds 31–40. They predate the current hot-cell cap, standalone local model comparison and fractional patrol. Across the three primary datasets and four scenarios, FedPatrol missed 6.13% of novel malware versus 8.81% for LoGo and 6.02% for planned patrol. Matched detection was 95.71%, 95.75% and 95.19%, respectively. Edge-IIoTset is secondary because a single feature nearly separates the classes.
 
-Design decisions, proof-of-concept history (`docs/pocs/`), verified fresh-seed results, limitations, and rejected approaches are recorded in [`docs/research_log.yaml`](docs/research_log.yaml).
+At a 1% inspection budget, the exchange missed more malware than rounding patrol away in seven of eight development cases. It preserved positive sampling probabilities and missed less or the same as always exchanging a slot. These small checks support the sampling property. They do not establish detection superiority. See the [research log](docs/research_log.yaml) and [reproduction instructions](docs/pocs/README.md).
+
+Confirmation seeds 201–230 remain reserved. The original exploratory work used some of the same test families. New seeds alone do not establish independent family generalization.
 
 ## Usage
 
@@ -19,8 +21,8 @@ make experiment [STUDY=...] [DATASET=...] [ATTACK=...] [FAMILIES=...]
 make results [FAMILIES=...]
 ```
 
-`make experiment` writes study outputs to `outputs/studies/`. `make results` reads `outputs/` and the declarative definitions in `configs/publication/` to build figures and tables atomically in `results/`.
+The default split is validation. Unfiltered experiments run all studies. Study records live under `outputs/studies/<split>/`. Publication reads those records and `configs/publication/` and replaces only `results/<split>/`. Archived `validation_*` folders remain separate. After a source, data or study change, regenerate affected records before publishing. The comparison CSV includes paired intervals, raw and Holm-adjusted probabilities, effect sizes and seed ranges. Missing runs are reported separately.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE).
+MIT, see [LICENSE](LICENSE).

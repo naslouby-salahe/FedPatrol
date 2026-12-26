@@ -21,6 +21,8 @@
       "h"
     ],
     "marker_area": 3.7,
+    "minimum_panel_width": 4.8,
+    "maximum_columns": 3,
     "dot_alpha": 0.65,
     "legend_y": -0.24,
     "line_width": 0.46,
@@ -222,7 +224,7 @@
               "y": 0.33,
               "end": 0.0,
               "top": 0.0,
-              "label": "Global model + patrol p*",
+              "label": "Global model + hot mask",
               "ink": "#af451d",
               "size": 7.0,
               "bold": 0
@@ -299,7 +301,7 @@
               "y": 0.38,
               "end": 0.0,
               "top": 0.0,
-              "label": "Quorum + Log-Escape Game",
+              "label": "Decayed hot counts",
               "ink": "#1d2632",
               "size": 7.5,
               "bold": 0
@@ -414,7 +416,7 @@
               "y": 0.24,
               "end": 0.0,
               "top": 0.0,
-              "label": "Coordinated plan + floor p_min",
+              "label": "Uniform patrol on remainder",
               "ink": "#556273",
               "size": 6.8,
               "bold": 0
@@ -492,7 +494,7 @@
     {
       "area": "methodology",
       "name": "calibration_mechanism",
-      "caption": "Eval-only unclipped complementary Horvitz-Thompson ratio-of-means adaptive split-conformal calibration.",
+      "caption": "Evaluation-only threshold adjustment using pooled complementary Horvitz-Thompson estimates.",
       "width": 6.8,
       "height": 1.9,
       "panels": [
@@ -562,7 +564,7 @@
               "y": 0.42,
               "end": 0.0,
               "top": 0.0,
-              "label": "Unclipped FPR + SE z-gate",
+              "label": "Pool before clipping",
               "ink": "#556273",
               "size": 6.8,
               "bold": 0
@@ -607,7 +609,7 @@
     {
       "area": "methodology",
       "name": "byzantine_quorum",
-      "caption": "Multi-site hot-cell quorum (site_cap_1_min_2) blocks single-Byzantine hot-cell forgery.",
+      "caption": "A single site starting from zero needs at least three updates to activate a cell. Two sites can activate it in one update.",
       "width": 6.8,
       "height": 1.9,
       "panels": [
@@ -710,7 +712,7 @@
               "y": 0.42,
               "end": 0.0,
               "top": 0.0,
-              "label": "Accept if total >= 2.0",
+              "label": "Decayed total >= 2.0",
               "ink": "#556273",
               "size": 7.0,
               "bold": 0
@@ -743,7 +745,7 @@
               "y": 0.42,
               "end": 0.0,
               "top": 0.0,
-              "label": "Single forgery blocked",
+              "label": "One report falls short",
               "ink": "#556273",
               "size": 6.6,
               "bold": 0
@@ -918,13 +920,13 @@
     {
       "area": "detection",
       "name": "detection_at_fpr5",
-      "caption": "Novel-malware detection rate at each site's 5% false-positive operating point.",
+      "caption": "Novel-malware detection rate at site thresholds targeting 5% false positives.",
       "width": 7.8,
       "height": 4.2,
       "panels": [
         {
           "title": "(a)  Opportunistic",
-          "xlabel": "Detection at 5% FPR",
+          "xlabel": "Detection at site threshold",
           "ylabel": "",
           "source": "plot_det_novel_opportunistic",
           "geometry": "range",
@@ -941,7 +943,7 @@
         },
         {
           "title": "(b)  Camouflage",
-          "xlabel": "Detection at 5% FPR",
+          "xlabel": "Detection at site threshold",
           "ylabel": "",
           "source": "plot_det_novel_camouflage",
           "geometry": "range",
@@ -958,7 +960,7 @@
         },
         {
           "title": "(c)  Boundary",
-          "xlabel": "Detection at 5% FPR",
+          "xlabel": "Detection at site threshold",
           "ylabel": "",
           "source": "plot_det_novel_boundary",
           "geometry": "range",
@@ -975,7 +977,7 @@
         },
         {
           "title": "(d)  Informed boundary",
-          "xlabel": "Detection at 5% FPR",
+          "xlabel": "Detection at site threshold",
           "ylabel": "",
           "source": "plot_det_novel_informed_boundary",
           "geometry": "range",
@@ -1739,7 +1741,7 @@
       "height": 3.8,
       "panels": [
         {
-          "title": "(a)  Detection at 5% FPR",
+          "title": "(a)  Detection at site threshold",
           "xlabel": "Detection rate",
           "ylabel": "",
           "source": "plot_comp_novel_ton_iot",
@@ -1928,7 +1930,7 @@
           "strokes": []
         },
         {
-          "title": "(b)  Detection at 5% FPR",
+          "title": "(b)  Detection at site threshold",
           "xlabel": "Dirichlet concentration",
           "ylabel": "Detection rate",
           "source": "plot_het_novel",
@@ -2143,7 +2145,7 @@
           "strokes": []
         },
         {
-          "title": "(b)  Detection at 5% FPR",
+          "title": "(b)  Detection at site threshold",
           "xlabel": "Detection rate",
           "ylabel": "",
           "source": "plot_learn_novel",
@@ -2203,7 +2205,7 @@
           "strokes": []
         },
         {
-          "title": "(b)  Detection at 5% FPR",
+          "title": "(b)  Detection at site threshold",
           "xlabel": "Sites",
           "ylabel": "Detection rate",
           "source": "plot_scale_novel",

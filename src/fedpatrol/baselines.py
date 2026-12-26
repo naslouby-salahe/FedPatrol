@@ -185,6 +185,7 @@ class BudgetSplit:
 class WindowSplit:
     pursued: SelectionMask
     patrolled_cells: CellVector
+    exchange: Share
     quota: Quota
     budget: BudgetShare
     profile: CellRates
@@ -279,15 +280,30 @@ def split_window(
     return WindowSplit(
         pursued=pursued,
         patrolled_cells=remaining,
+        exchange=Share(shares.patrol * quota if not patrol_quota and len(remaining) else 0),
         quota=patrol_quota,
         budget=BudgetShare(patrol_quota / max(len(remaining), 1)),
         profile=cell_profile(remaining, CellCount(len(view.hot))),
     )
 
 
+def _exchange_slot(split: WindowSplit, generator: np.random.Generator) -> Selection:
+    candidates = np.flatnonzero(split.pursued)
+    remaining = np.flatnonzero(~split.pursued)
+    rate = split.exchange / len(remaining)
+    inclusion = np.where(split.pursued, 1 - split.exchange / len(candidates), rate)
+    chosen = split.pursued.copy()
+    if generator.random() < split.exchange:
+        chosen[generator.choice(candidates)] = False
+        chosen[generator.choice(remaining)] = True
+    return Selection(chosen, inclusion, np.full_like(split.profile, rate))
+
+
 def patrol_window(
     split: WindowSplit, rates: CellRates, floor_share: Share, generator: np.random.Generator
 ) -> Selection:
+    if split.exchange:
+        return _exchange_slot(split, generator)
     inclusion = split.pursued.astype(np.float64)
     inclusion[~split.pursued] = exact_quota(
         rates[split.patrolled_cells], split.quota, Share(floor_share * split.budget)

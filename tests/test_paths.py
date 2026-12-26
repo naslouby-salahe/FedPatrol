@@ -40,10 +40,13 @@ def test_publication_paths_separate_outputs_and_results() -> None:
     assert study_report_path(FamilySplit.VALIDATION, Study.DETECTION) == Path(
         "outputs/studies/validation/detection.json"
     )
-    assert published_root() == Path("results")
+    assert published_root(FamilySplit.VALIDATION) == Path("results/validation")
     assert published_artifact(
-        published_root(), DirectoryName.FIGURES, PublicationArea.DETECTION, FileName("tradeoff")
-    ) == Path("results/figures/detection/tradeoff")
+        published_root(FamilySplit.VALIDATION),
+        DirectoryName.FIGURES,
+        PublicationArea.DETECTION,
+        FileName("tradeoff"),
+    ) == Path("results/validation/figures/detection/tradeoff")
     assert reserved_copy(Path("tmp")) == Path("tmp/saved_results")
 
 
