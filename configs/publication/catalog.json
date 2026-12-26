@@ -4212,6 +4212,28 @@
     },
     {
       "area": "reproducibility",
+      "name": "site_operating_points",
+      "title": "Site false-positive rates on held-out and streaming data with family-averaged detection",
+      "source": "site_operating_points",
+      "summary": null,
+      "headings": [],
+      "note": "Count benign support once per site. Compare rates within study, condition, method and seed.",
+      "group": 0,
+      "left": 1
+    },
+    {
+      "area": "reproducibility",
+      "name": "operator_workload",
+      "title": "Alert burden, sampling support and missed flows by study and seed",
+      "source": "operator_workload",
+      "summary": null,
+      "headings": [],
+      "note": "Pool counts across sites within each run. Rates are fractions. Unobserved denominators are marked not measured.",
+      "group": 0,
+      "left": 1
+    },
+    {
+      "area": "reproducibility",
       "name": "study_coverage",
       "title": "Study completion by split",
       "source": "study_coverage",

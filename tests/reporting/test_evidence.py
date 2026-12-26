@@ -1,10 +1,11 @@
 from pathlib import Path
 
 from fedpatrol.config import study_config_path
+from fedpatrol.evaluation import AuditEvidence
 from fedpatrol.reporting.catalog import library
 from fedpatrol.reporting.evidence import write_index
 from fedpatrol.reporting.views import prepare_database
-from fedpatrol.types import FamilySplit, Method, RelationName, Study
+from fedpatrol.types import FamilySplit, Method, RelationName, Study, TableEntry
 from tests.support import run_outcome, write_study_config, write_study_record
 
 
@@ -36,3 +37,59 @@ def test_display_label_changes_preserve_existing_measurements() -> None:
         store = prepare_database(db, FamilySplit.VALIDATION).store
         assert store.tables[RelationName("table_detection_rounds")].rows
         assert not store.tables[RelationName("primary_endpoints")].rows
+
+
+def test_workload_pools_site_counts_and_preserves_signed_changes() -> None:
+    import duckdb
+
+    run = run_outcome(Method.FEDPATROL, 31)
+    assert run.inspection is not None
+    fields: dict[str, float] = dict.fromkeys(AuditEvidence.model_fields, 0.0)
+    fields.update(
+        eligible=100,
+        active_benign=90,
+        active_alerts=7,
+        active_false_positives=4,
+        active_novel=3,
+        active_missed=2,
+        site_rounds=2,
+        quiet_absolute_error=0.5,
+        swapped_alerts=1,
+        displaced_novel_caught=1,
+        promoted_false_positives=1,
+    )
+    first = AuditEvidence.model_validate(fields)
+    fields.update(
+        site=1,
+        eligible=50,
+        active_benign=40,
+        active_alerts=5,
+        active_false_positives=1,
+        unsupported=3,
+        site_rounds=1,
+        quiet_absolute_error=0.25,
+    )
+    second = AuditEvidence.model_validate(fields)
+    inspection = run.inspection.model_copy(update={"audits": (first, second)})
+    write_study_record(Study.DETECTION, (run.model_copy(update={"inspection": inspection}),))
+    with duckdb.connect() as db:
+        store = prepare_database(db, FamilySplit.VALIDATION).store
+    table = store.tables[RelationName("operator_workload")]
+    assert len(table.rows) == 1
+    row = dict(zip(map(str, table.columns), table.rows[0], strict=True))
+    assert row["study"] == "detection"
+    assert row["active_alerts"] == "12"
+    assert float(row["active_pooled_fpr"]) == 5 / 130
+    assert float(row["active_false_alarms_per_flow"]) == 5 / 150
+    assert float(row["active_precision"]) == 7 / 12
+    assert float(row["unsupported_share"]) == 3 / 150
+    assert float(row["quiet_window_mae"]) == 0.25
+    assert row["absent_precision"] == row["absent_miss_rate"] == TableEntry.NOT_MEASURED
+    assert row["net_novel_caught"] == "-2"
+    assert row["net_false_positives"] == "2"
+    for suffix in ("runs", "audits", "rounds"):
+        other = store.tables[RelationName(f"table_detection_{suffix}")]
+        for item in other.rows:
+            actual = dict(zip(map(str, other.columns), item, strict=True))
+            for key in ("dataset", "attack", "setting", "level", "method", "seed"):
+                assert row[key] == actual[key]

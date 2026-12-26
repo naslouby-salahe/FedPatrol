@@ -14,6 +14,7 @@ from fedpatrol.config import study_config, study_config_path
 from fedpatrol.datasets.prepare import PreparedManifest
 from fedpatrol.evaluation import (
     Contrast,
+    Interval,
     MeasureSummary,
     PairedComparison,
     RunCondition,
@@ -38,7 +39,6 @@ from fedpatrol.paths import (
 from fedpatrol.runtime.execution import file_digest, read_record
 from fedpatrol.runtime.logs import emit, step
 from fedpatrol.types import (
-    ComparisonDirection,
     Coordinate,
     DataIntegrityError,
     Dataset,
@@ -204,16 +204,6 @@ def dataset_label(dataset: Dataset) -> PaperLabel:
     return PaperLabel(study_config().reporting.dataset_labels[dataset])
 
 
-def _direction_label(direction: ComparisonDirection) -> DisplayText:
-    match direction:
-        case ComparisonDirection.REFERENCE_BETTER:
-            return DisplayText("better")
-        case ComparisonDirection.REFERENCE_WORSE:
-            return DisplayText("worse")
-        case ComparisonDirection.EQUAL:
-            return DisplayText("tied")
-
-
 def _fmt3(value: NumericValue | None) -> PaperLabel:
     return PaperLabel(TableEntry.NOT_MEASURED if value is None else f"{value:.3f}")
 
@@ -232,16 +222,13 @@ def range_tag(low: RangeCenter | None, high: RangeCenter | None, center: RangeCe
     return PaperLabel(f"{lower:.10g}|{upper:.10g}")
 
 
-def _interval_text(summary: MeasureSummary) -> PaperLabel:
-    if summary.mean is None:
-        return PaperLabel(TableEntry.NOT_MEASURED if summary.seeds else TableEntry.MISSING)
-    if summary.interval is None:
-        return _fmt3(summary.mean)
-    lo, hi = summary.interval.lower, summary.interval.upper
-    return PaperLabel(f"{summary.mean:.3f} [{lo:.3f}, {hi:.3f}]")
+def _interval_text(mean: Measurement, interval: Interval | None) -> PaperLabel:
+    if interval is None:
+        return _fmt3(mean)
+    return PaperLabel(f"{mean:.3f} [{interval.lower:.3f}, {interval.upper:.3f}]")
 
 
-def _level_text(condition: RunCondition) -> PaperLabel:
+def level_text(condition: RunCondition) -> PaperLabel:
     if condition.level is None:
         return PaperLabel(TableEntry.NO_LEVEL)
     return PaperLabel(f"{condition.level:g}")
@@ -491,6 +478,17 @@ def settings_table(store: PublicationStore) -> None:
         (PaperLabel("floor_share"), PaperLabel(f"{cfg.patrol.floor_share}")),
         (PaperLabel("centroids"), PaperLabel(f"{cfg.cells.centroids}")),
         (PaperLabel("false_positive_rate"), PaperLabel(f"{cfg.detection.false_positive_rate}")),
+        (
+            PaperLabel(Measure.STRICT_FALSE_POSITIVE_RATE),
+            PaperLabel(f"{cfg.detection.strict_false_positive_rate}"),
+        ),
+        (PaperLabel("smallest_target_rate"), PaperLabel(f"{cfg.detection.smallest_target_rate}")),
+        (PaperLabel("largest_target_rate"), PaperLabel(f"{cfg.detection.largest_target_rate}")),
+        (PaperLabel("calibration_step"), PaperLabel(f"{cfg.detection.calibration_step}")),
+        (PaperLabel("denominator_floor"), PaperLabel(f"{cfg.detection.denominator_floor}")),
+        (PaperLabel("propensity_floor"), PaperLabel(f"{cfg.detection.propensity_floor}")),
+        (PaperLabel("resampling_seed"), PaperLabel(f"{cfg.statistics.resampling_seed}")),
+        (PaperLabel("tie_decimals"), PaperLabel(f"{cfg.statistics.tie_decimals}")),
         (PaperLabel("bootstrap_resamples"), PaperLabel(f"{cfg.statistics.resamples}")),
         (PaperLabel("confidence"), PaperLabel(f"{cfg.statistics.confidence}")),
     ]
@@ -520,7 +518,7 @@ def _run_rows(bundle: StudyBundle) -> tuple[PaperRow, list[PaperRow]]:
             PaperLabel(outcome.attack),
             PaperLabel(purpose),
             PaperLabel(outcome.condition.setting),
-            _level_text(outcome.condition),
+            level_text(outcome.condition),
             PaperLabel(outcome.method),
             PaperLabel(f"{outcome.seed}"),
             *map(_numeric_text, measured(outcome).values()),
@@ -532,30 +530,17 @@ def _run_rows(bundle: StudyBundle) -> tuple[PaperRow, list[PaperRow]]:
 
 def _comparison_rows(bundle: StudyBundle) -> list[PaperRow]:
     plan = bundle.record.plan
-    rows: list[PaperRow] = [
+    return [
         (
             PaperLabel(scenario_label(item.contrast.scenario)),
             PaperLabel(treatment_label(plan, item.contrast.comparator)),
             _measure_label(item.measure),
-            PaperLabel(f"{item.difference:+.4f} ({_direction_label(item.direction)})"),
+            PaperLabel(f"{item.difference:+.4g}"),
             _fmt4(item.adjusted_p_value),
             _fmt3(item.cliffs_delta),
         )
         for item in bundle.comparisons
     ]
-    absent = PaperLabel(TableEntry.MISSING)
-    rows.extend(
-        (
-            PaperLabel(scenario_label(contrast.scenario)),
-            PaperLabel(treatment_label(plan, contrast.comparator)),
-            absent,
-            absent,
-            absent,
-            absent,
-        )
-        for contrast in bundle.withheld
-    )
-    return rows
 
 
 @step
@@ -572,7 +557,7 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
             PaperLabel(item.scenario.dataset),
             PaperLabel(item.scenario.attack),
             PaperLabel(item.treatment.condition.setting),
-            _level_text(item.treatment.condition),
+            level_text(item.treatment.condition),
             PaperLabel(item.treatment.method),
             PaperLabel(seed_ranges(item.seeds)),
         )
@@ -589,10 +574,10 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
             PaperLabel(treatment_label(plan, item.treatment)),
             _measure_label(item.measure),
             PaperLabel(f"{len(item.seeds)}"),
-            _interval_text(item),
+            _interval_text(item.mean, item.interval),
         )
         for item in bundle.summaries
-        if item.measure in paper_measures
+        if item.measure in paper_measures and item.mean is not None
     ]
     store.write_table(RelationName(f"summary_{name}_summary"), sum_cols, sum_rows)
     _summary_data(store, bundle)
@@ -636,7 +621,7 @@ def _summary_data(store: PublicationStore, bundle: StudyBundle) -> None:
                 PaperLabel(item.scenario.dataset),
                 PaperLabel(item.scenario.attack),
                 PaperLabel(item.treatment.condition.setting),
-                _level_text(item.treatment.condition),
+                level_text(item.treatment.condition),
                 PaperLabel(item.treatment.method),
                 PaperLabel(item.measure),
                 PaperLabel(f"{len(bundle.record.plan.seeds)}"),
@@ -691,10 +676,10 @@ def _comparison_data(store: PublicationStore, bundle: StudyBundle) -> None:
                 PaperLabel(run_purpose(bundle.record.plan.families)),
                 PaperLabel(first.method),
                 PaperLabel(first.condition.setting),
-                _level_text(first.condition),
+                level_text(first.condition),
                 PaperLabel(second.method),
                 PaperLabel(second.condition.setting),
-                _level_text(second.condition),
+                level_text(second.condition),
                 PaperLabel(item.measure),
                 PaperLabel(seed_ranges(item.seeds)),
                 PaperLabel(f"{item.family_size}"),

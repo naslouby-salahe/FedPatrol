@@ -5,6 +5,7 @@ from fedpatrol.paths import prepared_manifest_path
 from fedpatrol.reporting.database import (
     condition_label,
     csv_text,
+    level_text,
     missing_runs,
     run_purpose,
     scenario_label,
@@ -23,6 +24,7 @@ from fedpatrol.types import (
     RelationName,
     Seed,
     Study,
+    TableEntry,
 )
 from tests.support import (
     TON_CAMOUFLAGE,
@@ -45,6 +47,30 @@ def test_label_helpers_cover_splits_seeds_and_conditions() -> None:
     plan = small_plan()
     assert treatment_label(plan, plan.treatments[0]) == "FedPatrol"
     assert "Unchanged" in condition_label(plan.conditions[0])
+    assert level_text(plan.conditions[0]) == "none"
+
+
+def test_published_settings_explain_audit_and_statistical_denominators() -> None:
+    import duckdb
+
+    with duckdb.connect() as db:
+        prepared = prepare_database(db, FamilySplit.VALIDATION)
+    settings = prepared.store.tables[RelationName("table_settings")]
+    values = {name: float(value) for name, value in settings.rows}
+    assert len(values) == len(settings.rows)
+    assert (
+        values.items()
+        >= {
+            "strict_false_positive_rate": 0.01,
+            "smallest_target_rate": 0.005,
+            "largest_target_rate": 0.15,
+            "calibration_step": 1.0,
+            "denominator_floor": 0.1,
+            "propensity_floor": 1e-6,
+            "resampling_seed": 0,
+            "tie_decimals": 12,
+        }.items()
+    )
 
 
 def test_missing_runs_reports_absent_seeds_and_prepare_database_warns() -> None:
@@ -67,6 +93,16 @@ def test_missing_runs_reports_absent_seeds_and_prepare_database_warns() -> None:
     assert logged(LogEvent.RUNS_MISSING)
     assert "dataset" in csv_text(prepared.store.tables[RelationName("table_detection_runs")])
     assert len(det_plan.seeds) == 10
+    tables = prepared.store.tables
+    summary = tables[RelationName("table_detection_summary")]
+    preview = tables[RelationName("summary_detection_summary")]
+    assert any(
+        row[summary.columns.index("mean")] == TableEntry.NOT_MEASURED for row in summary.rows
+    )
+    assert preview.rows
+    assert all(row[3] == "1" and row[4] != TableEntry.NOT_MEASURED for row in preview.rows)
+    assert tables[RelationName("table_detection_missing")].rows
+    assert not tables[RelationName("summary_detection_comparisons")].rows
 
 
 def test_prepare_database_populates_all_areas_and_rejects_mismatched_outcomes() -> None:
@@ -87,6 +123,12 @@ def test_prepare_database_populates_all_areas_and_rejects_mismatched_outcomes() 
     } <= set(comparisons.columns)
     assert comparisons.rows
     assert all(len(row) == len(comparisons.columns) for row in comparisons.rows)
+    preview = prepared.store.tables[RelationName("summary_detection_comparisons")]
+    assert "direction" in comparisons.columns
+    difference = comparisons.columns.index("difference")
+    assert [row[3] for row in preview.rows] == [
+        f"{float(row[difference]):+.4g}" for row in comparisons.rows
+    ]
     assert prepared.areas == set(PublicationArea)
     write_study_record(Study.DETECTION, (run_outcome(Method.FEDPATROL, 99),))
     with duckdb.connect() as db, pytest.raises(DataIntegrityError, match="do not match"):

@@ -9,10 +9,17 @@ Run `make results` from the repository root. Open `validation/index.html` locall
 
 LaTeX tables use `booktabs`. Tables longer than one preview page also use `longtable` and need a single-column layout.
 
-The catalog defines 50 figures and 59 tables. The index lists how many datasets have current gate records. Gate reports missing a source or manifest digest are omitted. When a summary has completed runs but zero measured seeds, the endpoint was unavailable. Use the reported measured count as the denominator.
+The catalog defines 50 figures and 61 tables. The index lists how many datasets have current gate records. Gate reports missing a source or manifest digest are omitted. When a summary has completed runs but zero measured seeds, the endpoint was unavailable. Use the reported measured count as the denominator.
 
 Generated directories are local and replaceable. The source records live in `outputs/studies/<split>/`. A later authorized confirmation publication belongs in its own directory.
 
 For alert workload use the active and absent counts in each study's audits CSV. The audit numerator and denominator fields are sums of window shares. The additional alert counts are integers. In comparisons, `nonzero_pairs` counts the paired differences that enter the signed-rank test after rounding. The audit projection figure compares the original, projected and score-assisted estimates.
 
 For alert reassignment, count each exchange once using `swapped_alerts`. Subtract displaced from promoted false positives and from promoted novel catches. Add the respective extra-alert counts to obtain the net change from model-only alerts on the same trajectory. The novel counts exclude confirmed flows. Check these identities on matched runs and keep any negative differences.
+
+Two tables under `tables/reproducibility/` summarize the records that are present. Join by study, dataset, attack, setting, level, method and seed. Unswept settings use `none` throughout. In a study-specific CSV the file name supplies the study.
+
+- `operator_workload.csv` pools site counts within each run with inspection evidence. The two per-flow false alarm measures use all flows in their respective populations. Multiply by 1,000 for alarms per thousand flows. Pooled FPR uses only benign flows. Precision uses alerts. Empty denominators are marked `not measured`. Net counts use the same trajectory as the model alert decision.
+- `site_operating_points.csv` counts benign support once per site, averages detection equally across families and reports held-out FPR minus stream FPR. Centralized references lack a stream. A large gap warrants a distribution check before interpreting the deployment threshold.
+
+PDF and LaTeX previews show measured summaries and available comparisons. CSV summaries retain the planned cells. Use the missing-run files and coverage table to identify gaps. Signed point differences alone do not establish statistical significance.

@@ -94,7 +94,14 @@ development:
     inference: FedPatrol minus LoGo matched detection +9.80 pp (Holm p 0.02734), missed malware -3.12 pp (0.05859). Local-only missed 2.06 pp less (0.26172). A favorable point estimate alone is insufficient. No claim of general superiority.
     cost: Experiment 158 s, publication 70.6 s including 36.8 s for tables. Concurrent workload prevents a controlled speed comparison.
   release:
-    verification: GitHub quality passed on d7cfc92. The explicit constructor produced identical records for all 24 pairs. The report verified 43 digests and 42 links, four dataset gate records, 17 CSV files and 47 graphic sets including individual panels.
+    verification: GitHub quality passed on d7cfc92. The explicit constructor produced identical records for all 24 pairs. The report verified 43 digests and 44 links, four dataset gate records, 19 CSV files and 47 graphic sets including individual panels.
     coverage: 190 of 9240 planned validation outcomes. No full campaign or confirmation. Edge-IIoTset is secondary due to the protocol shortcut.
     judgement: Suitable for further evaluation. Hold manuscript claims pending coverage, sensitivity studies and independent confirmation. More tuning on the same reused families risks optimistic estimates.
     next: After separate campaign authorization, complete the validation detection study on frozen inputs, then the remaining six studies. Run make results and verify coverage, gates and manifest before quoting any numbers. Confirmation requires separate authorization.
+  reporting_review:
+    scope: Reporting only. Reuse the existing study file. The 190 validation outcomes remain unchanged.
+    correction: Match unswept levels to the run table with the literal none. Export audit floors, feedback limits and resampling settings. Present measured summaries and signed contrasts in print while retaining the numerical CSV evidence and coverage files.
+    workload: operator_workload pools active and absent counts per run and site_operating_points separates held-out and stream rates. Centralized references have no inspection records.
+    site_check: Across four reused Gotham informed-boundary cases, site indices 8 and 9 had held-out FPR of 33.38% and 18.59% despite stream values of 4.90% and 4.97%. Inspect heterogeneity in the full study. Do not tune site-specific thresholds on these rows.
+    rejected: A calibration block adjustment lowered mean Gotham FPR from 6.062% to 5.539% but worsened mean absolute target deviation across datasets from 1.578 to 1.649 pp. A nearest-verdict variant increased N-BaIoT misses from 273 to 277 on reused historical traces. Neither entered the method.
+    stopping_rule: End local tuning on these reused cases. The remaining generalization and significance questions need separately authorized study coverage.

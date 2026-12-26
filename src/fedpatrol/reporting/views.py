@@ -29,7 +29,12 @@ from fedpatrol.reporting.database import (
     study_bundle,
     study_tables,
 )
-from fedpatrol.reporting.evidence import coverage_row, diagnostic_tables, publication_tables
+from fedpatrol.reporting.evidence import (
+    coverage_row,
+    diagnostic_tables,
+    publication_tables,
+    workload_table,
+)
 from fedpatrol.runtime.execution import read_record, sources_fingerprint
 from fedpatrol.runtime.logs import stage, step
 from fedpatrol.types import (
@@ -754,6 +759,8 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
     code = sources_fingerprint(experiment_source_files())
     choice = StudyChoice(dataset=None, attack=None, families=families)
     coverage: list[PaperRow] = []
+    workload: list[PaperRow] = []
+    points: list[PaperRow] = []
     for study in Study:
         plan = plan_study(study, choice)
         path = study_report_path(families, study)
@@ -768,9 +775,10 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
             continue
         bundle = study_bundle(study, record)
         study_tables(store, bundle)
-        diagnostic_tables(store, bundle)
+        workload.extend(diagnostic_tables(store, bundle, points))
         populate_study_plots(store, bundle)
         areas.add(study_area(study))
+    workload_table(store, workload, points)
     publication_tables(store, coverage)
     manifest_rows = [
         (PaperLabel(name), PaperLabel(digest)) for name, digest in sorted(sources.items())

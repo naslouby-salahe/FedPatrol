@@ -1,21 +1,31 @@
 from pathlib import Path
+from statistics import fmean
 from xml.etree.ElementTree import Element, SubElement, tostring
 
-from fedpatrol.evaluation import AuditEvidence, FamilyEvidence, RoundEvidence, StudyPlan
+from fedpatrol.evaluation import AuditEvidence, FamilyEvidence, RoundEvidence, RunOutcome, StudyPlan
 from fedpatrol.paths import published_artifact, published_index
 from fedpatrol.reporting.catalog import Chart, Library, library
-from fedpatrol.reporting.database import PublicationStore, StudyBundle, run_purpose, seed_ranges
+from fedpatrol.reporting.database import (
+    PublicationStore,
+    StudyBundle,
+    level_text,
+    run_purpose,
+    seed_ranges,
+)
 from fedpatrol.runtime.execution import write_text
 from fedpatrol.types import (
     Dataset,
     DirectoryName,
     Extension,
     FamilySplit,
+    FlowCount,
     ItemCount,
     PaperLabel,
     PaperRow,
     RelationName,
+    SiteIndex,
     Study,
+    TableEntry,
     TableText,
 )
 
@@ -108,8 +118,160 @@ def _audit_row(record: AuditEvidence) -> PaperRow:
     )
 
 
-def diagnostic_tables(store: PublicationStore, bundle: StudyBundle) -> None:
-    keys = tuple(map(PaperLabel, ("dataset", "attack", "setting", "level", "method", "seed")))
+def _alert_changes(sites: tuple[AuditEvidence, ...]) -> PaperRow:
+    changes = (
+        sum(site.extra_alerts for site in sites),
+        sum(site.swapped_alerts for site in sites),
+        sum(
+            site.extra_false_positives
+            + site.promoted_false_positives
+            - site.displaced_false_positives
+            for site in sites
+        ),
+        sum(
+            site.extra_novel_caught + site.promoted_novel_caught - site.displaced_novel_caught
+            for site in sites
+        ),
+    )
+    return tuple(PaperLabel(f"{count}") for count in changes)
+
+
+def _active_counts(sites: tuple[AuditEvidence, ...]) -> tuple[FlowCount, ...]:
+    eligible = sum(site.eligible for site in sites)
+    unsupported = sum(site.unsupported for site in sites)
+    alerts = sum(site.active_alerts for site in sites)
+    false = sum(site.active_false_positives for site in sites)
+    benign = sum(site.active_benign for site in sites)
+    novel = sum(site.active_novel for site in sites)
+    missed = sum(site.active_missed for site in sites)
+    return tuple(map(FlowCount, (eligible, unsupported, alerts, false, benign, novel, missed)))
+
+
+def _absent_counts(sites: tuple[AuditEvidence, ...]) -> tuple[FlowCount, ...]:
+    absent = sum(site.absent_flows for site in sites)
+    absent_alerts = sum(site.absent_alerts for site in sites)
+    absent_false = sum(site.absent_false_positives for site in sites)
+    absent_benign = sum(site.absent_benign for site in sites)
+    absent_novel = sum(site.absent_novel for site in sites)
+    absent_missed = sum(site.absent_missed for site in sites)
+    return tuple(
+        map(
+            FlowCount,
+            (absent, absent_alerts, absent_false, absent_benign, absent_novel, absent_missed),
+        )
+    )
+
+
+def _workload_totals(sites: tuple[AuditEvidence, ...]) -> PaperRow:
+    active_counts = _active_counts(sites)
+    absent_counts = _absent_counts(sites)
+    eligible, unsupported, alerts, false, benign, novel, missed = active_counts
+    absent, absent_alerts, absent_false, absent_benign, absent_novel, absent_missed = absent_counts
+    windows = sum(site.site_rounds for site in sites)
+    totals = (*active_counts, *absent_counts, windows)
+    ratios = (
+        (unsupported, eligible),
+        (alerts, eligible),
+        (false, eligible),
+        (false, benign),
+        (alerts - false, alerts),
+        (missed, novel),
+        (absent_alerts, absent),
+        (absent_false, absent),
+        (absent_false, absent_benign),
+        (absent_alerts - absent_false, absent_alerts),
+        (absent_missed, absent_novel),
+        (sum(site.quiet_absolute_error for site in sites), windows),
+    )
+    return (
+        *(PaperLabel(f"{count}") for count in totals),
+        *_alert_changes(sites),
+        *(
+            PaperLabel(f"{num / den:.17g}" if den else TableEntry.NOT_MEASURED)
+            for num, den in ratios
+        ),
+    )
+
+
+def _round_row(record: RoundEvidence) -> PaperRow:
+    return tuple(
+        map(
+            PaperLabel,
+            (
+                f"{record.index}",
+                f"{record.novel}",
+                f"{record.missed}",
+                f"{record.inspected_novel}",
+                f"{record.inspected}",
+                f"{record.quota}",
+                f"{record.eligible}",
+                f"{record.unsupported}",
+                f"{record.absent}",
+                f"{record.extra_alerts}",
+                f"{record.extra_false_positives}",
+                f"{record.extra_novel_caught}",
+                f"{record.swapped_alerts}",
+                f"{record.promoted_false_positives}",
+                f"{record.displaced_false_positives}",
+                f"{record.promoted_novel_caught}",
+                f"{record.displaced_novel_caught}",
+            ),
+        )
+    )
+
+
+def _site_row(
+    families: list[FamilyEvidence], audit: AuditEvidence | None, key: PaperRow
+) -> PaperRow:
+    first = families[0]
+    support = first.benign_count
+    held = first.false_positives / support
+    stream = (
+        audit.false_alerts / audit.true_benign if audit is not None and audit.true_benign else None
+    )
+    values = (
+        first.target_rate,
+        held,
+        stream,
+        None if stream is None else held - stream,
+        first.matched_false_positives / support,
+        first.strict_matched_false_positives / support,
+        fmean(f.detected / f.novel_count for f in families),
+        fmean(f.matched / f.novel_count for f in families),
+        fmean(f.strict_matched / f.novel_count for f in families),
+    )
+    return (
+        *key,
+        PaperLabel(f"{first.site}"),
+        PaperLabel(f"{support}"),
+        PaperLabel(f"{len(families)}"),
+        *(
+            PaperLabel(TableEntry.NOT_MEASURED if value is None else f"{value:.17g}")
+            for value in values
+        ),
+    )
+
+
+def _site_points(run: RunOutcome, key: PaperRow) -> list[PaperRow]:
+    audits = {} if run.inspection is None else {a.site: a for a in run.inspection.audits}
+    groups: dict[SiteIndex, list[FamilyEvidence]] = {}
+    for family in run.detection.families:
+        groups.setdefault(family.site, []).append(family)
+    rows: list[PaperRow] = []
+    for site, families in groups.items():
+        rows.append(_site_row(families, audits.get(site), key))
+    return rows
+
+
+def _run_keys() -> PaperRow:
+    return tuple(map(PaperLabel, ("dataset", "attack", "setting", "level", "method", "seed")))
+
+
+def diagnostic_tables(
+    store: PublicationStore, bundle: StudyBundle, points: list[PaperRow]
+) -> list[PaperRow]:
+    keys = _run_keys()
+    workload: list[PaperRow] = []
     audit_rows: list[PaperRow] = []
     family_rows: list[PaperRow] = []
     round_rows: list[PaperRow] = []
@@ -118,41 +280,19 @@ def diagnostic_tables(store: PublicationStore, bundle: StudyBundle) -> None:
             PaperLabel(run.dataset),
             PaperLabel(run.attack),
             PaperLabel(run.condition.setting),
-            PaperLabel("" if run.condition.level is None else f"{run.condition.level:g}"),
+            level_text(run.condition),
             PaperLabel(run.method),
             PaperLabel(f"{run.seed}"),
         )
+        points.extend(_site_points(run, (PaperLabel(bundle.study), *key)))
         family_rows.extend((*key, *_family_row(family)) for family in run.detection.families)
         if run.inspection is not None:
-            audit_rows.extend((*key, *_audit_row(record)) for record in run.inspection.audits)
-            round_rows.extend(
-                (
-                    *key,
-                    *map(
-                        PaperLabel,
-                        (
-                            f"{record.index}",
-                            f"{record.novel}",
-                            f"{record.missed}",
-                            f"{record.inspected_novel}",
-                            f"{record.inspected}",
-                            f"{record.quota}",
-                            f"{record.eligible}",
-                            f"{record.unsupported}",
-                            f"{record.absent}",
-                            f"{record.extra_alerts}",
-                            f"{record.extra_false_positives}",
-                            f"{record.extra_novel_caught}",
-                            f"{record.swapped_alerts}",
-                            f"{record.promoted_false_positives}",
-                            f"{record.displaced_false_positives}",
-                            f"{record.promoted_novel_caught}",
-                            f"{record.displaced_novel_caught}",
-                        ),
-                    ),
+            if run.inspection.audits:
+                workload.append(
+                    (PaperLabel(bundle.study), *key, *_workload_totals(run.inspection.audits))
                 )
-                for record in run.inspection.rounds
-            )
+            audit_rows.extend((*key, *_audit_row(record)) for record in run.inspection.audits)
+            round_rows.extend((*key, *_round_row(record)) for record in run.inspection.rounds)
     store.write_table(
         RelationName(f"table_{bundle.study}_audits"),
         (*keys, *map(PaperLabel, AuditEvidence.model_fields)),
@@ -168,6 +308,61 @@ def diagnostic_tables(store: PublicationStore, bundle: StudyBundle) -> None:
         (*keys, *map(PaperLabel, RoundEvidence.model_fields)),
         round_rows,
     )
+    return workload
+
+
+def workload_table(store: PublicationStore, rows: list[PaperRow], points: list[PaperRow]) -> None:
+    keys = (PaperLabel("study"), *_run_keys())
+    headings = (
+        "site",
+        "benign_count",
+        "family_count",
+        "target_rate",
+        "held_out_fpr",
+        "stream_fpr",
+        "held_out_minus_stream_fpr",
+        "matched_fpr",
+        "strict_matched_fpr",
+        "novel_detection",
+        "matched_detection",
+        "strict_matched_detection",
+    )
+    store.write_table(
+        RelationName("site_operating_points"), (*keys, *map(PaperLabel, headings)), points
+    )
+    columns = (
+        "eligible",
+        "unsupported",
+        "active_alerts",
+        "active_false_positives",
+        "active_benign",
+        "active_novel",
+        "active_missed",
+        "absent_flows",
+        "absent_alerts",
+        "absent_false_positives",
+        "absent_benign",
+        "absent_novel",
+        "absent_missed",
+        "site_rounds",
+        "extra_alerts",
+        "swapped_alerts",
+        "net_false_positives",
+        "net_novel_caught",
+        "unsupported_share",
+        "active_alert_share",
+        "active_false_alarms_per_flow",
+        "active_pooled_fpr",
+        "active_precision",
+        "active_miss_rate",
+        "absent_alert_share",
+        "absent_false_alarms_per_flow",
+        "absent_pooled_fpr",
+        "absent_precision",
+        "absent_miss_rate",
+        "quiet_window_mae",
+    )
+    store.write_table(RelationName("operator_workload"), (*keys, *map(PaperLabel, columns)), rows)
 
 
 def publication_tables(store: PublicationStore, coverage: list[PaperRow]) -> None:
