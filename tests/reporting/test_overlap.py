@@ -12,6 +12,7 @@ from fedpatrol.types import (
     ArrayName,
     DataIntegrityError,
     Dataset,
+    FalsePositiveRate,
     FlowCount,
     FlowPart,
     SiteName,
@@ -37,7 +38,7 @@ def test_unmatched_fpr_bounds_are_sharp_for_all_small_subsets() -> None:
 
     for n in range(1, 8):
         for k in range(n + 1):
-            counts = BenignOverlap(FlowCount(n), FlowCount(0), FlowCount(k))
+            counts = BenignOverlap(FlowCount(n), FlowCount(0), FlowCount(k), FlowCount(19))
             for positives in range(n + 1):
                 row = counts.bounds(FlowCount(positives))
                 assert int(row[2]) == n - k
@@ -68,3 +69,13 @@ def test_overlap_checks_digest_and_reads_only_benign_partitions() -> None:
         detection_overlap(dataset)
     write_record(metadata, manifest.model_copy(update={"arrays": file_digest(path)}))
     assert [match.any_site for match in detection_overlap(dataset)] == [2, 2]
+
+
+def test_calibration_rank_step_distinguishes_equality_from_unattainable_targets() -> None:
+    counts = BenignOverlap(FlowCount(100), FlowCount(0), FlowCount(0), FlowCount(19))
+    count, step, below = counts.resolution(None)
+    assert count == "19"
+    assert float(step) == 0.05
+    assert below == "0"
+    assert counts.resolution(FalsePositiveRate(0.05))[-1] == "0"
+    assert counts.resolution(FalsePositiveRate(0.01))[-1] == "1"

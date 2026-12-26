@@ -224,7 +224,6 @@ def _round_row(record: RoundEvidence) -> PaperRow:
 
 
 def round_rows(records: tuple[RoundEvidence, ...], key: PaperRow) -> Iterator[PaperRow]:
-    # Append within-round counts to the cumulative malware counters.
     prior_totals = (0, 0, 0)
     for index, record in enumerate(records):
         if record.index != index:
@@ -277,21 +276,31 @@ def _site_row(
     )
 
 
-_OVERLAP_COLUMNS = (
-    "scaled_same_site_matches",
-    "scaled_any_site_matches",
-    "unmatched_benign_count",
-    "unmatched_fpr_lower",
-    "unmatched_fpr_upper",
-)
+def _overlap_columns() -> PaperRow:
+    return tuple(
+        map(
+            PaperLabel,
+            (
+                "scaled_same_site_matches",
+                "scaled_any_site_matches",
+                "unmatched_benign_count",
+                "unmatched_fpr_lower",
+                "unmatched_fpr_upper",
+                "calibration_count",
+                "calibration_rank_step",
+                "target_below_rank_step",
+            ),
+        )
+    )
 
 
 def _sensitivity(family: FamilyEvidence, counts: tuple[BenignOverlap, ...]) -> PaperRow:
     if not counts:
-        return (PaperLabel(TableEntry.NOT_MEASURED),) * len(_OVERLAP_COLUMNS)
+        return (PaperLabel(TableEntry.NOT_MEASURED),) * len(_overlap_columns())
     if family.site >= len(counts) or family.benign_count != counts[family.site].support:
         raise DataIntegrityError(f"Detection support differs from prepared site {family.site}")
-    return counts[family.site].bounds(family.false_positives)
+    site = counts[family.site]
+    return (*site.bounds(family.false_positives), *site.resolution(family.target_rate))
 
 
 def _site_points(
@@ -303,7 +312,6 @@ def _site_points(
         groups.setdefault(family.site, []).append(family)
     if not groups:
         return []
-    # Benign counts repeat across families. Each site contributes exactly once.
     rates = [fs[0].false_positives / fs[0].benign_count for fs in groups.values()]
     peak = max(rates)
     disparity = (PaperLabel(f"{peak:.17g}"), PaperLabel(f"{peak - fmean(rates):.17g}"))
@@ -399,7 +407,7 @@ def workload_table(store: PublicationStore, rows: list[PaperRow], points: list[P
         "strict_matched_detection",
         "run_max_site_fpr",
         "run_max_minus_mean_site_fpr",
-        *_OVERLAP_COLUMNS,
+        *_overlap_columns(),
     )
     store.write_table(
         RelationName("site_operating_points"), (*keys, *map(PaperLabel, headings)), points

@@ -1,10 +1,9 @@
-# Fixed-threshold sensitivity to exact benign feature matches in detection runs.
-
 from dataclasses import dataclass
 
 import numpy as np
 from numpy.lib.npyio import NpzFile
 
+from fedpatrol.config import study_config
 from fedpatrol.core.cells import fit_scaler
 from fedpatrol.datasets.flows import SiteFlows
 from fedpatrol.datasets.prepare import PreparedManifest
@@ -13,6 +12,7 @@ from fedpatrol.runtime.execution import file_digest, read_record
 from fedpatrol.types import (
     DataIntegrityError,
     Dataset,
+    FalsePositiveRate,
     FlowCount,
     FlowMatrix,
     FlowPart,
@@ -29,9 +29,18 @@ class BenignOverlap:
     support: FlowCount
     same_site: FlowCount
     any_site: FlowCount
+    calibration: FlowCount
+
+    def resolution(self, target: FalsePositiveRate | None) -> PaperRow:
+        rate = study_config().detection.false_positive_rate if target is None else target
+        rank_step = 1 / (self.calibration + 1)
+        return (
+            PaperLabel(f"{self.calibration}"),
+            PaperLabel(f"{rank_step:.17g}"),
+            PaperLabel("1" if rate < rank_step else "0"),
+        )
 
     def bounds(self, positives: FlowCount) -> PaperRow:
-        # Place as many or as few false positives as possible among excluded rows.
         retained = self.support - self.any_site
         low = max(0, positives - self.any_site)
         high = min(retained, positives)
@@ -47,7 +56,6 @@ class BenignOverlap:
 def _keys(rows: FlowMatrix) -> StoredArray:
     if not np.isfinite(rows).all():
         raise DataIntegrityError("Nonfinite benign feature in overlap audit")
-    # Canonicalize signed zero before comparing complete float32 rows.
     data = np.ascontiguousarray(rows + np.float32(0))
     return data.view(np.dtype(f"V{data.shape[1] * data.itemsize}")).ravel()
 
@@ -64,6 +72,7 @@ def count_matches(sites: tuple[SiteFlows, ...]) -> tuple[BenignOverlap, ...]:
                 FlowCount(len(test)),
                 FlowCount(np.count_nonzero(np.isin(test, local)).item()),
                 FlowCount(np.count_nonzero(np.isin(test, combined)).item()),
+                FlowCount(len(site.threshold)),
             )
         )
     return tuple(counts)
