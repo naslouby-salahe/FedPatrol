@@ -11,7 +11,7 @@ development:
       - A two-unit upper-decile bonus recovered 52 flows in the cached replay but required 17283 exchanges. Assisted audit error rose by 0.00129 pp.
     selection: Prefer the 2.5% tail with a two-unit bonus. It recovered 30, 11 and 28 flows in successive cached screens while exchanging 1785, 1650 and 1973 alerts. The final screen improved all three dataset totals. Cached traces predate the benign guard. The live runs reproduced the aggregate gain.
     checks: The implementation matched the selected rule across 11600 cached site windows. Both reassignment directions are recorded in the audit and round exports.
-  validation: The first 190 outcomes on bf8013b were archived locally after the method changed. TON-IoT informed boundary favored local-only on misses in that batch. This motivated development checks. Do not treat the next validation as independent.
+  validation: The first 190 outcomes on bf8013b were archived locally after the method changed. TON-IoT informed boundary favored local-only on misses in that batch. This motivated development checks. The rerun uses those same seeds and remains exploratory.
   performance: The previous focused validation batch took 172 seconds. A single multipage detection summary preview took about 39 seconds. Reuse results from matching study digests and avoid repeated renders within a batch.
   paired:
     protocol: docs/pocs/poc_14_operating_point/README.md
@@ -78,4 +78,23 @@ development:
   decision: Retain. The reassignment recovered 28 novel flows without displacing any unresolved novel detections and reduced false alarms by 30. It did not change inspections or training. The joint method added 193 false alarms relative to model-only alerts.
   limits: Raw audit error rose from 0.21774 to 0.23659 pp. Assisted audit error was nearly unchanged. Gotham informed FPR remains above target. N-BaIoT and TON-IoT still miss many informed flows. Do not pool historical and current results.
   verification: An implicit default failed the hygiene check. Made initialization explicit. All 154 targeted tests passed and both packages built.
-  next: Rebuild only the TON-IoT informed-boundary validation batch, verify the report and check paired differences.
+  targeted_validation:
+    revision: d7cfc92
+    scope: TON-IoT informed boundary, validation families, seeds 31–40. Ten paired seeds for each of 19 methods. All other study cells remain pending.
+    evidence: results/validation/tables/detection/detection_comparisons.csv
+    paired_checks: All 190 matched outcomes had identical matched detection and unchanged inspection counts across revisions. All FedPatrol windows met quota. Static used no inspections. Conformal deferral used a stochastic budget. Full inspection used its own quota.
+    swaps: 676 exchanges. Promoted 34 unresolved novel flows and displaced two. Removed 33 false alarms on net.
+    columns_percent: [missed, matched, held_out_fpr, stream_fpr, assisted_audit_error_pp]
+    previous_bf8013b: [12.96439, 94.54645, 4.30540, 4.75151, 0.09153]
+    fedpatrol: [12.17403, 94.54645, 4.33670, 4.74465, 0.09478]
+    planned_patrol: [12.24913, 94.81453, 4.31980, 4.75213, 0.09588]
+    logo: [15.29717, 84.74349, 4.44676, 4.72251, 0.14610]
+    local_only: [10.11658, 94.17485, 4.63632, 4.65223, 0.05590]
+    local_patrol: [29.69138, 86.86642, 4.72678, 4.90153, 0.20356]
+    inference: FedPatrol minus LoGo matched detection +9.80 pp (Holm p 0.02734), missed malware -3.12 pp (0.05859). Local-only missed 2.06 pp less (0.26172). A favorable point estimate alone is insufficient. No claim of general superiority.
+    cost: Experiment 158 s, publication 70.6 s including 36.8 s for tables. Concurrent workload prevents a controlled speed comparison.
+  release:
+    verification: GitHub quality passed on d7cfc92. The explicit constructor produced identical records for all 24 pairs. The report verified 43 digests and 42 links, four dataset gate records, 17 CSV files and 47 graphic sets including individual panels.
+    coverage: 190 of 9240 planned validation outcomes. No full campaign or confirmation. Edge-IIoTset is secondary due to the protocol shortcut.
+    judgement: Suitable for further evaluation. Hold manuscript claims pending coverage, sensitivity studies and independent confirmation. More tuning on the same reused families risks optimistic estimates.
+    next: After separate campaign authorization, complete the validation detection study on frozen inputs, then the remaining six studies. Run make results and verify coverage, gates and manifest before quoting any numbers. Confirmation requires separate authorization.

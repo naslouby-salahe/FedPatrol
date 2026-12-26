@@ -55,6 +55,20 @@ For target $t$ and complementary audit estimate $e$, compute the previous rate $
 
 Compare model-only alerts, no reassignment, no checkpoint correction, no distance correction, linear asymmetric feedback, symmetric feedback and fixed calibration separately. The two score ablations each leave the other correction in place. For comparisons with fixed-calibration policies, report `common_threshold_detection` and `common_threshold_fpr`. Policies share the threshold rule in this comparison while their learned scores still differ. The evader diagnostic uses a fixed workload based on the unadjusted detector. It cannot establish robustness to an attacker adaptive to the new score.
 
+## Comparator provenance for Table 2
+
+Describe the five literature baselines as inspection policies adapted to the shared simulator. Give the binary score inputs, update rule and quota rounding. Separate the choice of inspections from detector changes. A result against an adapted selector supports a claim about that implementation under the study budget. It cannot establish superiority over the authors' complete systems.
+
+| Source | What FedPatrol evaluates | Limit on interpretation |
+|---|---|---|
+| [LoGo](https://arxiv.org/abs/2303.12317) | Cluster local embeddings weighted by uncertainty. Select from clusters by the shared score's distance to the decision boundary. | The simulator supplies the local model, traffic windows and learning schedule. |
+| [KAFAL](https://openaccess.thecvf.com/content/ICCV2023/papers/Cao_Knowledge-Aware_Federated_Active_Learning_with_Non-IID_Data_ICCV_2023_paper.pdf) | Rank binary local-to-shared KL divergence plus weighted shared entropy. | This proxy omits KAFAL's knowledge-compensatory update. |
+| [CELEST](https://arxiv.org/abs/2205.11459) | Spend part of the quota on high shared scores. Fill remaining slots by local anomaly scores among unselected flows. | The original system addresses HTTP threats. The experiment uses prepared IoT feature vectors. |
+| [FedMADS](https://arxiv.org/abs/2612.09536) | Add KL divergence on normalized local and shared hidden representations to predictive cross-entropy. | The common neural detector replaces the original explainable rule model. Cite the linked manuscript unless formal proceedings are verified. |
+| [IFAL](https://ijcai.org/proceedings/2025/0812.pdf) | Combine entropy-adjusted prediction disagreement with shared uncertainty and diversify by local embedding clusters. | This is a binary implementation of the selection principle. |
+
+For each comparison report supported inspection probability, missed malware, active false alarms, measured seeds and matched detection. Deterministic selectors can have excellent apparent audit error while excluding most traffic from inspection. Distinguish the local-only model from local patrol. Separate unrestricted inspection and centralized access from the equal-budget ranking.
+
 ## Proposed main tables
 
 | ID | Question and evidence | Editorial check |

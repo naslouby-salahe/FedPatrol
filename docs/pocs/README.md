@@ -28,7 +28,7 @@ Prior runs and decisions belong to the [archive](../archive/README.md). Check th
 |---|---|---|---|---|
 | `poc_01` | `poc_01_calibrated_pursuit/` | Calibrated asymmetric consensus deficit, local-manifold novelty, and unified priority-clustered pursuit improve missed malware and close the N-BaIoT `informed_boundary` gap vs LoGo | `1–3` | done |
 | `poc_02` | `poc_02_ht_aci_thresholds/` | Exact-propensity complementary Horvitz-Thompson Adaptive Conformal Inference (HT-ACI) restores Gotham own-threshold FPR near 5% without test leakage or overfitting | `1–3` | done |
-| `poc_03` | `poc_03_sota_baselines/` | Faithful exact-budget comparisons against CELEST, FedMADS, and IFAL under identical `Stage1Net`, 4 local epochs, and seeds | `1–3` | done |
+| `poc_03` | `poc_03_sota_baselines/` | Historical exact-budget adaptations of CELEST, FedMADS, and IFAL under identical `Stage1Net`, 4 local epochs, and seeds | `1–3` | done |
 | `poc_04` | `poc_04_dev_selection/` | Unbiased selection validation of top finalists from `poc_01`–`poc_03` plus `informed_boundary` threshold-alignment diagnostic | `4–10` | done |
 | `poc_05` | `poc_05_candidate_pool_pursuit/` | Priority-gated top-pool clustering (`k * rem`) and raw hot-cell ranking to eliminate the TON-IoT miss regression while preserving N-BaIoT `informed_boundary` gains | `1–3` | done |
 | `poc_06` | `poc_06_ht_rom_zgate/` | Unclipped pooled ratio-of-means + influence-function SE deadzone (`z`-gate) + non-overshooting cap to fix `poc_02` clipping bias, `wrong_10`/burst Jensen bias, and N-BaIoT variance spike | `1–10` | done |

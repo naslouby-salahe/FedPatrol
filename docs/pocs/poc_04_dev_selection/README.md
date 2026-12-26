@@ -4,7 +4,7 @@ Evaluates the top finalists from `poc_01`–`poc_03` once on development selecti
 (validation families only; confirmation seeds `201–230` remain untouched), alongside:
 
 - `current_fedpatrol` and `logo` baselines,
-- faithful exact-budget `celest`, `fedmads`, and `ifal` baselines,
+- adapted exact-budget `celest`, `fedmads`, and `ifal` baselines,
 - robustness checks (`bursts`, `wrong_verdicts=0.10`) on TON-IoT and Gotham for HT-ACI,
 - an `informed_boundary` threshold-alignment diagnostic comparing `tau_local` vs `tau_shared` on
   the site-only model during evasion.

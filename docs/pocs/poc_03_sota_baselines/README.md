@@ -1,4 +1,6 @@
-# PoC-03: Faithful Exact-Budget Comparisons Against Recent SOTA Methods
+# Historical selector adaptations
+
+These pilot estimates predate the current detector. Use the [comparator definitions](../../manuscript/README.md#comparator-provenance-for-table-2) for manuscript work.
 
 ## Methods
 
@@ -7,7 +9,7 @@ development validation families (seeds `1–3`, all 4 datasets × all 4 attacks)
 
 - `celest` (Ongun et al., IEEE TIFS 2025): 50% top global scores + 50% top local unsupervised
   anomaly scores from a per-site `IsolationForest` fitted once on `site.bootstrap`.
-- `fedmads` (Tang et al., AAAI 2027): dual-space discrepancy between the site's last-sent model
+- `fedmads` ([arXiv 2612.09536](https://arxiv.org/abs/2612.09536)): dual-space discrepancy between the site's last-sent model
   (`LocalModelRule.LATEST`) and the global model combining latent-space KL divergence on
   softmax-normalized hidden embeddings and predictive cross-entropy (`fedmads` raw sum and
   `fedmads_z` MAD-standardized sum).
@@ -33,5 +35,5 @@ Raw outputs go to `outputs/pocs/poc_03_sota_baselines.json`.
 | `logo` | `0.069` | `0.975` | `0.178` | `0.057` | baseline |
 | `ifal` (IJCAI 2025) | `0.101` | `0.970` | `0.231` | `0.089` | retain comparator (`2-41` vs FedPatrol on miss) |
 | `celest` (IEEE TIFS 2025) | `0.162` | `0.978` | `0.261` | `0.212` | retain comparator (`2-39` on miss; strong `matched_detection`) |
-| `fedmads` (AAAI 2027) | `0.183` | `0.940` | `0.375` | `0.279` | retain comparator (`0-44` vs FedPatrol on miss) |
+| `fedmads` (arXiv 2612.09536) | `0.183` | `0.940` | `0.375` | `0.279` | retain comparator (`0-44` vs FedPatrol on miss) |
 | `fedmads_z` | `0.194` | `0.931` | `0.390` | `0.284` | dominated by raw `fedmads` |
