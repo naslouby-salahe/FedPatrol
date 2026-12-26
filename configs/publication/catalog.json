@@ -1426,12 +1426,12 @@
     {
       "area": "detection",
       "name": "win_loss_matrix",
-      "caption": "Cliff's delta for FedPatrol versus Local patrol on missed malware across datasets and attacks.",
+      "caption": "Mean paired difference in missed malware, FedPatrol minus Local patrol, in percentage points. Negative values favor FedPatrol.",
       "width": 5.0,
       "height": 2.6,
       "panels": [
         {
-          "title": "Effect size vs. Local patrol",
+          "title": "Missed malware vs. Local patrol (pp)",
           "xlabel": "",
           "ylabel": "",
           "source": "plot_win_loss_matrix",
@@ -3697,9 +3697,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },
@@ -3754,9 +3754,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },
@@ -3811,9 +3811,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },
@@ -3868,9 +3868,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },
@@ -3925,9 +3925,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },
@@ -3982,9 +3982,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },
@@ -4039,9 +4039,9 @@
         "Measure",
         "Diff.",
         "Adj. p",
-        "Delta"
+        "95% CI"
       ],
-      "note": "FedPatrol minus comparator, paired by seed, Holm-adjusted Wilcoxon signed-rank.",
+      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
       "group": 5,
       "left": 3
     },

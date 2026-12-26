@@ -22,6 +22,7 @@ from fedpatrol.reporting.database import (
     dataset_label,
     dataset_tables,
     init_store,
+    is_publishable_record,
     publication_inputs,
     range_tag,
     scenario_label,
@@ -248,8 +249,8 @@ def _win_loss_matrix(store: PublicationStore, bundle: StudyBundle) -> None:
         (
             Coordinate(atk_order.index(item.contrast.scenario.attack)),
             Coordinate(ds_order.index(item.contrast.scenario.dataset)),
-            PaperLabel(f"{abs(item.cliffs_delta):.4f}"),
-            PaperLabel(f"{item.cliffs_delta:+.2f}"),
+            PaperLabel(f"{item.difference:.17g}"),
+            PaperLabel(f"{item.difference:+.2%}".removesuffix("%")),
         )
         for item in bundle.comparisons
         if item.measure is Measure.MISSED_MALWARE
@@ -768,7 +769,7 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
             coverage.append(coverage_row(study, plan, ItemCount(0)))
             continue
         record = read_record(path, StudyRecord)
-        if not record.is_current(study, plan, code):
+        if not is_publishable_record(record, study, plan, code):
             raise DataIntegrityError(f"Stale or mismatched {families} record for {study}")
         coverage.append(coverage_row(study, plan, ItemCount(len(record.outcomes))))
         if not record.outcomes:

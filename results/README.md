@@ -13,6 +13,14 @@ For detection runs with prepared arrays, `site_operating_points` counts benign t
 
 With n benign calibration scores the rank spacing is 1/(n+1). A value of 1 in `target_below_rank_step` means even the smallest positive rank step exceeds the site's target. For flagged rows, the finite threshold falls just above the largest calibration score. The check uses the configured nominal rate when feedback is absent. Exceedances remain possible. A zero flag does not establish false-alarm control under drift or adaptive calibration.
 
+## Paired comparisons
+
+Differences are reference minus comparator on the same seeds. A negative difference favors the reference for missed malware. The detection matrix shows percentage points. Comparison CSVs retain fractional rates and the marginal Cliff's delta, which compares all cross-seed pairs. The table shows the paired mean difference with a pointwise 95% bootstrap interval. Holm correction applies to signed-rank p-values within each study, dataset, attack and measure. The intervals are unadjusted and need not agree with the adjusted test.
+
+With k nonzero pairs, the minimum exact two-sided p-value is min(1, 2^(1-k)). With m planned contrasts and n seeds, even the smallest first Holm step cannot be below min(1, m × 2^(1-n)). The CSV reports both bounds. In ten-seed development runs, neither the 26-contrast component family nor the 50-contrast robustness family can reject at 5%. This says nothing about equivalence.
+
+For reporting only, a validation record created before a change to confirmation seed counts can use a serialized copy of its original StudyConfig alongside the records at `outputs/studies/validation/study.json`. The snapshot must reproduce the recorded scientific configuration hash. The active model code, validation plan, manifests, statistics, and every other non-display setting must match. The publication manifest includes the snapshot. This exception does not apply to confirmation or experiment execution.
+
 ## Selector comparisons
 
 LoGo, KAFAL, CELEST, FedMADS and IFAL denote adaptations to the same binary stream and inspection quota. Comparisons quantify the implemented selectors within this learner and data protocol. They do not reproduce the full training systems or the published scores.

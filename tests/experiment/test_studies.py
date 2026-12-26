@@ -373,7 +373,7 @@ def test_a_study_uses_development_seeds_and_families_by_default(study: Study) ->
     ("study", "seeds"),
     [
         (Study.DETECTION, 30),
-        (Study.COMPONENTS, 10),
+        (Study.COMPONENTS, 15),
         (Study.HETEROGENEITY, 10),
         (Study.BUDGETS, 15),
         (Study.ROBUSTNESS, 15),
@@ -386,6 +386,8 @@ def test_confirmation_uses_its_own_seeds_and_families(study: Study, seeds: int) 
     assert plan.name == study
     assert plan.seeds == tuple(range(201, 201 + seeds))
     assert plan.families is FamilySplit.CONFIRMATION
+    # Even perfect directional agreement must be capable of passing the first Holm step.
+    assert len(plan.compared_pairs) * 2 ** (1 - len(plan.seeds)) < 0.05
 
 
 def test_only_components_and_learners_compare_variants() -> None:

@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import cache
 from io import StringIO
 from itertools import groupby
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
 
-from fedpatrol.config import study_config, study_config_path
+from fedpatrol.config import StudyConfig, study_config, study_config_path
 from fedpatrol.datasets.prepare import PreparedManifest
 from fedpatrol.evaluation import (
     Contrast,
@@ -28,7 +31,7 @@ from fedpatrol.evaluation import (
     summarize,
 )
 from fedpatrol.experiment.gates import GateReport, current_gates
-from fedpatrol.experiment.studies import StudyRecord
+from fedpatrol.experiment.studies import StudyRecord, study_manifests
 from fedpatrol.paths import (
     every_source_file,
     gate_report_path,
@@ -39,6 +42,7 @@ from fedpatrol.paths import (
 from fedpatrol.runtime.execution import file_digest, read_record
 from fedpatrol.runtime.logs import emit, step
 from fedpatrol.types import (
+    ArtifactName,
     Coordinate,
     DataIntegrityError,
     Dataset,
@@ -301,6 +305,56 @@ def study_bundle(study: Study, record: StudyRecord) -> StudyBundle:
     )
 
 
+def validation_snapshot() -> Path:
+    base = study_report_path(FamilySplit.VALIDATION, Study.DETECTION)
+    return base.with_name(ArtifactName.STUDY_CONFIG).with_suffix(ArtifactName.RECORD_SUFFIX)
+
+
+def _is_validation_snapshot(digest: FileDigest) -> bool:
+    path = validation_snapshot()
+    if not path.is_file():
+        return False
+    snapshot = read_record(path, StudyConfig)
+    encoded = snapshot.model_dump_json(exclude={"reporting"}).encode()
+    if hashlib.sha256(encoded).hexdigest() != digest:
+        return False
+    active = study_config()
+    first, second = snapshot.experiments, active.experiments
+    return (
+        snapshot.model_dump(exclude={"reporting", "experiments"})
+        == active.model_dump(exclude={"reporting", "experiments"})
+        and first.model_dump(exclude={"matrices"}) == second.model_dump(exclude={"matrices"})
+        and all(
+            first.matrices[study].model_dump(exclude={"confirmation_seeds"})
+            == second.matrices[study].model_dump(exclude={"confirmation_seeds"})
+            for study in Study
+        )
+    )
+
+
+def _has_complete_manifests(record: StudyRecord) -> bool:
+    datasets = {run.dataset for run in record.outcomes}
+    return len(record.manifests) == len(datasets) and record.manifests == study_manifests(
+        record.outcomes
+    )
+
+
+def is_publishable_record(
+    record: StudyRecord, study: Study, plan: StudyPlan, code: FileDigest
+) -> bool:
+    if record.is_current(study, plan, code):
+        return True
+    return (
+        plan.families is FamilySplit.VALIDATION
+        and record.study is study
+        and record.plan == plan
+        and record.code == code
+        and all(run.families is plan.families for run in record.outcomes)
+        and _has_complete_manifests(record)
+        and _is_validation_snapshot(record.study_config)
+    )
+
+
 def publication_inputs(families: FamilySplit) -> dict[FileName, FileDigest]:
     paths = [
         *(publication_file(item) for item in PaperFile),
@@ -309,6 +363,8 @@ def publication_inputs(families: FamilySplit) -> dict[FileName, FileDigest]:
         gate_report_path(),
         *(prepared_manifest_path(dataset) for dataset in Dataset),
     ]
+    if families is FamilySplit.VALIDATION:
+        paths.append(validation_snapshot())
     digests = {FileName(path.as_posix()): file_digest(path) for path in paths if path.is_file()}
     digests.update({name: file_digest(path) for name, path in every_source_file().items()})
     return digests
@@ -537,7 +593,7 @@ def _comparison_rows(bundle: StudyBundle) -> list[PaperRow]:
             _measure_label(item.measure),
             PaperLabel(f"{item.difference:+.4g}"),
             _fmt4(item.adjusted_p_value),
-            _fmt3(item.cliffs_delta),
+            PaperLabel(f"[{item.interval.lower:.3g}, {item.interval.upper:.3g}]"),
         )
         for item in bundle.comparisons
     ]
@@ -583,7 +639,14 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
     _summary_data(store, bundle)
     cmp_cols = tuple(
         PaperLabel(col)
-        for col in ("scenario", "comparator", "measure", "difference", "adjusted_p", "delta")
+        for col in (
+            "scenario",
+            "comparator",
+            "measure",
+            "difference",
+            "adjusted_p",
+            "paired_interval",
+        )
     )
     store.write_table(
         RelationName(f"summary_{name}_comparisons"), cmp_cols, _comparison_rows(bundle)
@@ -663,6 +726,8 @@ def _comparison_data(store: PublicationStore, bundle: StudyBundle) -> None:
             "adjusted_p_value",
             "cliffs_delta",
             "direction",
+            "minimum_raw_p_given_nonzero",
+            "minimum_first_holm_p_all_seeds",
         )
     )
     rows: list[PaperRow] = []
@@ -693,6 +758,8 @@ def _comparison_data(store: PublicationStore, bundle: StudyBundle) -> None:
                 _numeric_text(item.adjusted_p_value),
                 _numeric_text(item.cliffs_delta),
                 PaperLabel(item.direction),
+                PaperLabel(f"{min(1, math.ldexp(1.0, 1 - item.nonzero_pairs)):.17g}"),
+                PaperLabel(f"{min(1, math.ldexp(item.family_size, 1 - len(item.seeds))):.17g}"),
             )
         )
     store.write_table(RelationName(f"table_{bundle.study}_comparisons"), columns, rows)

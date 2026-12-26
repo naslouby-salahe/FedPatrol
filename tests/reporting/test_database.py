@@ -1,23 +1,28 @@
 import pytest
 
-from fedpatrol.experiment.studies import StudyChoice, plan_study
-from fedpatrol.paths import prepared_manifest_path
+from fedpatrol.config import study_config, study_config_path
+from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study
+from fedpatrol.paths import prepared_manifest_path, study_report_path
 from fedpatrol.reporting.database import (
     condition_label,
     csv_text,
+    is_publishable_record,
     level_text,
     missing_runs,
     run_purpose,
     scenario_label,
     seed_ranges,
     treatment_label,
+    validation_snapshot,
 )
 from fedpatrol.reporting.views import prepare_database
+from fedpatrol.runtime.execution import read_record, write_record
 from fedpatrol.types import (
     Attack,
     DataIntegrityError,
     Dataset,
     FamilySplit,
+    FileDigest,
     LogEvent,
     Method,
     PublicationArea,
@@ -34,6 +39,7 @@ from tests.support import (
     run_outcome,
     small_plan,
     write_prepared_and_gates,
+    write_study_config,
     write_study_record,
 )
 
@@ -120,8 +126,16 @@ def test_prepare_database_populates_all_areas_and_rejects_mismatched_outcomes() 
         "interval_upper",
         "seeds",
         "family_size",
+        "minimum_raw_p_given_nonzero",
+        "minimum_first_holm_p_all_seeds",
     } <= set(comparisons.columns)
     assert comparisons.rows
+    for pair in comparisons.rows:
+        entry = dict(zip(map(str, comparisons.columns), pair, strict=True))
+        assert float(entry["minimum_raw_p_given_nonzero"]) <= float(entry["p_value"])
+        assert float(entry["minimum_first_holm_p_all_seeds"]) == min(
+            1, int(entry["family_size"]) / 2
+        )
     assert all(len(row) == len(comparisons.columns) for row in comparisons.rows)
     preview = prepared.store.tables[RelationName("summary_detection_comparisons")]
     assert "direction" in comparisons.columns
@@ -150,3 +164,37 @@ def test_publication_rejects_a_different_family_and_changed_manifest() -> None:
     path.write_bytes(path.read_bytes() + b" ")
     with duckdb.connect() as db, pytest.raises(DataIntegrityError, match="Stale"):
         prepare_database(db, FamilySplit.VALIDATION)
+
+
+def test_validation_reuse_requires_a_verified_snapshot_and_identical_scientific_inputs() -> None:
+    study = Study.DETECTION
+    write_prepared_and_gates()
+    write_study_record(study, (run_outcome(Method.FEDPATROL, 31),))
+    record = read_record(study_report_path(FamilySplit.VALIDATION, study), StudyRecord)
+    plan = record.plan
+    baseline = study_config()
+    original = study_config_path().read_text()
+    revised = original.replace("confirmation_seeds: 15", "confirmation_seeds: 16")
+    write_study_config(revised)
+    assert not is_publishable_record(record, study, plan, record.code)
+    snapshot = validation_snapshot()
+    write_record(snapshot, study_config())
+    assert not is_publishable_record(record, study, plan, record.code)
+    write_record(snapshot, baseline)
+    assert is_publishable_record(record, study, plan, record.code)
+    assert not record.is_current(study, plan, record.code)
+    assert not is_publishable_record(record, study, plan, FileDigest("changed"))
+    assert not is_publishable_record(record, Study.LEARNERS, plan, record.code)
+    assert not is_publishable_record(
+        record.model_copy(update={"manifests": ()}), study, plan, record.code
+    )
+    confirmation = plan.model_copy(update={"families": FamilySplit.CONFIRMATION})
+    assert not is_publishable_record(record, study, confirmation, record.code)
+    write_study_config(
+        revised.replace("development_seeds: [31, 32,", "development_seeds: [30, 32,")
+    )
+    assert not is_publishable_record(record, study, plan, record.code)
+    write_study_config(revised.replace("datasets: [ton_iot, gotham]", "datasets: [ton_iot]"))
+    assert not is_publishable_record(record, study, plan, record.code)
+    write_study_config(revised.replace("patrol_share: 0.15", "patrol_share: 0.16"))
+    assert not is_publishable_record(record, study, plan, record.code)

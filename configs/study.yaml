@@ -388,7 +388,7 @@ experiments:
       datasets: [ton_iot, nbaiot, gotham]
       attacks: [opportunistic, camouflage, boundary, informed_boundary]
       methods: [fedpatrol]
-      confirmation_seeds: 10
+      confirmation_seeds: 15
     heterogeneity:
       datasets: [ton_iot]
       attacks: [camouflage]

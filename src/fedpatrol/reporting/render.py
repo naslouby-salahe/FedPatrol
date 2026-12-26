@@ -99,8 +99,8 @@ def _matrix(ax: Axes, panel: Panel, rows: list[PointRow], style: Appearance) -> 
     for x, y, series, tag in rows:
         matrix[round(y), round(x)] = TypeAdapter(Coordinate).validate_python(series)
         ax.text(x, y, tag, ha=Alignment.CENTER, va=Alignment.CENTER, fontsize=style.text_size)
-    upper = max(1, *values)
-    ax.imshow(matrix, aspect="auto", cmap="Blues", vmin=0, vmax=2 * upper)
+    upper = max(map(abs, values), default=1) or 1
+    ax.imshow(matrix, aspect="auto", cmap="RdBu_r", vmin=-2 * upper, vmax=2 * upper)
     ax.set_xticks(range(len(panel.xticks)), panel.xticks)
     ax.set_yticks(range(len(panel.categories)), panel.categories)
     ax.tick_params(length=0, pad=style.padding)
