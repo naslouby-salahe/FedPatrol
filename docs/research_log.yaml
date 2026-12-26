@@ -1,6 +1,53 @@
+decision_study:
+  verification: All make check gates passed with 1172 tests and 98.18% coverage. Replaced a default flag with explicit patrol quota after architecture checks. The CLI integration test timed out during concurrent replays and passed in the isolated full suite without changing its timeout.
+  lock: At 5% compare unchanged priority against priority minus logaddexp(0, global_logit - threshold) and LoGo on seeds 4-10, validation families, three primary datasets, camouflage and informed_boundary. Require lower mean misses versus unchanged across equal cells, no loss over 0.25 pp in matched detection, no FPR increase above 0.25 pp, zero quota violations. Keep fractional exchange unchanged. No tuning on this block.
+  status: integrated
+  protocol: Compare alert-first and low-priority exchange against uniform removal at 1%, and soft alert cost versus hard unit penalty at 5%. Evaluate misses, matched detection, FPR, quiet audit and exactness. Validation only, exploration seeds 1-3, freeze before independent checks.
+  date: '2026-12-26'
+  evidence: Paired CPU replays of hash-checked prepared arrays at ca4cd35. No raw source refresh. Selection seeds are separate from exploration for this decision but used in earlier research. No confirmation runs.
+  exploration:
+    - At 1% camouflage on seeds 1 and 2, uniform removal missed 4.1737%. Alert-first missed 4.5627%, lowest-priority 4.3313% and alert-first with lowest fallback 4.5208%. Reject all three.
+    - At 1% camouflage on seeds 1-3, original missed 5.9847%, smooth cost 6.0643%, LoGo 7.0495%. Quiet audit error rose from 0.0426% to 0.1607% with smooth cost. Keep fractional pursuit unchanged.
+    - At 5% across both scenarios on seeds 1-3, original missed 7.2686%, unit penalty 7.2762%, smooth cost 7.2018%, LoGo 8.3594%. Reject unit penalty.
+  selection:
+    cells: 42 paired cells from seven seeds, three primary datasets and two scenarios. Each arm used the same layout, examples and initial random streams. All 126 runs respected quota.
+    percent_columns: [method, missed, matched, fpr, quiet_audit_error, fpr_audit_error, novel_detection]
+    percent_rows:
+      - [original, 7.8320, 94.7754, 5.4722, 0.0815, 0.2448, 94.3986]
+      - [smooth, 7.3507, 94.5982, 5.4825, 0.0842, 0.3090, 94.2133]
+      - [logo, 9.8429, 95.0553, 5.9816, 0.0710, 0.1840, 94.3958]
+    miss_percent_columns: [group, original, smooth, logo]
+    miss_percent_rows:
+      - [ton_iot, 9.0465, 7.9295, 11.1877]
+      - [nbaiot, 9.7954, 9.3158, 9.7190]
+      - [gotham, 4.6540, 4.8067, 8.6219]
+      - [camouflage, 1.2754, 1.0564, 3.4725]
+      - [informed_boundary, 14.3885, 13.6450, 16.2133]
+    fingerprints:
+      config: fe9c815c09efd2c01b12de0636995c0d0df5bd2c9f6c26b789cfac8ae2dd071f
+      source: 72232c97938b33cba24786c02763c14d6fd298e0ba35a745862c9307ccbcc34a
+      gotham: 1ec5303b58bdaab0ff6de46b687a712e256bc5cbb8d63a7ae2c47677070e36b7
+      nbaiot: e3be644f6518119680842bf7935c65f0a7e64c5007127f9ef6a1f7808fdf74a4
+      ton_iot: e4cb80856c96477e0383084749b8b23bc33b1ed2807926430e22022367e0cc73
+    seed_percent_columns: [seed, original_miss, smooth_miss, logo_miss, original_matched, smooth_matched, logo_matched]
+    seed_percent_rows:
+      - [4, 8.04491, 8.413795, 11.479996, 93.981404, 93.957529, 94.299472]
+      - [5, 7.030812, 6.712185, 12.261905, 95.024041, 94.58339, 94.972951]
+      - [6, 6.123737, 5.465191, 7.367796, 94.628365, 94.631454, 94.850661]
+      - [7, 4.244865, 3.855042, 7.412465, 96.015418, 95.932087, 95.919468]
+      - [8, 11.217645, 9.824811, 8.73185, 95.166914, 95.246536, 96.255521]
+      - [9, 6.111111, 6.154401, 7.675565, 94.971154, 94.176174, 95.307494]
+      - [10, 12.050654, 11.029412, 13.970588, 93.640515, 93.660026, 93.781808]
+    pairing: Average six differences per seed, then percentile bootstrap the seven seed means with 10000 draws and NumPy default_rng(0). Descriptive pointwise 95% intervals in percentage points. Selection and small sample size preclude confirmatory inference.
+    changes: Misses improved in 5/7 seed averages versus original, mean -0.4813 [-0.8952, -0.0723]. Versus LoGo -2.4922 [-3.8281, -1.0265]. Matched detection versus original -0.1772 [-0.4128, 0.0134], versus LoGo -0.4572 [-0.7730, -0.1758].
+    risks: FPR versus original +0.0102 pp. FPR audit error increased on all seven seeds, mean +0.0643 pp. Gotham missed more and informed-boundary matched detection fell from 91.1009% to 90.7226%. The mean decision rule passed but the interval does not establish noninferiority.
+    decision: Retain the smooth cost for splits reserving whole patrol slots. PoC 10 holds patrol allocation fixed to isolate the cost. Other whole-slot budgets and ablations inherit the rule and require separate assessment.
+  performance: Skipping needless hot and greedy rankings matched 432 masks and RNG continuations. Checking one coordinate for sufficient distinct rows before full deduplication matched 25 cluster and RNG cases. Synthetic 300 by 16 points, single thread, best of four 50-call batches, 1 cluster 0.209 to 0.00053 ms and 7 clusters 3.85 to 2.69 ms. Concurrent load, no end-to-end speed claim.
+  replay: All recorded metrics identical after integration on each primary dataset for seed 4 informed_boundary at 5% (three arms) and seed 1 camouflage at 1% (production and LoGo).
+  next_step: Refresh preparation and provenance before a full development rerun. Reassess matched detection and audit error across all budgets and scenarios, including Gotham drift. Do not use the reserved confirmation block for tuning.
 quality_follow_up:
   date: '2026-12-26'
-  status: implemented_and_locally_verified
+  status: cloud_verified_ca4cd35_zero_issues_zero_warnings
   evidence: GitHub Actions passed for 73a9e0e. The preceding run on 6e13452 failed a bitwise cross-shape comparison with maximum absolute logit difference 1.78813934e-7.
   correction: Require exact replay of identical batches and use existing numerical tolerances against singleton scoring. Cover repeated lengths with distinct inputs, interleaved groups and empty batches.
   verification: All quality gates passed with 1167 tests and 98.17% coverage. Focused tests also passed under AVX2 and compatible MKL modes. Confirmation untouched.

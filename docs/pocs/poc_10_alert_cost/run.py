@@ -1,0 +1,113 @@
+"""Compare pursuit priorities in paired development runs on prepared snapshots."""
+
+import argparse
+import json
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+
+from fedpatrol.baselines import Selection
+from fedpatrol.config import study_config
+from fedpatrol.core import patrol
+from fedpatrol.core.patrol import _priority_scores
+from fedpatrol.datasets.prepare import PreparedManifest, _read_arrays
+from fedpatrol.experiment.studies import _exposed_by_site
+from fedpatrol.federation import rounds, setup
+from fedpatrol.federation.inspection import InspectionRound
+from fedpatrol.paths import every_source_file, prepared_manifest_path
+from fedpatrol.runtime.execution import fingerprint, results_bound_to_code, sources_fingerprint
+from fedpatrol.types import (
+    Attack,
+    Dataset,
+    FamilySplit,
+    Method,
+    Quota,
+    RowIndices,
+    ScoreVector,
+    Seed,
+)
+
+PRIMARY = (Dataset.TON_IOT, Dataset.NBAIOT, Dataset.GOTHAM)
+SCENARIOS = (Attack.CAMOUFLAGE, Attack.INFORMED_BOUNDARY)
+BUDGET = 0.05
+
+
+def original_priority(view: patrol.PursuitView, rows: RowIndices) -> ScoreVector:
+    return _priority_scores(replace(view, patrol_quota=Quota(0)), rows)
+
+
+def measure(run: rounds.FederatedRun) -> rounds.TrainedModel:
+    return rounds.TrainedModel(
+        run.request,
+        run.setup,
+        run.learners.weights,
+        run.randomness.evasion,
+        run.desk.calibration.target_rates(),
+        None,
+        _exposed_by_site(run),
+    )
+
+
+def replay(dataset: Dataset, seed: Seed, attack: Attack, code: str) -> dict:
+    manifest = PreparedManifest.model_validate_json(prepared_manifest_path(dataset).read_bytes())
+    snapshot = _read_arrays(dataset, manifest)
+    layout = setup.SiteLayout(dataset=dataset, concentration=None, site_count=None)
+    families = FamilySplit.VALIDATION
+    with results_bound_to_code(code):
+        sites = setup.set_up_federation(snapshot, layout, seed, families)
+    options = setup.standard_options()
+    if options.budget != BUDGET:
+        raise ValueError("Expected a five percent inspection budget")
+    methods = {"base": Method.FEDPATROL, "soft": Method.FEDPATROL, "logo": Method.LOGO}
+    runs = [
+        rounds.FederatedRun(
+            setup.RunRequest(
+                layout=layout,
+                method=method,
+                attack=attack,
+                families=families,
+                seed=seed,
+                options=options,
+            ),
+            sites,
+        )
+        for method in methods.values()
+    ]
+    inspect = rounds.inspect_windows
+
+    def inspect_arm(current: InspectionRound) -> tuple[Selection, ...]:
+        if current.request is runs[0].request:
+            with patch.object(patrol, "_priority_scores", original_priority):
+                return inspect(current)
+        return inspect(current)
+
+    with patch.object(rounds, "inspect_windows", inspect_arm):
+        rounds.complete_rounds(runs)
+    quality = rounds.assess_models([measure(run) for run in runs])
+    rows = {
+        name: {**run.finish().model_dump(), **metrics.model_dump()}
+        for name, run, metrics in zip(methods, runs, quality, strict=True)
+    }
+    if any(row["largest_budget_violation"] for row in rows.values()):
+        raise RuntimeError("Inspection quota exceeded")
+    return {
+        "code": code,
+        "config": fingerprint(study_config()),
+        "data": setup.data_digest(snapshot),
+        "rows": rows,
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seed", type=int, choices=range(1, 11), required=True)
+    parser.add_argument("--dataset", type=Dataset, choices=PRIMARY, required=True)
+    parser.add_argument("--attack", type=Attack, choices=SCENARIOS, required=True)
+    args = parser.parse_args()
+    result = replay(
+        args.dataset, Seed(args.seed), args.attack, sources_fingerprint(every_source_file())
+    )
+    root = Path("outputs/pocs/alert_cost")
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / f"{args.dataset}-{args.seed}-{args.attack}.json"
+    path.write_text(json.dumps(result, indent=2), encoding="utf-8")

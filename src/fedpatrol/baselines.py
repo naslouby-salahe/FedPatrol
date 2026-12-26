@@ -271,6 +271,7 @@ def split_window(
             second_opinion=view.local,
             spread_share=shares.spread,
             rule=shares.rule,
+            patrol_quota=patrol_quota,
         ),
         Quota(quota - patrol_quota),
         generator,

@@ -349,6 +349,7 @@ class PursuitView:
     second_opinion: FlowScores | None
     spread_share: Share
     rule: PursuitRule
+    patrol_quota: Quota
 
 
 def robust_standing(values: ScoreVector) -> ScoreVector:
@@ -378,8 +379,11 @@ def cluster_points(
 ) -> CellVector:
     from sklearn.cluster import KMeans
 
-    distinct = len(np.unique(points, axis=0))
-    count = min(wanted, distinct)
+    if wanted <= 1:
+        return np.zeros(len(points), dtype=np.int64)
+    count = min(wanted, len(points))
+    if points.shape[1] == 0 or len(np.unique(points[:count, 0])) < count:
+        count = min(count, len(np.unique(points, axis=0)))
     if count <= 1:
         return np.zeros(len(points), dtype=np.int64)
     return (
@@ -426,14 +430,21 @@ def _priority_scores(view: PursuitView, rows: RowIndices) -> ScoreVector:
     if view.second_opinion is not None:
         strength = _opinion_strength(view.second_opinion.logits[rows], scores, view.rule)
         priority = priority + settings.opinion_weight * robust_standing(strength)
+    if view.patrol_quota > 0:
+        priority = priority - np.logaddexp(0, scores - view.threshold)
     return priority
 
 
-def _hottest(view: PursuitView, quota: Quota, priority: ScoreVector | None) -> RowIndices:
+def _hottest(view: PursuitView, quota: Quota) -> RowIndices:
+    limit = round(study_config().pursuit.hot_share * quota)
     quiet = np.flatnonzero((view.scores < view.threshold) & view.hot[view.cells])
-    key = view.scores[quiet] if priority is None else priority[quiet]
-    ranked = np.argsort(-key, kind="stable")
-    return quiet[ranked[: round(study_config().pursuit.hot_share * quota)]]
+    if not limit or len(quiet) <= limit:
+        return quiet[:limit]
+    scores = view.scores
+    if view.rule is PursuitRule.PRIORITY_CLUSTERED:
+        scores = _priority_scores(view, np.arange(len(scores), dtype=np.int64))
+    ranked = np.argsort(-scores[quiet], kind="stable")
+    return quiet[ranked[:limit]]
 
 
 def _spread_pick(
@@ -459,18 +470,14 @@ def select_pursuit(
     selected = np.zeros(flows, dtype=np.bool_)
     if quota == 0:
         return selected
-    hot_priority = (
-        _priority_scores(view, np.arange(flows, dtype=np.int64))
-        if view.rule is PursuitRule.PRIORITY_CLUSTERED
-        else None
-    )
-    selected[_hottest(view, quota, hot_priority)] = True
+    selected[_hottest(view, quota)] = True
     remaining = Quota(quota - np.count_nonzero(selected).item())
     opinion = view.second_opinion
     spread = Quota(0 if opinion is None else round(view.spread_share * remaining))
-    available = np.flatnonzero(~selected)
-    priority = _priority_scores(view, available)
-    selected[available[np.argsort(-priority, kind="stable")[: remaining - spread]]] = True
+    if greedy := remaining - spread:
+        available = np.flatnonzero(~selected)
+        priority = _priority_scores(view, available)
+        selected[available[np.argsort(-priority, kind="stable")[:greedy]]] = True
     if opinion is not None and spread:
         selected[_spread_pick(view, np.flatnonzero(~selected), spread, generator)] = True
     return selected

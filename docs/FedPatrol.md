@@ -357,30 +357,23 @@ Inputs: site bootstrap benign pools {X_{k,boot}}_{k=1}^K, n_centroids M_C=32, lo
 ```
 
 ```text
-ALGORITHM 2: DUAL-SIGNAL-PURSUIT (Exact Inclusion Probability pi_i = 1.0)
-Inputs: logits s[0..N-1], threshold tau_k, cells c[0..N-1], hot_mask[0..C-1], ood_dist[0..N-1],
-        integer quota m_pur, h_cap=0.35, mode='priority_clustered',
-        logits s_own[0..N-1] and embeddings h_own[0..N-1] of the site's own model, spread_share=0.67
-1. If m_pur <= 0 or N == 0: return all-False mask. If m_pur >= N: return all-True mask.
-2. n_hot_max = round(h_cap * m_pur); mask = zeros(N, bool).
-3. If n_hot_max > 0 and any(hot_mask):
-   hot_cand = {i : s[i] < tau_k AND hot_mask[c[i]] == True}.
-   Select up to n_hot_max indices from hot_cand with highest logits s[i].
-4. rem = m_pur - sum(mask). If rem > 0:
-   avail = {i : mask[i] == False}.
-   b_score = -|s[avail] - tau_k|.
-   If mode == 'boundary_ood':
-     mad_z(v) = clip((v - median(v)) / (1.4826 * median(|v - median(v)|) + 1e-4), -5.0, 5.0).
-     prio = 0.60 * mad_z(b_score) + 0.40 * mad_z(ood_dist[avail]) + 0.60 * mad_z(s_own[avail] - s[avail]).
-   Elif mode == 'top_score': prio = s[avail].
-   Else ('boundary'):        prio = b_score.
-   n_spread = round(spread_share * rem).
-   Select top `rem - n_spread` indices in `avail` by descending `prio`.
-5. If n_spread > 0, over the flows still not selected:
-   Cluster h_own * sigmoid(-|s_own|) into n_spread groups with k-means.
-   Take the flow with the smallest |s| from each group in turn until n_spread flows are chosen.
-6. Return mask (exact count == min(m_pur, N)).
+ALGORITHM 2: PRIORITY-CLUSTERED PURSUIT
+Inputs: shared logits s, threshold tau, hot cells, local novelty d, local logits u
+        and embeddings h, pursuit count m, integer patrol count r.
+For a row set A, z is the median-centred standing over A, scaled by
+1.4826 * MAD + 0.0001 and clipped to [-5, 5].
+priority(A) = 0.60 z(-abs(s - tau)) + 0.40 z(d) + 0.60 z(u - s)
+              - logaddexp(0, s - tau) if r > 0, otherwise omit this last term.
+1. Take up to round(0.35 m) quiet hot-cell rows ranked by full-window priority.
+2. Let k be the remaining pursuit count and b = round(0.67 k).
+   Take k - b rows by descending priority recomputed on remaining rows.
+3. If b > 0, cluster remaining h * sigmoid(-abs(u)) into at most b groups
+   by k-means. Recompute priority on this remaining pool. Take the highest
+   priority row from each group, then second choices and so on until full.
+4. Return the shortlist. Fractional patrol can replace one row under §6.8.
 ```
+
+The smooth cost reduces priority as the shared logit approaches and exceeds the alert threshold. It leaves alerted rows eligible for learning. The term is a ranking heuristic, not a calibrated probability. It applies when the split reserves at least one whole patrol slot. Comparisons that remove patrol also remove the cost. PoC 10 isolates the cost at fixed patrol allocation. The development check measured fewer misses alongside lower matched detection and higher FPR audit error. Historical results below predate this change.
 
 *Latent Mahalanobis OOD distance (strictly on disjoint `thr_ben` embeddings $H_{\text{val}}$):*
 $$\mu_h = \mathrm{mean}(H_{\text{val}}), \quad v_h = \mathrm{var}(H_{\text{val}}), \quad \epsilon_h = \max(0.05 \cdot \mathrm{median}(v_h), 10^{-3}), \quad d_{\text{OOD}}(x) = \sqrt{\frac{1}{32}\sum_{j=1}^{32}\frac{(h_j(x) - \mu_{h,j})^2}{v_{h,j} + \epsilon_h}}.$$

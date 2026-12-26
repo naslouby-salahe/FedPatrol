@@ -29,6 +29,17 @@ before any change enters `src/fedpatrol/` or `configs/study.yaml`.
 | `poc_07` | `poc_07_byzantine_quorum/` | Multi-site hot-cell quorum (`>=2` sites or per-site cap `1.0` + min `2.0`) to eliminate single-Byzantine hot-cell forgery (Prop. 5) | `4–10` | done |
 | `poc_08` | `poc_08_audit_and_unexposed/` | Operational risk-audit error (Prop. A complementary HT vs. deterministic SOTA) and `attacked_site` vs. `unexposed_peer` TPR (`FedPatrol` vs. `local_only`) | `4–10` | done |
 | `poc_09` | `poc_09_fractional_patrol/` | Exact small quotas with positive sampling support under camouflage | `1, 4` | integrated |
+| `poc_10` | `poc_10_alert_cost/` | Smooth discount for already alerted flows at 5% | `1–10` | integrated for whole patrol slots |
+
+## Alert cost replay
+
+Use the same manifest-verified snapshots as PoC 09. Run one cell per invocation. Select a dataset from `ton_iot`, `nbaiot`, `gotham` and a scenario from `camouflage`, `informed_boundary`. Keep exploration seeds 1–3 separate from selection seeds 4–10.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run --locked python docs/pocs/poc_10_alert_cost/run.py --dataset ton_iot --seed 4 --attack informed_boundary
+```
+
+Each JSON file in `outputs/pocs/alert_cost/` pairs the original score (`base`), current production (`soft`) and LoGo. Average the six paired differences within each seed before summarizing across seeds. All arms use validation families.
 
 ## Fractional patrol replay
 

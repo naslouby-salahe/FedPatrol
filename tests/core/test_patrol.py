@@ -11,6 +11,7 @@ from fedpatrol.core.patrol import (
     PatrolProblem,
     PursuitView,
     best_response,
+    cluster_points,
     coverage_credit,
     detection_strength,
     draw_exact,
@@ -499,6 +500,7 @@ def view(flows: int, seed: int = 0, hot_cells: tuple[int, ...] = ()) -> PursuitV
         second_opinion=None,
         spread_share=Share(0),
         rule=PursuitRule.SECOND_OPINION,
+        patrol_quota=Quota(0),
     )
 
 
@@ -613,3 +615,39 @@ def test_the_spread_part_takes_doubtful_flows_from_different_groups() -> None:
         spread_share=Share(1),
     )
     assert set(groups[_select(watched, 4)]) == {0, 1, 2, 3}
+
+
+@pytest.mark.parametrize("coordinate", [0, 1])
+def test_clusters_use_distinct_rows_even_when_the_first_coordinate_ties(coordinate: int) -> None:
+    points = np.zeros((6, 2))
+    points[:, coordinate] = [1, 2, 3, 1, 2, 3]
+    generator = np.random.default_rng(9)
+    labels = cluster_points(points, Quota(3), generator)
+    np.testing.assert_array_equal(labels[:3], labels[3:])
+    assert len(np.unique(labels)) == 3
+
+
+def test_a_single_cluster_preserves_the_random_stream() -> None:
+    generator = np.random.default_rng(11)
+    points = np.eye(5)
+    labels = cluster_points(points, Quota(1), generator)
+    np.testing.assert_array_equal(labels, np.zeros(5, dtype=np.int64))
+    assert generator.random() == np.random.default_rng(11).random()
+
+
+def test_sparse_hot_cells_are_selected_even_below_the_hot_limit() -> None:
+    watched = replace(view(80, seed=3, hot_cells=(2,)), rule=PursuitRule.PRIORITY_CLUSTERED)
+    watched.cells[:] = 0
+    watched.cells[0] = 2
+    watched.scores[0] = -100
+    selected = _select(watched, 9)
+    assert selected[0]
+    assert np.count_nonzero(selected) == 9
+
+
+def test_alert_discount_breaks_symmetric_boundary_ties_in_favour_of_quiet_flows() -> None:
+    watched = replace(view(2), scores=np.array([2.0, 0.0]), novelty=np.zeros(2))
+    np.testing.assert_array_equal(_select(watched, 1), [True, False])
+    np.testing.assert_array_equal(
+        _select(replace(watched, patrol_quota=Quota(1)), 1), [False, True]
+    )
