@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from fedpatrol.config import study_config_path
-from fedpatrol.evaluation import AuditEvidence
+from fedpatrol.evaluation import AuditEvidence, FamilyEvidence
 from fedpatrol.reporting.catalog import library
 from fedpatrol.reporting.evidence import write_index
 from fedpatrol.reporting.views import prepare_database
@@ -93,3 +93,26 @@ def test_workload_pools_site_counts_and_preserves_signed_changes() -> None:
             actual = dict(zip(map(str, other.columns), item, strict=True))
             for key in ("dataset", "attack", "setting", "level", "method", "seed"):
                 assert row[key] == actual[key]
+
+
+def test_site_disparity_weights_sites_once_despite_unequal_family_counts() -> None:
+    import duckdb
+
+    run = run_outcome(Method.FEDPATROL, 31)
+    fields: dict[str, object] = dict.fromkeys(FamilyEvidence.model_fields, 0)
+    fields.update(family="a", benign_count=100, novel_count=10, target_rate=None)
+    first = FamilyEvidence.model_validate(fields)
+    second = first.model_copy(update={"site": 1, "benign_count": 20, "false_positives": 5})
+    families = (first, first.model_copy(update={"family": "b"}), second)
+    detection = run.detection.model_copy(
+        update={"families": families, "false_positive_rate": 0.125}
+    )
+    write_study_record(Study.DETECTION, (run.model_copy(update={"detection": detection}),))
+    with duckdb.connect() as db:
+        store = prepare_database(db, FamilySplit.VALIDATION).store
+    table = store.tables[RelationName("site_operating_points")]
+    assert len(table.rows) == 2
+    for item in table.rows:
+        row = dict(zip(map(str, table.columns), item, strict=True))
+        assert float(row["run_max_site_fpr"]) == 0.25
+        assert float(row["run_max_minus_mean_site_fpr"]) == 0.125

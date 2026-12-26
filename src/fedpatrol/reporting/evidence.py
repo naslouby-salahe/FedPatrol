@@ -257,9 +257,15 @@ def _site_points(run: RunOutcome, key: PaperRow) -> list[PaperRow]:
     groups: dict[SiteIndex, list[FamilyEvidence]] = {}
     for family in run.detection.families:
         groups.setdefault(family.site, []).append(family)
+    if not groups:
+        return []
+    # Benign counts repeat across families. Each site contributes exactly once.
+    rates = [fs[0].false_positives / fs[0].benign_count for fs in groups.values()]
+    peak = max(rates)
+    disparity = (PaperLabel(f"{peak:.17g}"), PaperLabel(f"{peak - fmean(rates):.17g}"))
     rows: list[PaperRow] = []
     for site, families in groups.items():
-        rows.append(_site_row(families, audits.get(site), key))
+        rows.append((*_site_row(families, audits.get(site), key), *disparity))
     return rows
 
 
@@ -326,6 +332,8 @@ def workload_table(store: PublicationStore, rows: list[PaperRow], points: list[P
         "novel_detection",
         "matched_detection",
         "strict_matched_detection",
+        "run_max_site_fpr",
+        "run_max_minus_mean_site_fpr",
     )
     store.write_table(
         RelationName("site_operating_points"), (*keys, *map(PaperLabel, headings)), points
