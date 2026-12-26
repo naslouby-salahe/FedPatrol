@@ -79,6 +79,11 @@ from fedpatrol.types import (
 )
 
 
+def experiment_fingerprint() -> FileDigest:
+    text = study_config().model_dump_json(exclude={"reporting"}).encode(TextEncoding.UTF8)
+    return FileDigest(hashlib.sha256(text).hexdigest())
+
+
 def fingerprint(record: FrozenRecord) -> FileDigest:
     text = record.model_dump_json().encode(TextEncoding.UTF8)
     return FileDigest(hashlib.sha256(text).hexdigest())

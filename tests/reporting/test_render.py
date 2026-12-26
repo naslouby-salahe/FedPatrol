@@ -157,3 +157,27 @@ def test_draw_chart_and_render_table_handle_missing_source_and_bad_rows(tmp_path
         )
         with pytest.raises(DataIntegrityError, match="Invalid rows"):
             render_table(prepared.store, bad_table, tmp_path, catalog.style)
+
+
+def test_long_tables_repeat_headers_and_preserve_the_last_row(tmp_path: Path) -> None:
+    import duckdb
+
+    catalog = library()
+    table = catalog.tables[0]
+    assert table.summary is not None
+    headings = tuple(table.headings)
+    data = tuple(
+        tuple(PaperLabel(f"row_{number}") for _ in headings)
+        for number in range(catalog.style.rows_per_page + 1)
+    )
+    with duckdb.connect() as db:
+        store = init_store(db)
+        store.write_table(table.source, headings, data)
+        store.write_table(table.summary, headings, data)
+        render_table(store, table, tmp_path, catalog.style)
+    stem = tmp_path / "tables" / table.area / table.name
+    source = stem.with_suffix(".tex").read_text(encoding="utf-8")
+    assert r"\begin{longtable}" in source
+    assert r"\endhead" in source
+    assert rf"row\_{catalog.style.rows_per_page}" in source
+    assert stem.with_suffix(".pdf").read_bytes().count(b"/Type /Page ") == 2

@@ -34,6 +34,7 @@ from fedpatrol.evaluation import (
 from fedpatrol.federation.inspection import (
     InspectionRound,
     InspectionTally,
+    RoundAllocation,
     RunSize,
     SiteInput,
     SiteInspection,
@@ -479,6 +480,18 @@ def _window_view(
     )
 
 
+def _round_allocation(
+    readings: Sequence[SiteReading],
+    inspections: Mapping[SiteIndex, SiteInspection],
+    quotas: Sequence[Quota],
+) -> RoundAllocation:
+    return RoundAllocation(
+        tuple(item.selection for item in inspections.values()),
+        quotas,
+        FlowCount(sum(len(reading.window.malicious) for reading in readings)),
+    )
+
+
 class FederatedRun:
     def __init__(self, request: RunRequest, setup: FederationSetup) -> None:
         self.request: RunRequest = request
@@ -598,14 +611,15 @@ class FederatedRun:
         readings: Sequence[SiteReading],
         inspections: Mapping[SiteIndex, SiteInspection],
     ) -> None:
-        for quota, (site, inspection) in zip(
-            self.quotas(readings), inspections.items(), strict=True
-        ):
+        quotas = self.quotas(readings)
+        for quota, (site, inspection) in zip(quotas, inspections.items(), strict=True):
             self.tally.add_budget(inspection.selection.mask, quota)
             self.tally.add_estimate(inspection, readings[site].alerted)
         for index, reading in enumerate(readings):
             found = inspections.get(SiteIndex(index))
             self.tally.add_window(_window_result(reading, found), round_index)
+        allocation = _round_allocation(readings, inspections, quotas)
+        self.tally.record_round(round_index, allocation)
 
     def finish(self) -> InspectionQuality:
         size = RunSize(
@@ -622,9 +636,10 @@ def _inspection_views(
     run: FederatedRun, readings: Sequence[SiteReading], quotas: Sequence[Quota]
 ) -> tuple[WindowView, ...]:
     options = run.request.options
-    use_history = (
-        run.request.coordination is not None and options.pursuit is not PursuitRule.SHARED_MODEL
-    )
+    use_history = run.request.coordination is not None and options.pursuit not in {
+        PursuitRule.SHARED_MODEL,
+        PursuitRule.WITHOUT_MEMORY,
+    }
     hot = run.desk.hot_cells()
     views: list[WindowView] = []
     for site, quota in zip(run.present_indices(), quotas, strict=True):

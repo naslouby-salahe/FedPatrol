@@ -223,8 +223,9 @@ def test_models_assessed_together_equal_models_assessed_alone() -> None:
     for quality, (attack, scale) in zip(together, chosen, strict=True):
         alone = _assess(_model(setup, attack, scale))
         assert (quality.evader_detection is not None) == (attack is Attack.BOUNDARY)
-        assert quality.model_dump(exclude={"evader_detection"}) == pytest.approx(
-            alone.model_dump(exclude={"evader_detection"}), abs=0.02
+        assert quality.families == alone.families
+        assert quality.model_dump(exclude={"evader_detection", "families"}) == pytest.approx(
+            alone.model_dump(exclude={"evader_detection", "families"}), abs=0.02
         )
 
 
@@ -421,6 +422,9 @@ def test_a_run_with_every_disturbance_finishes_within_budget() -> None:
         budget_spread=0.3,
     )
     run = finished_run(run_request(options=options), small_setup())
+    assert all(row.inspected == row.quota for row in run.finish().rounds)
+    assert all(row.unsupported <= row.eligible for row in run.finish().rounds)
+    assert any(row.absent for row in run.finish().rounds)
     assert run.finish().largest_budget_violation == 0
     assert np.all(np.isfinite(run.learners.weights))
 

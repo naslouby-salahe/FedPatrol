@@ -474,6 +474,8 @@ class CoordinationRule(StrEnum):
 
 
 class PursuitRule(StrEnum):
+    WITHOUT_MEMORY = "without_memory"
+    WITHOUT_DISCOUNT = "without_discount"
     PRIORITY_CLUSTERED = "priority_clustered"
     SECOND_OPINION = "second_opinion"
     UNSPREAD = "unspread"
@@ -488,6 +490,7 @@ class OodRule(StrEnum):
 
 
 class CalibrationRule(StrEnum):
+    ASYMMETRIC = "asymmetric"
     COMPLEMENTARY_HT = "complementary_ht"
     FIXED = "fixed"
 
@@ -651,6 +654,7 @@ class Measure(StrEnum):
     MEAN_BUDGET_VIOLATION = "mean_budget_violation"
     LARGEST_BUDGET_VIOLATION = "largest_budget_violation"
     FPR_AUDIT_ERROR = "fpr_audit_error"
+    PROJECTED_FPR_AUDIT_ERROR = "projected_fpr_audit_error"
     QUIET_AUDIT_ERROR = "quiet_audit_error"
     COORDINATION_KIBIBYTES = "coordination_kibibytes"
     MODEL_KIBIBYTES = "model_kibibytes"
@@ -664,6 +668,9 @@ class Setting(StrEnum):
     MIXTURE_COORDINATION = "mixture_coordination"
     ENTROPIC_COORDINATION = "entropic_coordination"
     COORDINATED_PATROL = "coordinated_patrol"
+    NO_MEMORY = "no_memory"
+    NO_DISCOUNT = "no_discount"
+    SYMMETRIC_FEEDBACK = "symmetric_feedback"
     NO_SECOND_OPINION = "no_second_opinion"
     NO_SPREADING = "no_spreading"
     DOUBT_SPREADING = "doubt_spreading"
@@ -878,6 +885,7 @@ class LogTimestampFormat(StrEnum):
 
 
 class DirectoryName(StrEnum):
+    REPORTING = "reporting"
     CONFIGS = "configs"
     DATA = "data"
     RAW = "raw"
@@ -900,6 +908,7 @@ class DirectoryName(StrEnum):
 
 
 class ArtifactName(StrEnum):
+    INDEX = "index.html"
     STUDY_CONFIG = "study.yaml"
     RUNTIME_CONFIG = "runtime.yaml"
     DOCTOR_REPORT = "doctor.json"

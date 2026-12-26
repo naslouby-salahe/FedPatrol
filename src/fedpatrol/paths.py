@@ -118,6 +118,18 @@ def every_source_file() -> dict[FileName, Path]:
     }
 
 
+def experiment_source_files() -> dict[FileName, Path]:
+    return {
+        name: path
+        for name, path in every_source_file().items()
+        if Path(name).parts[0] != DirectoryName.REPORTING
+    }
+
+
 def dataset_source_files() -> dict[FileName, Path]:
     folder = Path(__file__).parent / DirectoryName.DATASETS
     return {name: path for name, path in every_source_file().items() if path.parent == folder}
+
+
+def published_index(root: Path) -> Path:
+    return root / ArtifactName.INDEX

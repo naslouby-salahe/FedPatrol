@@ -624,3 +624,18 @@ def test_proximal_training_learns_from_partial_verdicts() -> None:
         return float(logits[held_out.labels].mean() - logits[~held_out.labels].mean())
 
     assert gap(after) > gap(before) + 1
+
+
+def test_asymmetric_feedback_only_doubles_overshoot() -> None:
+    calibration = DeploymentCalibration(CalibrationRule.ASYMMETRIC, SiteCount(2))
+    for site, count in enumerate((6, 4)):
+        calibration.update(
+            SiteIndex(site),
+            RoundFeedback(
+                alerted=np.arange(100) < count,
+                inspected=np.ones(100, dtype=np.bool_),
+                inclusion=np.ones(100),
+                reported=np.zeros(100, dtype=np.bool_),
+            ),
+        )
+    assert calibration.target_rates() == pytest.approx((0.03, 0.06))

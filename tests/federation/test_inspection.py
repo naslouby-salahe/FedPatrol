@@ -579,3 +579,21 @@ def test_local_memory_uses_only_verdicts_available_before_the_draw() -> None:
     assert all(view.affinity is None for view in fractional.views)
     shared = _round(readings, 15, Method.FEDPATROL, pursuit=PursuitRule.SHARED_MODEL)
     assert all(view.affinity is None for view in shared.views)
+
+
+def test_projection_prevents_a_negative_alert_count_cancelling_a_later_false_alarm() -> None:
+    tally = _tally()
+    alerts = _flags("x.")
+    for labels in (_flags("x."), _flags("..")):
+        window = Window(
+            np.zeros((2, 2), dtype=np.float32),
+            np.zeros(2, dtype=np.int64),
+            labels,
+            np.array([-1, -1]),
+        )
+        selection = Selection(alerts, np.array([0.5, 0.5]), np.zeros(1))
+        tally.add_estimate(SiteInspection(SiteIndex(0), window, selection, labels, alerts), alerts)
+        tally.add_budget(alerts, Quota(1))
+    quality = tally.quality(TRAFFIC)
+    assert quality.fpr_audit_error == pytest.approx(1 / 3)
+    assert quality.projected_fpr_audit_error == pytest.approx(0)

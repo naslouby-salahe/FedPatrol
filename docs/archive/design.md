@@ -1,6 +1,6 @@
 # FedPatrol for collaborative IoT malware detection under exact inspection quotas
 
-**Stable ID:** `C2` | **Acronym:** `FPAT` (*FedPatrol*) | **Authoritative File:** `docs/FedPatrol.md` *(supersedes `ConDefer-FL` / `CDFL` v3.1)*  
+> Archived design. Superseded by the current implementation and study configuration. Do not cite these results or use this file as a protocol.
 **Doctoral Thesis Scope:** *Collaborative Malware Detection with Federated Learning in IoT Networks*  
 **Status** Development evidence only for the current method. Earlier confirmation pertains to the exploratory design. The reserved 201–230 evaluation has not run.
 **Frozen PoC Provenance:** `poc/configs/final_v4.json` (`sha256: ac64edbaddeb6f29`) | Source bundle `sha256: 9ff817a114c77b3d` | `20` API-verified arXiv PDFs in `literature/`  

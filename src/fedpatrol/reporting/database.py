@@ -29,6 +29,7 @@ from fedpatrol.evaluation import (
 from fedpatrol.experiment.gates import GateReports
 from fedpatrol.experiment.studies import StudyRecord
 from fedpatrol.paths import (
+    every_source_file,
     gate_report_path,
     prepared_manifest_path,
     publication_file,
@@ -322,7 +323,9 @@ def publication_inputs(families: FamilySplit) -> dict[FileName, FileDigest]:
         gate_report_path(),
         *(prepared_manifest_path(dataset) for dataset in Dataset),
     ]
-    return {FileName(path.as_posix()): file_digest(path) for path in paths if path.is_file()}
+    digests = {FileName(path.as_posix()): file_digest(path) for path in paths if path.is_file()}
+    digests.update({name: file_digest(path) for name, path in every_source_file().items()})
+    return digests
 
 
 def _write_pair(
@@ -556,7 +559,8 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
         for item in bundle.summaries
         if item.measure in paper_measures
     ]
-    _write_pair(store, RelationName(f"{name}_summary"), sum_cols, sum_rows)
+    store.write_table(RelationName(f"summary_{name}_summary"), sum_cols, sum_rows)
+    _summary_data(store, bundle)
     cmp_cols = tuple(
         PaperLabel(col)
         for col in ("scenario", "comparator", "measure", "difference", "adjusted_p", "delta")
@@ -565,6 +569,50 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
         RelationName(f"summary_{name}_comparisons"), cmp_cols, _comparison_rows(bundle)
     )
     _comparison_data(store, bundle)
+
+
+def _summary_data(store: PublicationStore, bundle: StudyBundle) -> None:
+    columns = tuple(
+        map(
+            PaperLabel,
+            (
+                "dataset",
+                "attack",
+                "setting",
+                "level",
+                "method",
+                "measure",
+                "planned_seeds",
+                "completed_seeds",
+                "seeds",
+                "mean",
+                "standard_deviation",
+                "interval_lower",
+                "interval_upper",
+            ),
+        )
+    )
+    rows: list[PaperRow] = []
+    for item in bundle.summaries:
+        interval = item.interval
+        rows.append(
+            (
+                PaperLabel(item.scenario.dataset),
+                PaperLabel(item.scenario.attack),
+                PaperLabel(item.treatment.condition.setting),
+                _level_text(item.treatment.condition),
+                PaperLabel(item.treatment.method),
+                PaperLabel(item.measure),
+                PaperLabel(f"{len(bundle.record.plan.seeds)}"),
+                PaperLabel(f"{len(item.seeds)}"),
+                PaperLabel(seed_ranges(item.seeds)),
+                _numeric_text(item.mean),
+                _numeric_text(item.deviation),
+                _numeric_text(interval.lower if interval else None),
+                _numeric_text(interval.upper if interval else None),
+            )
+        )
+    store.write_table(RelationName(f"table_{bundle.study}_summary"), columns, rows)
 
 
 def _comparison_data(store: PublicationStore, bundle: StudyBundle) -> None:

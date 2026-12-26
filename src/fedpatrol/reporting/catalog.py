@@ -85,6 +85,7 @@ class Appearance(FrozenRecord):
     line_width: Coordinate
     gap: Coordinate
     text_size: Coordinate
+    rows_per_page: PanelCount
     row_height: Coordinate
     padding: Coordinate
     note_size: Coordinate

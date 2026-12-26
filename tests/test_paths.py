@@ -6,6 +6,7 @@ from fedpatrol.paths import (
     cached_arrays_path,
     cached_record_path,
     every_source_file,
+    experiment_source_files,
     partial_path,
     publication_file,
     published_artifact,
@@ -76,3 +77,11 @@ def test_every_source_file_is_listed_by_its_place_in_the_package() -> None:
     assert FileName("cli.py") in files
     assert FileName("runtime/logs.py") in files
     assert all(path.is_file() for path in files.values())
+
+
+def test_only_rendering_modules_are_outside_the_experiment_digest() -> None:
+
+    excluded = set(every_source_file()) - set(experiment_source_files())
+    assert "reporting/render.py" in excluded
+    assert all(name.startswith("reporting/") for name in excluded)
+    assert "learning.py" in experiment_source_files()

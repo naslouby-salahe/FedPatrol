@@ -49,15 +49,43 @@ from fedpatrol.types import (
     ResampleCount,
     ResampleWeights,
     RoundDelay,
+    RoundIndex,
     ScoreVector,
     Seed,
     Setting,
     Share,
+    SiteIndex,
     StudyName,
 )
 
 
+class FamilyEvidence(FrozenRecord):
+    site: SiteIndex
+    family: FamilyName
+    benign_count: FlowCount
+    novel_count: FlowCount
+    false_positives: FlowCount
+    matched_false_positives: FlowCount
+    detected: FlowCount
+    matched: FlowCount
+    target_rate: FalsePositiveRate | None
+    exposed: Share | None
+
+
+class RoundEvidence(FrozenRecord):
+    index: RoundIndex
+    novel: FlowCount
+    missed: FlowCount
+    inspected_novel: FlowCount
+    inspected: FlowCount
+    quota: FlowCount
+    eligible: FlowCount
+    unsupported: FlowCount
+    absent: FlowCount
+
+
 class DetectionQuality(FrozenRecord):
+    families: tuple[FamilyEvidence, ...]
     false_positive_rate: Share
     strict_false_positive_rate: Share
     novel_detection: Share
@@ -75,6 +103,7 @@ class DetectionQuality(FrozenRecord):
 
 
 class InspectionQuality(FrozenRecord):
+    rounds: tuple[RoundEvidence, ...]
     novel_flows: FlowCount
     missed_malware: Share
     inspected_malware: Share
@@ -84,6 +113,7 @@ class InspectionQuality(FrozenRecord):
     mean_budget_violation: Share
     largest_budget_violation: Share
     fpr_audit_error: Share
+    projected_fpr_audit_error: Share
     quiet_audit_error: MissedShareEstimate
     coordination_kibibytes: Kibibytes
     model_kibibytes: Kibibytes
@@ -281,6 +311,34 @@ def _at_matched_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate)
     return _SiteAlerts(tuple(sites), tuple(thresholds))
 
 
+def _family_evidence(own: _SiteAlerts, matched: _SiteAlerts) -> tuple[FamilyEvidence, ...]:
+    rows: list[FamilyEvidence] = []
+    for index, site in enumerate(own.sites):
+        threshold = own.thresholds[index]
+        cutoff = matched.thresholds[index]
+        exposed = site.exposed_families
+        for family, scores in site.family_scores.items():
+            rows.append(
+                FamilyEvidence(
+                    site=SiteIndex(index),
+                    family=family,
+                    benign_count=FlowCount(len(site.test_scores)),
+                    novel_count=FlowCount(len(scores)),
+                    false_positives=FlowCount(
+                        np.count_nonzero(site.test_scores >= threshold).item()
+                    ),
+                    matched_false_positives=FlowCount(
+                        np.count_nonzero(site.test_scores >= cutoff).item()
+                    ),
+                    detected=FlowCount(np.count_nonzero(scores >= threshold).item()),
+                    matched=FlowCount(np.count_nonzero(scores >= cutoff).item()),
+                    target_rate=site.target_rate,
+                    exposed=None if exposed is None else Share(1 if family in exposed else 0),
+                )
+            )
+    return tuple(rows)
+
+
 @step
 def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
     _require_scores(sites)
@@ -291,6 +349,7 @@ def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
     matched = _at_matched_thresholds(sites, usual)
     rankings = [_site_rankings(site) for site in sites]
     return DetectionQuality(
+        families=_family_evidence(own, matched),
         false_positive_rate=own.false_positives,
         strict_false_positive_rate=own_strict.false_positives,
         novel_detection=own.novel_detection,
@@ -474,6 +533,7 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
             Measure.MEAN_BUDGET_VIOLATION: inspection.mean_budget_violation,
             Measure.LARGEST_BUDGET_VIOLATION: inspection.largest_budget_violation,
             Measure.FPR_AUDIT_ERROR: inspection.fpr_audit_error,
+            Measure.PROJECTED_FPR_AUDIT_ERROR: inspection.projected_fpr_audit_error,
             Measure.QUIET_AUDIT_ERROR: inspection.quiet_audit_error,
             Measure.COORDINATION_KIBIBYTES: inspection.coordination_kibibytes,
             Measure.MODEL_KIBIBYTES: inspection.model_kibibytes,

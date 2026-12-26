@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from statistics import fmean
 from typing import TYPE_CHECKING
 
 from fedpatrol.config import study_config
@@ -12,7 +13,7 @@ from fedpatrol.evaluation import (
     measured,
 )
 from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study
-from fedpatrol.paths import every_source_file, study_report_path
+from fedpatrol.paths import experiment_source_files, study_report_path
 from fedpatrol.reporting.database import (
     PreparedPublication,
     PublicationStore,
@@ -28,6 +29,7 @@ from fedpatrol.reporting.database import (
     study_bundle,
     study_tables,
 )
+from fedpatrol.reporting.evidence import coverage_row, diagnostic_tables, publication_tables
 from fedpatrol.runtime.execution import read_record, sources_fingerprint
 from fedpatrol.runtime.logs import stage, step
 from fedpatrol.types import (
@@ -36,12 +38,15 @@ from fedpatrol.types import (
     DataIntegrityError,
     Dataset,
     FamilySplit,
+    ItemCount,
     Measure,
     Method,
     PaperLabel,
+    PaperRow,
     PointRow,
     PublicationArea,
     RelationName,
+    RoundIndex,
     Setting,
     Study,
 )
@@ -123,6 +128,12 @@ def _detection_range_plots(store: PublicationStore, bundle: StudyBundle) -> None
         (Measure.MISSED_MALWARE, "plot_det_missed"),
         (Measure.NOVEL_DETECTION, "plot_det_novel"),
         (Measure.MATCHED_DETECTION, "plot_det_matched"),
+        (Measure.FALSE_POSITIVE_RATE, "plot_det_fpr"),
+        (Measure.STRICT_MATCHED_DETECTION, "plot_det_strict"),
+        (Measure.WEAKEST_FAMILY_DETECTION, "plot_det_weak"),
+        (Measure.PRECISION_QUALITY, "plot_det_precision"),
+        (Measure.KNOWN_DETECTION, "plot_det_known"),
+        (Measure.UNDISCOVERED_FAMILIES, "plot_det_undiscovered"),
     )
     for attack in Attack:
         methods = [
@@ -181,7 +192,7 @@ def _detection_tradeoff(
                         Coordinate(fpr.mean),
                         Coordinate(miss.mean),
                         dataset_label(dataset),
-                        PaperLabel(""),
+                        _method_label(method),
                     )
                 )
     store.write_points(RelationName(f"plot_det_tradeoff_{scope.attack}"), pts)
@@ -204,6 +215,7 @@ def _detection_paired_plots(store: PublicationStore, bundle: StudyBundle) -> Non
         for measure, prefix in (
             (Measure.MISSED_MALWARE, "plot_pair_missed"),
             (Measure.NOVEL_DETECTION, "plot_pair_novel"),
+            (Measure.MATCHED_DETECTION, "plot_pair_matched"),
         ):
             pts = [
                 (
@@ -301,6 +313,7 @@ def _audit_plots(store: PublicationStore, bundle: StudyBundle, present: list[Met
     index = _summary_index(bundle)
     for measure, name in (
         (Measure.FPR_AUDIT_ERROR, "plot_audit_fpr"),
+        (Measure.PROJECTED_FPR_AUDIT_ERROR, "plot_projected_audit_fpr"),
         (Measure.QUIET_AUDIT_ERROR, "plot_audit_quiet"),
     ):
         pts = [
@@ -462,8 +475,93 @@ def _component_pairs(store: PublicationStore, bundle: StudyBundle, dataset: Data
     store.write_points(RelationName(f"plot_comp_pair_{dataset}"), pair_pts)
 
 
+def _endpoint_table(store: PublicationStore, bundle: StudyBundle) -> None:
+    plan = bundle.record.plan
+    values = {
+        (item.scenario, item.treatment.method, item.measure): PaperLabel(f"{item.mean:.4f}")
+        for item in bundle.summaries
+        if item.mean is not None and set(item.seeds) == set(plan.seeds)
+    }
+    columns = (
+        (Method.FEDPATROL, Measure.MISSED_MALWARE),
+        (Method.LOGO, Measure.MISSED_MALWARE),
+        (Method.PLANNED_PATROL, Measure.MISSED_MALWARE),
+        (Method.LOCAL_ONLY, Measure.MISSED_MALWARE),
+        (Method.FEDPATROL, Measure.MATCHED_DETECTION),
+        (Method.FEDPATROL, Measure.FALSE_POSITIVE_RATE),
+    )
+    rows: list[PaperRow] = []
+    for scenario in plan.scenarios:
+        if scenario.dataset in study_config().reporting.secondary_datasets:
+            continue
+        scores = tuple(values.get((scenario, *pair), PaperLabel("")) for pair in columns)
+        if any(scores):
+            rows.append((dataset_label(scenario.dataset), _attack_label(scenario.attack), *scores))
+    store.write_table(
+        RelationName("primary_endpoints"),
+        tuple(
+            map(
+                PaperLabel,
+                (
+                    "dataset",
+                    "attack",
+                    "fed_miss",
+                    "logo_miss",
+                    "plan_miss",
+                    "local_miss",
+                    "fed_matched",
+                    "fed_fpr",
+                ),
+            )
+        ),
+        rows,
+    )
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class RoundKey:
+    attack: Attack
+    index: RoundIndex
+
+
+def _round_samples(bundle: StudyBundle, dataset: Dataset) -> dict[RoundKey, list[Coordinate]]:
+    samples: dict[RoundKey, list[Coordinate]] = {}
+    for run in bundle.record.outcomes:
+        if (
+            run.dataset is not dataset
+            or run.method is not Method.FEDPATROL
+            or run.inspection is None
+        ):
+            continue
+        for step_record in run.inspection.rounds:
+            if step_record.novel:
+                key = RoundKey(run.attack, step_record.index)
+                samples.setdefault(key, []).append(
+                    Coordinate(step_record.missed / step_record.novel)
+                )
+    return samples
+
+
+def _round_plots(store: PublicationStore, bundle: StudyBundle) -> None:
+    for dataset in bundle.record.plan.datasets:
+        if dataset in study_config().reporting.secondary_datasets:
+            continue
+        samples = _round_samples(bundle, dataset)
+        points = [
+            (
+                Coordinate(key.index + 1),
+                Coordinate(fmean(values)),
+                _attack_label(key.attack),
+                PaperLabel(""),
+            )
+            for key, values in sorted(samples.items())
+            if len(values) == len(bundle.record.plan.seeds)
+        ]
+        store.write_points(RelationName(f"plot_round_misses_{dataset}"), points)
+
+
 def _component_plots(store: PublicationStore, bundle: StudyBundle) -> None:
-    for dataset in (Dataset.TON_IOT, Dataset.GOTHAM):
+    for dataset in bundle.record.plan.datasets:
         _component_dataset(store, bundle, dataset)
         _component_pairs(store, bundle, dataset)
 
@@ -471,9 +569,18 @@ def _component_plots(store: PublicationStore, bundle: StudyBundle) -> None:
 def _budget_plots(store: PublicationStore, bundle: StudyBundle) -> None:
     methods = list(bundle.record.plan.methods)
     store.write_labels(RelationName("labels_budget_methods"), [_method_label(m) for m in methods])
-    for dataset in (Dataset.TON_IOT, Dataset.GOTHAM):
+    for dataset in bundle.record.plan.datasets:
         curve = _sweep_points(bundle, dataset, Setting.BUDGET, Measure.MISSED_MALWARE)
         store.write_points(RelationName(f"plot_budget_curve_{dataset}"), curve)
+        for measure in (
+            Measure.MATCHED_DETECTION,
+            Measure.QUIET_AUDIT_ERROR,
+            Measure.FPR_AUDIT_ERROR,
+        ):
+            store.write_points(
+                RelationName(f"plot_budget_{measure}_{dataset}"),
+                _sweep_points(bundle, dataset, Setting.BUDGET, measure),
+            )
         mixed = [
             point
             for item in bundle.summaries
@@ -515,9 +622,14 @@ def _robustness_setting(
 def _robustness_plots(store: PublicationStore, bundle: StudyBundle) -> None:
     methods = list(bundle.record.plan.methods)
     store.write_labels(RelationName("labels_rob_methods"), [_method_label(m) for m in methods])
-    for dataset in (Dataset.TON_IOT, Dataset.GOTHAM):
+    for dataset in bundle.record.plan.datasets:
         byz = _sweep_points(bundle, dataset, Setting.DISHONEST_SITES, Measure.MISSED_MALWARE)
         store.write_points(RelationName(f"plot_rob_byz_{dataset}"), byz)
+        for setting in (Setting.WRONG_VERDICTS, Setting.VERDICT_DELAY):
+            store.write_points(
+                RelationName(f"plot_rob_{setting}_{dataset}"),
+                _sweep_points(bundle, dataset, setting, Measure.MISSED_MALWARE),
+            )
         fpr_pts = [
             (
                 Coordinate(item.mean),
@@ -602,6 +714,8 @@ def populate_study_plots(store: PublicationStore, bundle: StudyBundle) -> None:
             store.write_labels(
                 RelationName("labels_key_methods"), [_method_label(m) for m in present]
             )
+            _endpoint_table(store, bundle)
+            _round_plots(store, bundle)
             _detection_range_plots(store, bundle)
             _detection_paired_plots(store, bundle)
             _seed_and_exposure(store, bundle, present)
@@ -629,21 +743,27 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
     areas: set[PublicationArea] = {PublicationArea.METHODOLOGY, PublicationArea.REPRODUCIBILITY}
     areas.update(dataset_tables(store))
     settings_table(store)
-    code = sources_fingerprint(every_source_file())
+    code = sources_fingerprint(experiment_source_files())
     choice = StudyChoice(dataset=None, attack=None, families=families)
+    coverage: list[PaperRow] = []
     for study in Study:
+        plan = plan_study(study, choice)
         path = study_report_path(families, study)
         if not path.is_file():
+            coverage.append(coverage_row(study, plan, ItemCount(0)))
             continue
         record = read_record(path, StudyRecord)
-        if not record.is_current(study, plan_study(study, choice), code):
+        if not record.is_current(study, plan, code):
             raise DataIntegrityError(f"Stale or mismatched {families} record for {study}")
+        coverage.append(coverage_row(study, plan, ItemCount(len(record.outcomes))))
         if not record.outcomes:
             continue
         bundle = study_bundle(study, record)
         study_tables(store, bundle)
+        diagnostic_tables(store, bundle)
         populate_study_plots(store, bundle)
         areas.add(study_area(study))
+    publication_tables(store, coverage)
     manifest_rows = [
         (PaperLabel(name), PaperLabel(digest)) for name, digest in sorted(sources.items())
     ]

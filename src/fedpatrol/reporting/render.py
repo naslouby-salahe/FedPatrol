@@ -4,6 +4,7 @@ import math
 import tempfile
 from collections import defaultdict
 from collections.abc import Sequence
+from itertools import batched
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,6 +30,7 @@ from fedpatrol.reporting.database import (
     csv_text,
     publication_inputs,
 )
+from fedpatrol.reporting.evidence import write_index
 from fedpatrol.reporting.views import prepare_database
 from fedpatrol.runtime.execution import write_text
 from fedpatrol.runtime.logs import stage
@@ -58,6 +60,7 @@ from fedpatrol.types import (
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
     from matplotlib.lines import Line2D
 
 
@@ -272,16 +275,20 @@ def _escaped(cell: PaperLabel) -> TableText:
     return TableText("".join(f"\\{char}" if char in special else char for char in cell))
 
 
-def _tex(table: Tabulation, rows: Sequence[PaperRow]) -> TableText:
+def _tex(table: Tabulation, rows: Sequence[PaperRow], style: Appearance) -> TableText:
     spec = "l" * table.left + "r" * (len(table.headings) - table.left)
-    lines = [r"\begin{tabular}{@{}" + spec + r"@{}}", r"\toprule"]
+    multipage = len(rows) > style.rows_per_page
+    environment = "longtable" if multipage else "tabular"
+    lines = [r"\begin{" + environment + r"}{@{}" + spec + r"@{}}", r"\toprule"]
     for index, row in enumerate([tuple(table.headings), *rows]):
         if index == 1:
             lines.append(r"\midrule")
+            if multipage:
+                lines.append(r"\endhead")
         elif table.group and (index - 1) % table.group == 0:
             lines.append(r"\addlinespace")
         lines.append(" & ".join(_escaped(cell) for cell in row) + r" \\")
-    lines.extend([r"\bottomrule", r"\end{tabular}", ""])
+    lines.extend([r"\bottomrule", r"\end{" + environment + "}", ""])
     return TableText(TableFormat.NEW_LINE.join(lines))
 
 
@@ -303,7 +310,7 @@ def _separator(index: ItemCount, table: Tabulation) -> Ink | None:
     return None
 
 
-def _preview(path: Path, table: Tabulation, rows: Sequence[PaperRow], style: Appearance) -> None:
+def _table_page(table: Tabulation, rows: Sequence[PaperRow], style: Appearance) -> Figure:
     from matplotlib.figure import Figure
 
     widths = _widths(table, rows, style)
@@ -349,8 +356,17 @@ def _preview(path: Path, table: Tabulation, rows: Sequence[PaperRow], style: App
             start += length + spread
     ax.plot([0, width], [step_height * style.rule_offset] * 2, color=Ink.BLACK, lw=1)
     ax.text(0, step_height / 2, table.note, fontsize=style.note_size, color=Ink.GREY)
-    fig.savefig(path.with_suffix(Extension.PDF), metadata={ExportDate.PDF: None})
-    fig.clear()
+    return fig
+
+
+def _preview(path: Path, table: Tabulation, rows: Sequence[PaperRow], style: Appearance) -> None:
+    from matplotlib.backends.backend_pdf import PdfPages
+
+    with PdfPages(path.with_suffix(Extension.PDF), metadata={ExportDate.PDF: None}) as pdf:
+        for page in batched(rows, style.rows_per_page):
+            fig = _table_page(table, page, style)
+            pdf.savefig(fig)
+            fig.clear()
 
 
 @stage
@@ -367,7 +383,7 @@ def render_table(store: PublicationStore, table: Tabulation, root: Path, style: 
         return
     if not all(len(row) == len(table.headings) for row in summary.rows):
         raise DataIntegrityError(f"Invalid rows for {table.name}")
-    write_text(path.with_suffix(Extension.TEX), _tex(table, summary.rows))
+    write_text(path.with_suffix(Extension.TEX), _tex(table, summary.rows, style))
     _preview(path, table, summary.rows, style)
 
 
@@ -384,6 +400,7 @@ def _build(root: Path, families: FamilySplit) -> None:
         for table in catalog.tables:
             if table.area in prepared.areas:
                 render_table(prepared.store, table, root, catalog.style)
+        write_index(root, families, prepared.store, catalog)
         if prepared.sources != publication_inputs(families):
             raise DataIntegrityError("Publication inputs changed while rendering")
 

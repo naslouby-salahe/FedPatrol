@@ -235,7 +235,7 @@ def standard_options() -> RunOptions:
         patrol_share=settings.patrol.patrol_share,
         pursuit=PursuitRule.PRIORITY_CLUSTERED,
         ood=OodRule.LOCAL_MANIFOLD,
-        calibration=CalibrationRule.COMPLEMENTARY_HT,
+        calibration=CalibrationRule.ASYMMETRIC,
         learner=LearnerRule.BUFFERED,
         proximity=Proximity(0),
         arrivals=ArrivalPattern.STEADY,

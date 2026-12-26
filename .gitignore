@@ -49,3 +49,11 @@ dist/
 # Figures, redrawn from the published tables
 /results/**/*.png
 /results/**/*.pdf
+
+# Prior local renders travel with their archived numerical tables.
+/docs/archive/**/**.pdf
+/docs/archive/**/**.png
+
+# Split-specific publications are built locally from matching study records.
+/results/validation/
+/results/confirmation/

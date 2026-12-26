@@ -71,6 +71,7 @@ SWEPT = (
 
 def _inspection() -> InspectionQuality:
     return InspectionQuality(
+        rounds=(),
         novel_flows=FlowCount(120),
         missed_malware=Share(0.25),
         inspected_malware=Share(0.5),
@@ -80,6 +81,7 @@ def _inspection() -> InspectionQuality:
         mean_budget_violation=Share(0),
         largest_budget_violation=Share(0),
         fpr_audit_error=Share(0.01),
+        projected_fpr_audit_error=Share(0.01),
         quiet_audit_error=MissedShareEstimate(0.002),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
@@ -287,12 +289,12 @@ def _sign_flip_probability(differences: tuple[float, ...]) -> float:
 
 def test_every_recorded_quantity_is_a_measure() -> None:
     recorded = {*DetectionQuality.model_fields, *InspectionQuality.model_fields}
-    assert set(Measure) == recorded
+    assert set(Measure) == recorded - {"families", "rounds"}
     outcome = run_outcome(Method.FEDPATROL, 1)
     assert outcome.inspection is not None
     stored = {
-        **outcome.detection.model_dump(),
-        **outcome.inspection.model_dump(),
+        **outcome.detection.model_dump(exclude={"families"}),
+        **outcome.inspection.model_dump(exclude={"rounds"}),
     }
     assert measured(outcome) == stored
 

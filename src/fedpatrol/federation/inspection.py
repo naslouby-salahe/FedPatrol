@@ -35,7 +35,7 @@ from fedpatrol.core.patrol import (
     estimate_missed,
     plan_patrol,
 )
-from fedpatrol.evaluation import InspectionQuality
+from fedpatrol.evaluation import InspectionQuality, RoundEvidence
 from fedpatrol.federation.setup import (
     RunRequest,
     Window,
@@ -490,6 +490,31 @@ class WindowResult:
     confirmed: SelectionMask
 
 
+@dataclass(frozen=True, slots=True)
+class RoundAllocation:
+    selections: tuple[Selection, ...]
+    quotas: Sequence[Quota]
+    total: FlowCount
+
+    def evidence(
+        self, index: RoundIndex, novel: FlowCount, missed: FlowCount, inspected: FlowCount
+    ) -> RoundEvidence:
+        eligible = FlowCount(sum(len(s.mask) for s in self.selections))
+        return RoundEvidence(
+            index=index,
+            novel=novel,
+            missed=missed,
+            inspected_novel=inspected,
+            inspected=FlowCount(sum(np.count_nonzero(s.mask).item() for s in self.selections)),
+            quota=FlowCount(sum(self.quotas)),
+            eligible=eligible,
+            unsupported=FlowCount(
+                sum(np.count_nonzero(s.inclusion <= 0).item() for s in self.selections)
+            ),
+            absent=FlowCount(self.total - eligible),
+        )
+
+
 class InspectionTally:
     def __init__(
         self, campaigns: Sequence[Campaign], delay: VerdictDelay, sites: SiteCount
@@ -497,6 +522,7 @@ class InspectionTally:
         self._campaigns: tuple[Campaign, ...] = tuple(campaigns)
         self._delay: VerdictDelay = delay
         self._discovered: dict[CampaignIndex, RoundIndex] = {}
+        self._rounds: list[RoundEvidence] = []
         self._novel: FlowCount = FlowCount(0)
         self._missed: FlowCount = FlowCount(0)
         self._inspected: FlowCount = FlowCount(0)
@@ -506,9 +532,14 @@ class InspectionTally:
         self._quiet: list[Share] = []
         self._ht_num: SiteVector = np.zeros(sites, dtype=np.float64)
         self._ht_den: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._projected_num: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._projected_den: SiteVector = np.zeros(sites, dtype=np.float64)
         self._false_alerts: SiteVector = np.zeros(sites, dtype=np.float64)
         self._true_ben: SiteVector = np.zeros(sites, dtype=np.float64)
         self._site_rounds: FlowCounts = np.zeros(sites, dtype=np.int64)
+
+    def record_round(self, index: RoundIndex, allocation: RoundAllocation) -> None:
+        self._rounds.append(allocation.evidence(index, self._novel, self._missed, self._inspected))
 
     def add_window(self, result: WindowResult, round_index: RoundIndex) -> None:
         novel = result.campaigns >= 0
@@ -526,7 +557,7 @@ class InspectionTally:
                 _ = self._discovered.setdefault(CampaignIndex(index), known_from)
 
     def add_budget(self, inspected: SelectionMask, quota: Quota) -> None:
-        flows, used = len(inspected), np.count_nonzero(inspected)
+        flows, used = len(inspected), np.count_nonzero(inspected).item()
         self._shares.append(Share(used / flows))
         self._violations.append(Share(max(used - quota, 0) / flows))
 
@@ -544,28 +575,34 @@ class InspectionTally:
         settings = study_config().detection
         positives = selection.mask & inspection.reported
         weights = 1 / np.maximum(selection.inclusion[positives], settings.propensity_floor)
-        self._ht_num[site] += (
-            np.count_nonzero(alerted) - np.sum(weights * alerted[positives])
+        numerator = (
+            np.count_nonzero(alerted).item() - np.sum(weights * alerted[positives])
         ) / flows
-        self._ht_den[site] += 1 - np.sum(weights) / flows
+        denominator = 1 - np.sum(weights) / flows
+        self._ht_num[site] += numerator
+        self._ht_den[site] += denominator
+        self._projected_num[site] += max(numerator, 0)
+        self._projected_den[site] += max(numerator, 0) + max(denominator - numerator, 0)
         benign = ~truth
         self._false_alerts[site] += np.mean(alerted & benign)
         self._true_ben[site] += np.mean(benign)
         self._site_rounds[site] += 1
 
-    def _audit_errors(self) -> tuple[Share, MissedShareEstimate]:
-        quiet_error = (
+    def _quiet_error(self) -> MissedShareEstimate:
+        return (
             MissedShareEstimate(abs(np.mean(self._estimated) - np.mean(self._quiet)))
             if self._estimated
             else MissedShareEstimate(0)
         )
+
+    def _fpr_error(self, numerator: SiteVector, denominator: SiteVector) -> Share:
         seen = self._site_rounds > 0
         if not np.any(seen):
-            return Share(0), quiet_error
+            return Share(0)
         floor = study_config().detection.denominator_floor
         rounds = self._site_rounds[seen]
         estimated = np.clip(
-            (self._ht_num[seen] / rounds) / np.maximum(self._ht_den[seen] / rounds, floor), 0, 1
+            (numerator[seen] / rounds) / np.maximum(denominator[seen] / rounds, floor), 0, 1
         )
         actual = np.divide(
             self._false_alerts[seen],
@@ -573,7 +610,7 @@ class InspectionTally:
             out=np.zeros_like(estimated),
             where=self._true_ben[seen] > 0,
         )
-        return Share(np.mean(np.abs(estimated - actual))), quiet_error
+        return Share(np.mean(np.abs(estimated - actual)))
 
     def report_estimate(self, method: Method) -> None:
         if not self._estimated:
@@ -594,8 +631,8 @@ class InspectionTally:
 
     def quality(self, traffic: RunTraffic) -> InspectionQuality:
         novel = max(self._novel, 1)
-        fpr_error, quiet_error = self._audit_errors()
         return InspectionQuality(
+            rounds=tuple(self._rounds),
             novel_flows=self._novel,
             missed_malware=Share(self._missed / novel),
             inspected_malware=Share(self._inspected / novel),
@@ -604,8 +641,9 @@ class InspectionTally:
             mean_inspected_share=Share(np.mean(self._shares)),
             mean_budget_violation=Share(np.mean(self._violations)),
             largest_budget_violation=max(self._violations),
-            fpr_audit_error=fpr_error,
-            quiet_audit_error=quiet_error,
+            fpr_audit_error=self._fpr_error(self._ht_num, self._ht_den),
+            projected_fpr_audit_error=self._fpr_error(self._projected_num, self._projected_den),
+            quiet_audit_error=self._quiet_error(),
             coordination_kibibytes=traffic.coordination_kibibytes,
             model_kibibytes=traffic.model_kibibytes,
         )

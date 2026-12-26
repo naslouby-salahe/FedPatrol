@@ -446,7 +446,8 @@ def _priority_scores(view: PursuitView, rows: RowIndices) -> ScoreVector:
         strength = _opinion_strength(view.second_opinion.logits[rows], scores, view.rule)
         priority = priority + settings.opinion_weight * robust_standing(strength)
     if view.patrol_quota > 0:
-        priority = priority - np.logaddexp(0, scores - view.threshold)
+        if view.rule is not PursuitRule.WITHOUT_DISCOUNT:
+            priority = priority - np.logaddexp(0, scores - view.threshold)
         if view.affinity is not None:
             priority = priority + view.affinity[rows]
     return priority
@@ -458,7 +459,11 @@ def _hottest(view: PursuitView, quota: Quota) -> RowIndices:
     if not limit or len(quiet) <= limit:
         return quiet[:limit]
     scores = view.scores
-    if view.rule is PursuitRule.PRIORITY_CLUSTERED:
+    if view.rule in {
+        PursuitRule.PRIORITY_CLUSTERED,
+        PursuitRule.WITHOUT_MEMORY,
+        PursuitRule.WITHOUT_DISCOUNT,
+    }:
         scores = _priority_scores(view, np.arange(len(scores), dtype=np.int64))
     ranked = np.argsort(-scores[quiet], kind="stable")
     return quiet[ranked[:limit]]
@@ -471,7 +476,11 @@ def _spread_pick(
     if opinion is None:
         return np.empty(0, dtype=np.int64)
     doubted = FlowScores(opinion.logits[left], opinion.embeddings[left])
-    if view.rule is PursuitRule.PRIORITY_CLUSTERED:
+    if view.rule in {
+        PursuitRule.PRIORITY_CLUSTERED,
+        PursuitRule.WITHOUT_MEMORY,
+        PursuitRule.WITHOUT_DISCOUNT,
+    }:
         clusters = _doubt_clusters(doubted, spread, generator)
         ranking = -_priority_scores(view, left)
         return left[cluster_order(clusters, ranking, spread)]

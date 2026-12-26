@@ -6,11 +6,9 @@ When a positive patrol allocation rounds to zero, a randomized exchange preserve
 
 ## Evidence
 
-At a 5% inspection budget, [PoC 11](docs/pocs/README.md#verdict-memory-replay) compared local verdict memory with the previous ranking across 42 development cases on TON-IoT, N-BaIoT and Gotham. Mean misses fell from 7.35% to 6.84% and Gotham misses from 4.81% to 3.87%. Matched detection rose from 94.60% to 94.87%, with gains on three of seven seed averages. Both audit errors fell. False positives rose from 5.48% to 5.52%. Gains came mainly from the informed-boundary scenario. Camouflage misses increased from 1.06% to 1.10%. These cases selected the method and cannot establish out-of-sample performance.
+Use the [publication guide](results/README.md) to locate the current evidence and the [manuscript plan](docs/manuscript/README.md) to map each claim to data. The [development log](docs/research_log.yaml) records the calibration pilot and rejected alternatives. The adjusted site threshold responds twice as strongly to an estimated overshoot. It affects evaluation only.
 
-The seven [archived validation studies](results) contain 6,060 development runs on seeds 31–40. They predate the current hot-cell cap, standalone local model comparison, fractional patrol and verdict memory. Across the three primary datasets and four scenarios, FedPatrol missed 6.13% of novel malware versus 8.81% for LoGo and 6.02% for planned patrol. Matched detection was 95.71%, 95.75% and 95.19%, respectively. Edge-IIoTset is secondary because a single feature nearly separates the classes.
-
-At a 1% inspection budget, the exchange missed more malware than rounding patrol away in seven of eight development cases. It preserved positive sampling probabilities and missed less or the same as always exchanging a slot. These small checks support the sampling property. They do not establish detection superiority. See the [research log](docs/research_log.yaml) and [reproduction instructions](docs/pocs/README.md).
+There is no complete study of this revision yet. Previous numbers, including those for Gotham, belong to earlier versions. Edge-IIoTset is secondary because a single feature nearly separates the classes.
 
 Confirmation seeds 201–230 remain reserved. The original exploratory work used some of the same test families. New seeds alone do not establish independent family generalization.
 
@@ -23,7 +21,7 @@ make experiment [STUDY=...] [DATASET=...] [ATTACK=...] [FAMILIES=...]
 make results [FAMILIES=...]
 ```
 
-The default split is validation. Unfiltered experiments run all studies. Study records live under `outputs/studies/<split>/`. Publication reads those records and `configs/publication/` and replaces only `results/<split>/`. Archived `validation_*` folders remain separate. After a source, data or study change, regenerate affected records before publishing. The comparison CSV includes paired intervals, raw and Holm-adjusted probabilities, effect sizes and seed ranges. Missing runs are reported separately.
+The default split is validation. Unfiltered experiments run all studies. Study records live under `outputs/studies/<split>/`. Publication reads those records and `configs/publication/` and replaces only `results/<split>/`. Edits confined to the reporting package, publication catalog or display labels allow regeneration from existing records. Changes to simulation code, scientific settings or data require current records. The comparison CSV includes paired intervals, raw and Holm-adjusted probabilities, effect sizes and seed ranges. Missing runs are reported separately.
 
 ## License
 

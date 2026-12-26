@@ -33,6 +33,7 @@ from fedpatrol.datasets.prepare import PreparedManifest
 from fedpatrol.evaluation import (
     DetectionQuality,
     InspectionQuality,
+    RoundEvidence,
     RunCondition,
     RunOutcome,
     Scenario,
@@ -63,7 +64,7 @@ from fedpatrol.learning import (
     train_batch,
 )
 from fedpatrol.paths import (
-    every_source_file,
+    experiment_source_files,
     gate_report_path,
     prepared_manifest_path,
     publication_file,
@@ -71,7 +72,12 @@ from fedpatrol.paths import (
     run_log_directory,
     study_report_path,
 )
-from fedpatrol.runtime.execution import fingerprint, sources_fingerprint, write_record
+from fedpatrol.runtime.execution import (
+    experiment_fingerprint,
+    fingerprint,
+    sources_fingerprint,
+    write_record,
+)
 from fedpatrol.types import (
     Attack,
     ComparisonRule,
@@ -96,6 +102,7 @@ from fedpatrol.types import (
     PaperFile,
     Proximity,
     RoundDelay,
+    RoundIndex,
     Seed,
     Setting,
     Share,
@@ -164,8 +171,8 @@ def write_study_record(study: Study, outcomes: tuple[RunOutcome, ...]) -> None:
         plan=plan,
         outcomes=outcomes,
         manifests=study_manifests(outcomes),
-        study_config=fingerprint(study_config()),
-        code=sources_fingerprint(every_source_file()),
+        study_config=experiment_fingerprint(),
+        code=sources_fingerprint(experiment_source_files()),
     )
     write_record(study_report_path(FamilySplit.VALIDATION, study), record)
 
@@ -617,6 +624,7 @@ def run_outcome(
     method: Method, seed: int, missed: float = 0.1, detected: float = 0.8
 ) -> RunOutcome:
     detection = DetectionQuality(
+        families=(),
         false_positive_rate=Share(0.05),
         strict_false_positive_rate=Share(0.01),
         novel_detection=Share(detected),
@@ -633,6 +641,19 @@ def run_outcome(
         unexposed_peer_detection=Share(0.79),
     )
     inspection = InspectionQuality(
+        rounds=(
+            RoundEvidence(
+                index=RoundIndex(0),
+                novel=FlowCount(500),
+                missed=FlowCount(12),
+                inspected_novel=FlowCount(10),
+                inspected=FlowCount(20),
+                quota=FlowCount(20),
+                eligible=FlowCount(400),
+                unsupported=FlowCount(0),
+                absent=FlowCount(0),
+            ),
+        ),
         novel_flows=FlowCount(500),
         missed_malware=Share(missed),
         inspected_malware=Share(0.3),
@@ -642,6 +663,7 @@ def run_outcome(
         mean_budget_violation=Share(0),
         largest_budget_violation=Share(0),
         fpr_audit_error=Share(0.004),
+        projected_fpr_audit_error=Share(0.004),
         quiet_audit_error=MissedShareEstimate(0.001),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),

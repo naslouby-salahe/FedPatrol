@@ -42,10 +42,10 @@ from fedpatrol.federation.setup import (
     set_up_federation,
     standard_options,
 )
-from fedpatrol.paths import every_source_file, prepared_manifest_path, study_report_path
+from fedpatrol.paths import experiment_source_files, prepared_manifest_path, study_report_path
 from fedpatrol.runtime.execution import (
+    experiment_fingerprint,
     file_digest,
-    fingerprint,
     read_record,
     results_bound_to_code,
     reuse,
@@ -268,7 +268,7 @@ def identify_units(units: Sequence[WorkUnit]) -> tuple[UnitInputs, ...]:
 
 @stage
 def complete_units(units: Sequence[WorkUnit]) -> tuple[UnitResult, ...]:
-    with results_bound_to_code(sources_fingerprint(every_source_file())):
+    with results_bound_to_code(sources_fingerprint(experiment_source_files())):
         label = OperationName(complete_unit.__qualname__)
         return run_in_processes(complete_unit, identify_units(units), label)
 
@@ -297,7 +297,7 @@ class StudyRecord(FrozenRecord):
             self.study is study
             and self.plan == plan
             and self.code == code
-            and self.study_config == fingerprint(study_config())
+            and self.study_config == experiment_fingerprint()
             and self.manifests == study_manifests(self.outcomes)
             and all(run.families is plan.families for run in self.outcomes)
         )
@@ -321,6 +321,9 @@ def _fixed_change(setting: Setting) -> OptionChange:
         Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
         Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
         Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
+        Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
+        Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},
+        Setting.SYMMETRIC_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.COMPLEMENTARY_HT},
         Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
         Setting.NO_SPREADING: {RunOption.PURSUIT: PursuitRule.UNSPREAD},
         Setting.DOUBT_SPREADING: {RunOption.PURSUIT: PursuitRule.SECOND_OPINION},
@@ -388,6 +391,9 @@ def study_conditions(study: Study) -> tuple[RunCondition, ...]:
             Setting.MIXTURE_COORDINATION,
             Setting.ENTROPIC_COORDINATION,
             Setting.COORDINATED_PATROL,
+            Setting.NO_MEMORY,
+            Setting.NO_DISCOUNT,
+            Setting.SYMMETRIC_FEEDBACK,
             Setting.NO_SECOND_OPINION,
             Setting.NO_SPREADING,
             Setting.DOUBT_SPREADING,
@@ -527,9 +533,9 @@ def run_study(plan: StudyPlan) -> StudyResult:
 
 @stage
 def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
-    code = sources_fingerprint(every_source_file())
+    code = sources_fingerprint(experiment_source_files())
     result = run_study(plan_study(study, choice))
-    if code != sources_fingerprint(every_source_file()):
+    if code != sources_fingerprint(experiment_source_files()):
         raise DataIntegrityError(f"Source changed while running {study}")
     full_choice = StudyChoice(dataset=None, attack=None, families=choice.families)
     full_plan = plan_study(study, full_choice)
@@ -540,7 +546,7 @@ def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
         study=study,
         plan=full_plan,
         outcomes=merged,
-        study_config=fingerprint(study_config()),
+        study_config=experiment_fingerprint(),
         code=code,
         manifests=study_manifests(merged),
     )

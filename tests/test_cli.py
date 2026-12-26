@@ -11,7 +11,7 @@ from fedpatrol.experiment.gates import GateReports
 from fedpatrol.experiment.studies import StudyChoice, StudyRecord, plan_study
 from fedpatrol.paths import (
     doctor_report_path,
-    every_source_file,
+    experiment_source_files,
     gate_report_path,
     prepared_manifest_path,
     publication_file,
@@ -20,7 +20,7 @@ from fedpatrol.paths import (
     study_report_path,
 )
 from fedpatrol.reporting.catalog import library
-from fedpatrol.runtime.execution import fingerprint, sources_fingerprint
+from fedpatrol.runtime.execution import experiment_fingerprint, sources_fingerprint
 from fedpatrol.types import (
     Attack,
     ConfigurationError,
@@ -99,8 +99,8 @@ class _Recorder:
             study=study,
             plan=plan,
             outcomes=(run_outcome(plan.reference, plan.seeds[0]),),
-            study_config=fingerprint(study_config()),
-            code=sources_fingerprint(every_source_file()),
+            study_config=experiment_fingerprint(),
+            code=sources_fingerprint(experiment_source_files()),
             manifests=(),
         )
 
@@ -146,7 +146,12 @@ def test_experiment_runs_one_study_or_every_matching_study(recorder: _Recorder) 
     assert [study for study, _ in recorder.saved] == list(Study)
     recorder.saved.clear()
     _run("experiment", "--dataset", "nbaiot")
-    assert [study for study, _ in recorder.saved] == [Study.DETECTION]
+    assert [study for study, _ in recorder.saved] == [
+        Study.DETECTION,
+        Study.COMPONENTS,
+        Study.BUDGETS,
+        Study.ROBUSTNESS,
+    ]
 
 
 def test_results_publishes_the_chosen_split(recorder: _Recorder) -> None:

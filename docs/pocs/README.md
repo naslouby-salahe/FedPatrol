@@ -9,14 +9,20 @@ before any change enters `src/fedpatrol/` or `configs/study.yaml`.
 - Write raw JSON outputs only under `outputs/pocs/` (gitignored).
 - Use development validation families only:
   - seeds `1–3` for exploration and design iteration;
-  - seeds `4–10` for unbiased finalist selection;
-  - fresh seeds `31–40` for full development studies after integration;
+  - seeds `4–10` for development selection (previously reused);
+  - seeds `31–40` for full development studies after integration;
   - never touch confirmation seeds `201–230` (test families).
 - Keep CPU-only execution, at most 6 spawned worker processes, and 1 BLAS thread per worker.
 - Record every PoC decision (`retain`, `improve`, `combine`, `reject`, `revisit`) and its exact
   numbers in `docs/research_log.yaml`.
 
-## Registry
+## Current replay
+
+[PoC 12](poc_12_calibration/README.md) compares symmetric and asymmetric calibration on identical validation streams and reconstructs both audit estimators.
+
+## Historical registry
+
+Prior runs and decisions belong to the [archive](../archive/README.md). Check the associated source revision before replay.
 
 | ID | Directory | Hypothesis / Mechanism | Seed Scope | Status |
 |---|---|---|---|---|

@@ -150,12 +150,15 @@ statistics:
     - conformal_deferral
     - score_and_random
     - score_ranking
-  compared_measures: [missed_malware, novel_detection, matched_detection]
+  compared_measures: [missed_malware, novel_detection, matched_detection, false_positive_rate, quiet_audit_error, fpr_audit_error, projected_fpr_audit_error]
 reporting:
   paper_measures:
     missed_malware: Missed malware
     novel_detection: Detection at site threshold
     matched_detection: Detection at matched 5% false positives
+    quiet_audit_error: Quiet malware audit error
+    fpr_audit_error: False positive audit error
+    projected_fpr_audit_error: Projected false positive audit error
     false_positive_rate: False positive rate
     largest_budget_violation: Largest budget violation
   dataset_labels:
@@ -198,7 +201,10 @@ reporting:
     mixture_coordination: Mixture coordination
     entropic_coordination: Entropic coordination
     coordinated_patrol: Coordinated patrol
-    no_second_opinion: No second opinion
+    no_memory: No verdict memory
+    no_discount: No alert discount
+    symmetric_feedback: Symmetric feedback
+    no_second_opinion: Shared model only
     no_spreading: No spreading of doubtful flows
     doubt_spreading: Doubt spreading without priority selection
     global_ood: Global novelty distance
@@ -358,8 +364,8 @@ experiments:
         centralized_network, centralized_trees]
       confirmation_seeds: 30
     components:
-      datasets: [ton_iot, gotham]
-      attacks: [opportunistic, camouflage, boundary]
+      datasets: [ton_iot, nbaiot, gotham]
+      attacks: [opportunistic, camouflage, boundary, informed_boundary]
       methods: [fedpatrol]
       confirmation_seeds: 10
     heterogeneity:
@@ -368,12 +374,12 @@ experiments:
       methods: [fedpatrol, planned_patrol, local_patrol, random_patrol]
       confirmation_seeds: 10
     budgets:
-      datasets: [ton_iot, gotham]
+      datasets: [ton_iot, nbaiot, gotham]
       attacks: [camouflage]
       methods: [fedpatrol, planned_patrol, local_patrol, random_patrol]
       confirmation_seeds: 15
     robustness:
-      datasets: [ton_iot, gotham]
+      datasets: [ton_iot, nbaiot, gotham]
       attacks: [camouflage]
       methods: [fedpatrol, planned_patrol, local_patrol, random_patrol, conformal_deferral, score_ranking]
       confirmation_seeds: 15
@@ -390,7 +396,7 @@ experiments:
   conditions:
     concentrations: [0.1, 0.5, 2, 50]
     mixed_sites: 8
-    budgets: [0.02, 0.03, 0.05, 0.10]
+    budgets: [0.01, 0.02, 0.03, 0.05, 0.10]
     budget_spread: 0.3
     verdict_delays: [1, 3]
     wrong_verdicts: [0.05, 0.10]
