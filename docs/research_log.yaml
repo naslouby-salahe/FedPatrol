@@ -1,7 +1,7 @@
 execution_state:
   active_phase: priority_1_complete_ready_for_confirmation_if_requested
   status: completed
-  updated_at: '2026-12-26T01:00:00Z'
+  updated_at: '2026-12-26T01:04:00Z'
   workspace_rules:
     modify_src_or_study_yaml: false
     poc_directory: docs/pocs
@@ -1602,20 +1602,28 @@ execution_state:
           lo_bytes: 0
           max_viol: 0.0
       confirmation_seeds_201_230: UNTOUCHED
+    commit: a39cae2
 overview:
-  date: '2026-12-25'
-  status: superseded_by_execution_state_stage_2b
-  note: Updated post-Stage-2B snapshot (see execution_state.stage_2b_validation_seeds_31_40 for exact
-    metrics). Earlier pre-Stage-2A snapshot (seeds 11-20 planned_patrol and partial components) is preserved
-    in git history.
+  date: '2026-12-26'
+  status: superseded_by_execution_state_priority_1
+  note: Updated post-Priority-1 snapshot (see execution_state.stage_2b_validation_seeds_31_40 and execution_state.priority_1_integration
+    for exact metrics). Earlier snapshots are preserved in git history.
   method_now: Exact per-window Stage-2 quotas (max_viol=0.0000). 85% pursuit uses PRIORITY_CLUSTERED (hot_share=0.35,
-    spread_share=0.67) with shared boundary uncertainty, local-manifold OOD, and signed local-minus-global
-    second opinion; 15% same-rate patrol with positive floor. Eval-only COMPLEMENTARY_HT pooled ratio-of-means
-    target adjustment (kappa=1.0, [0.005, 0.15]).
+    spread_share=0.67) with shared boundary uncertainty, LOCAL_MANIFOLD OOD, signed local-minus-global
+    second opinion, and site_cap_1_min_2 hot-cell quorum (largest_site_count=1.0, fewest_malicious=2.0);
+    15% same-rate patrol with positive floor. Eval-only COMPLEMENTARY_HT pooled ratio-of-means target
+    adjustment (kappa=1.0, [0.005, 0.15]).
   results_of_current_method:
   - All 7 validation studies complete on fresh development seeds 31-40 (6,060 runs, 0 missing).
-  - Added faithful exact-budget CELEST, FedMADS, and IFAL comparators alongside LoGo, KAFAL, planned_patrol,
-    and others.
+  - Added faithful exact-budget CELEST, FedMADS, IFAL, and zero-traffic standalone local_only comparators
+    alongside LoGo, KAFAL, planned_patrol, and others.
+  - 'PoC-07 (dev seeds 4-10): site_cap_1_min_2 cut byz_all missed_malware -24.2% (0.0248 -> 0.0188, 19W-5L-18T)
+    with clean delta +0.0007 (within 0.001 gate).'
+  - 'PoC-08 (dev seeds 4-10): quiet-malware risk-audit bias -3.0% for fedpatrol vs -37.8% to -85.3% for
+    deterministic FAL selectors; honest local_only split shows fedpatrol leading unexposed_peer TPR on
+    ton_iot/nbaiot/edge_iiot while local_only leads gotham and attacked_site TPR.'
+  - DuckDB worker RLIMIT_DATA clamp integrated (1.0 GiB under 2 GiB worker cap, preserve_insertion_order=true)
+    and verified without OOM; 10/10 quality gates green (1,180 passed, 98.89% branch coverage).
   - Confirmation seeds 201-230 (test families) remain untouched.
 changes:
 - id: scaler_from_site_summaries
