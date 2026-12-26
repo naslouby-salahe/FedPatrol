@@ -104,8 +104,9 @@ def test_a_stored_outcome_with_a_bad_value_or_field_is_rejected(damage: tuple[st
 def test_only_swept_settings_take_a_level(setting: Setting) -> None:
     level = Measurement(0) if setting in SWEPT else None
     assert RunCondition(setting=setting, level=level).level == level
+    invalid = None if setting in SWEPT else Measurement(0)
     with pytest.raises(ValidationError, match="cannot have the level"):
-        _ = RunCondition(setting=setting, level=None if setting in SWEPT else Measurement(0))
+        _ = RunCondition(setting=setting, level=invalid)
 
 
 WORM = FamilyName("worm")
@@ -207,8 +208,9 @@ def test_operating_thresholds_ignore_test_and_malicious_scores() -> None:
     ],
 )
 def test_missing_scores_are_rejected(changes: dict[str, np.ndarray]) -> None:
+    invalid = dataclasses.replace(site(), **changes)
     with pytest.raises(InvalidValueError):
-        measure_detection([dataclasses.replace(site(), **changes)])
+        measure_detection([invalid])
 
 
 def test_detection_needs_a_site() -> None:
@@ -365,7 +367,7 @@ def test_bootstrap_interval_agrees_with_direct_resampling() -> None:
 
 def test_bootstrap_interval_of_equal_values_has_no_width() -> None:
     interval = bootstrap_interval(np.full(10, 0.3))
-    assert (interval.lower, interval.upper) == pytest.approx((0.3, 0.3))
+    assert (interval.lower, interval.upper) == (0.3, 0.3)
 
 
 def test_a_comparison_reports_paired_numbers_and_wins_and_losses_alike() -> None:
@@ -377,7 +379,8 @@ def test_a_comparison_reports_paired_numbers_and_wins_and_losses_alike() -> None
         }
     )
     first, second = compare_treatments(small_plan(seeds=(1, 2, 3, 4)), runs, MISSED, ())
-    assert (first.contrast.comparator, second.contrast.comparator) == tuple(map(unchanged, PATROLS))
+    actual = (first.contrast.comparator, second.contrast.comparator)
+    assert actual == tuple(map(unchanged, PATROLS))
     assert first.seeds == (1, 2, 3, 4)
     assert first.difference == pytest.approx(-0.08)
     assert second.difference == pytest.approx(0.08)
@@ -531,10 +534,12 @@ def test_variants_are_compared_with_the_unchanged_method() -> None:
 
 
 def test_variants_need_the_unchanged_method_and_a_study_needs_its_reference() -> None:
+    variants = _variant_plan()
     with pytest.raises(ConfigurationError, match="lacks the unchanged"):
-        _changed(_variant_plan(), conditions=(NO_SHARING,))
+        _changed(variants, conditions=(NO_SHARING,))
+    plan = small_plan()
     with pytest.raises(ConfigurationError, match="does not run"):
-        _changed(small_plan(), reference=Method.LOGO)
+        _changed(plan, reference=Method.LOGO)
 
 
 def test_methods_are_compared_within_their_own_condition() -> None:
@@ -595,8 +600,9 @@ def test_rank_metrics_match_reference_with_shared_ties_and_unbalanced_classes() 
         assert quality.precision_quality == pytest.approx(
             average_precision_score(labels, scores), abs=1e-14
         )
+    invalid = dataclasses.replace(site(), test_scores=np.array([np.nan]))
     with pytest.raises(InvalidValueError, match="finite"):
-        measure_detection([dataclasses.replace(site(), test_scores=np.array([np.nan]))])
+        measure_detection([invalid])
 
 
 def test_exact_tied_probabilities_at_study_sizes() -> None:

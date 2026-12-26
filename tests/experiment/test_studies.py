@@ -147,8 +147,9 @@ def test_data_that_changed_during_the_study_are_refused(monkeypatch: pytest.Monk
     prepared = small_dataset()
     digest = _use(monkeypatch, prepared)
     prepared.sites[0].stream[0, 0] += 1
+    inputs = unit_inputs(_unit(), digest)
     with pytest.raises(DataIntegrityError, match="changed while"):
-        compute_unit(unit_inputs(_unit(), digest))
+        compute_unit(inputs)
 
 
 def test_one_changed_flow_or_setting_changes_the_cache_key() -> None:
@@ -210,8 +211,9 @@ def test_only_mixed_sites_are_drawn_again_for_every_seed(monkeypatch: pytest.Mon
         dataset=Dataset.TON_IOT, concentration=Concentration(0.5), site_count=SiteCount(8)
     )
     for layout in (LAYOUT, mixed):
+        inputs = unit_inputs(_unit(seed=3, layout=layout), FileDigest("other"))
         with pytest.raises(DataIntegrityError):
-            compute_unit(unit_inputs(_unit(seed=3, layout=layout), FileDigest("other")))
+            compute_unit(inputs)
     assert seeds == [study_config().experiments.development_seeds[0], 3]
 
 
@@ -237,8 +239,9 @@ def test_an_interrupted_study_computes_only_what_is_missing(
     _ = _use(monkeypatch, small_dataset())
     monkeypatch.setattr(studies, "run_in_processes", _one_by_one)
     wanted = [_unit(1), _unit(2)]
+    invalid = _unit(options=run_options(dishonest_sites=99))
     with pytest.raises(InvalidValueError, match="99 dishonest"):
-        complete_units([_unit(1), _unit(options=run_options(dishonest_sites=99)), _unit(2)])
+        complete_units([wanted[0], invalid, wanted[1]])
     assert _units_computed() == 1
     assert [result.unit for result in complete_units(wanted)] == wanted
     assert _units_computed() == 2
@@ -318,7 +321,9 @@ def test_only_concentration_and_site_count_change_the_layout(setting: Setting) -
     layout = condition_layout(Dataset.TON_IOT, _condition(setting))
     expected = {Setting.CONCENTRATION: (0.5, 8), Setting.SITE_COUNT: (None, 12)}
     assert layout.dataset is Dataset.TON_IOT
-    assert (layout.concentration, layout.site_count) == expected.get(setting, (None, None))
+    concentration, count = expected.get(setting, (None, None))
+    assert layout.concentration == concentration
+    assert layout.site_count == count
 
 
 def test_every_setting_is_used_by_some_study() -> None:

@@ -2,7 +2,6 @@ import math
 from collections.abc import Sequence
 from dataclasses import (
     dataclass,
-    replace,
 )
 
 import numpy as np
@@ -191,8 +190,10 @@ def _narrow(search: _Search, margins: ScoreVector, middle: BlendVector) -> _Sear
     if not len(search.rows):
         return search
     detected = margins >= 0
-    return replace(
-        search,
+    return _Search(
+        rows=search.rows,
+        malicious=search.malicious,
+        partners=search.partners,
         too_little=np.where(detected, middle, search.too_little),
         enough=np.where(detected, search.enough, middle),
     )

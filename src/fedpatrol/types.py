@@ -125,6 +125,9 @@ class Percent(NonNegativeFloat):
 class Share(NonNegativeFloat):
     highest: ClassVar[float] = 1
 
+    def of(self, count: NonNegativeInt) -> NonNegativeFloat:
+        return NonNegativeFloat(self * count)
+
 
 class BudgetShare(Share):
     pass

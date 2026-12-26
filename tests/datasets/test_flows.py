@@ -124,8 +124,9 @@ def test_the_four_parts_are_disjoint_ordered_and_complete() -> None:
 
 
 def test_repeated_flows_never_reach_two_parts() -> None:
+    site, flows = SiteName("a"), np.repeat(numbered(0, 100), 2, axis=0)
     with pytest.raises(DataIntegrityError, match="share flows"):
-        split_site(SiteName("a"), np.repeat(numbered(0, 100), 2, axis=0))
+        split_site(site, flows)
 
 
 def test_a_site_with_too_few_unique_flows_is_dropped_and_logged() -> None:
@@ -136,8 +137,9 @@ def test_a_site_with_too_few_unique_flows_is_dropped_and_logged() -> None:
 
 
 def test_a_dataset_without_usable_sites_is_rejected() -> None:
+    source = traffic({"small": numbered(0, 10)}, {})
     with pytest.raises(DataIntegrityError, match="No site"):
-        assemble(traffic({"small": numbered(0, 10)}, {}))
+        assemble(source)
 
 
 def test_a_site_never_holds_more_than_the_configured_flows() -> None:

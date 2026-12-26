@@ -67,6 +67,27 @@ SPECS: dict[str, PoolSpec] = {
 }
 
 
+def _spread_remainder(
+    selected: SelectionMask,
+    priority: FloatArr,
+    local: FlowScores | None,
+    allocation: tuple[int, float, np.random.Generator],
+) -> SelectionMask:
+    remaining, share, generator = allocation
+    spread = 0 if local is None else round(share * remaining)
+    greedy = remaining - spread
+    if greedy > 0:
+        available = np.flatnonzero(~selected)
+        selected[available[np.argsort(-priority[available], kind="stable")[:greedy]]] = True
+    if local is not None and spread > 0:
+        left = np.flatnonzero(~selected)
+        seed = int(generator.integers(np.iinfo(np.int32).max).item())
+        doubted = FlowScores(local.logits[left], local.embeddings[left])
+        picked = poc1._cluster_pick(doubted, priority[left], spread, seed)  # noqa: SLF001
+        selected[left[picked]] = True
+    return selected
+
+
 def _select_pool_pursuit(
     spec: PoolSpec,
     view: object,
@@ -104,17 +125,7 @@ def _select_pool_pursuit(
     if rem <= 0 or len(avail) == 0:
         return selected
     if spec.pool_mult <= 0.0 or local is None:
-        spread = 0 if local is None else round(spec.spread_share * rem)
-        greedy = rem - spread
-        if greedy > 0:
-            selected[avail[np.argsort(-prio[avail], kind="stable")[:greedy]]] = True
-        if local is not None and spread > 0:
-            left = np.flatnonzero(~selected)
-            seed_val = int(generator.integers(np.iinfo(np.int32).max).item())
-            doubted = FlowScores(local.logits[left], local.embeddings[left])
-            picked = poc1._cluster_pick(doubted, prio[left], spread, seed_val)  # noqa: SLF001
-            selected[left[picked]] = True
-        return selected
+        return _spread_remainder(selected, prio, local, (rem, spec.spread_share, generator))
     # Priority-gated top-pool clustering: keep top `pool_mult * rem` flows by unified priority.
     cap = min(len(avail), max(rem, round(spec.pool_mult * rem)))
     pool = avail[np.argsort(-prio[avail], kind="stable")[:cap]]

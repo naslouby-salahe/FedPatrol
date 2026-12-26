@@ -1,10 +1,14 @@
 quality_follow_up:
   date: '2026-12-26'
-  status: local_checks_passed
+  status: implemented_and_locally_verified
   evidence: GitHub Actions passed for 73a9e0e. The preceding run on 6e13452 failed a bitwise cross-shape comparison with maximum absolute logit difference 1.78813934e-7.
   correction: Require exact replay of identical batches and use existing numerical tolerances against singleton scoring. Cover repeated lengths with distinct inputs, interleaved groups and empty batches.
   verification: All quality gates passed with 1167 tests and 98.17% coverage. Focused tests also passed under AVX2 and compatible MKL modes. Confirmation untouched.
-  next_step: Check the analysis for the pushed revision after aligning SonarQube Cloud visibility with the public repository.
+  sonar: Public scan of 3e76787 reported 28 findings. Isolated raising calls, clarified assertions, made record construction and fractional counts explicit, renamed the worker argument and factored the PoC allocation.
+  scanner: Declared Python 3.12 and the tests directory for automatic cloud analysis. All tracked source, configuration, documentation and results paths remain in scope.
+  profiling: The catalog coverage test timed out under concurrent load. For 200 constant vectors of ten values, returning the exact zero-width interval reduced best-of-three time from 30.06 ms to 0.88 ms and removed endpoint rounding. A nonconstant control retained [0.27, 0.63].
+  parity: All 60 synthetic selection masks matched the original across six variants, five quotas and both local-model states.
+  next_step: Verify the main branch cloud gate for each push. Keep the reserved evaluation locked.
 bounded_review:
   date: '2026-12-26'
   status: completed

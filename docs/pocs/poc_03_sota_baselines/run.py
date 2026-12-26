@@ -35,6 +35,7 @@ from fedpatrol.types import Method, Quota, Seed  # noqa: E402
 FloatArr = NDArray[np.float64]
 IntArr = NDArray[np.int64]
 
+PATCH_MODULE = "docs.pocs.poc_03_sota_baselines.run"
 PROB_FLOOR = 1e-5
 _IF_CACHE: dict[int, object] = {}
 _SHARED_EMB_CACHE: dict[int, FloatArr] = {}
@@ -207,25 +208,25 @@ def main() -> None:
         PocVariant(
             name="celest",
             method=Method.SCORE_RANKING,
-            patch_module="docs.pocs.poc_03_sota_baselines.run",
+            patch_module=PATCH_MODULE,
             patch_name="celest",
         ),
         PocVariant(
             name="fedmads",
             method=Method.KAFAL,
-            patch_module="docs.pocs.poc_03_sota_baselines.run",
+            patch_module=PATCH_MODULE,
             patch_name="fedmads",
         ),
         PocVariant(
             name="fedmads_z",
             method=Method.KAFAL,
-            patch_module="docs.pocs.poc_03_sota_baselines.run",
+            patch_module=PATCH_MODULE,
             patch_name="fedmads_z",
         ),
         PocVariant(
             name="ifal",
             method=Method.LOGO,
-            patch_module="docs.pocs.poc_03_sota_baselines.run",
+            patch_module=PATCH_MODULE,
             patch_name="ifal",
         ),
     ]

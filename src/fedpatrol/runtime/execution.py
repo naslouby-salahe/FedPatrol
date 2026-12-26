@@ -312,7 +312,7 @@ def monitored_resources() -> Generator[None]:
 @dataclass(frozen=True, slots=True)
 class _Task[Item, Result]:
     operation: Callable[[Item], Result]
-    item: Item
+    argument: Item
     study: FileDigest
     code: FileDigest | None
 
@@ -343,7 +343,7 @@ def _run_task[Item, Result](task: _Task[Item, Result]) -> Result:
         raise ConfigurationError("The study configuration changed while the run was in progress")
     _limit_memory()
     with timings_sent_to_parent(), results_bound_to_code(task.code):
-        return task.operation(task.item)
+        return task.operation(task.argument)
 
 
 @stage

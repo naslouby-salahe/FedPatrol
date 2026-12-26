@@ -93,8 +93,9 @@ def test_record_is_written_into_a_new_directory(tmp_path: Path) -> None:
     write_record(target, _Note(dataset=FileName("first")))
     assert read_record(target, _Note).dataset == "first"
     assert list(target.parent.iterdir()) == [target]
+    absent = target.with_name("absent.json")
     with pytest.raises(DataIntegrityError, match="Cannot read"):
-        _ = read_record(target.with_name("absent.json"), _Note)
+        _ = read_record(absent, _Note)
 
 
 def test_failed_write_keeps_the_first_record_and_leaves_no_partial_file(
@@ -261,8 +262,9 @@ def test_an_interrupted_write_is_never_taken_for_a_result(
 
     with monkeypatch.context() as patch:
         patch.setattr(Path, "replace", stop)
+        inputs = _inputs()
         with pytest.raises(KeyboardInterrupt):
-            reuse_arrays(STAGE, _inputs(), counter.arrays)
+            reuse_arrays(STAGE, inputs, counter.arrays)
     path = cached_arrays_path(STAGE, fingerprint(_inputs()))
     assert not list(path.parent.iterdir())
     path.with_name(f"{path.name}.123.partial").write_bytes(b"half")

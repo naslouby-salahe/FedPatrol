@@ -5,7 +5,6 @@ from collections.abc import (
 )
 from dataclasses import (
     dataclass,
-    replace,
 )
 
 import numpy as np
@@ -106,7 +105,7 @@ def _draw_malicious(
     families: Sequence[FlowMatrix], share: Share, budget: FlowCount, generator: np.random.Generator
 ) -> FlowMatrix:
     available = sum(len(flows) for flows in families)
-    return _draw_evenly(families, FlowCount(min(round(share * budget), available)), generator)
+    return _draw_evenly(families, FlowCount(min(round(share.of(budget)), available)), generator)
 
 
 def _draw_evenly(
@@ -328,7 +327,7 @@ def _pursue_and_patrol(
     chosen = patrol_window(split, weights, settings.baselines.coverage_floor_share, generator)
     seen, first_flow = np.unique(weights[split.patrolled_cells], return_index=True)
     applied = chosen.inclusion[~split.pursued][first_flow]
-    return replace(chosen, cell_rates=np.interp(weights, seen, applied))
+    return Selection(chosen.mask, chosen.inclusion, np.interp(weights, seen, applied))
 
 
 def _local_view(method: Method, view: WindowView) -> FlowScores:

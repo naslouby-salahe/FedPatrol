@@ -510,6 +510,9 @@ def _resample_weights(size: ItemCount, resamples: ResampleCount, seed: Seed) -> 
 
 
 def bootstrap_interval(values: MeasureVector) -> Interval:
+    if np.ptp(values) == 0:
+        value = Measurement(np.min(values))
+        return Interval(lower=value, upper=value)
     settings = study_config().statistics
     weights = _resample_weights(
         ItemCount(values.size), settings.resamples, settings.resampling_seed

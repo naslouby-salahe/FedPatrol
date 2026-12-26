@@ -229,7 +229,7 @@ class InspectionRound:
 
 
 def site_quota(budget: BudgetShare, flows: FlowCount) -> Quota:
-    allowed = budget * flows
+    allowed = budget.of(flows)
     nearest = round(allowed)
     return Quota(nearest if math.isclose(allowed, nearest) else math.floor(allowed))
 

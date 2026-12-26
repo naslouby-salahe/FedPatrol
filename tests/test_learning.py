@@ -121,8 +121,9 @@ def test_unchanged_updates_keep_the_current_model() -> None:
 
 
 def test_averaging_needs_flows() -> None:
+    models, sizes = moved(1), sizes_of(0)
     with pytest.raises(InvalidValueError, match="at least one flow"):
-        average_models(moved(1), sizes_of(0))
+        average_models(models, sizes)
 
 
 def numbered(start: int, labels: list[bool]) -> Verdicts:
@@ -183,8 +184,9 @@ def test_sampling_depends_only_on_the_seed() -> None:
         buffer.add(numbered(0, [False] * 4000))
         return {float(number) for number in buffer.contents().flows.flat}
 
-    assert kept(0) == kept(0)
-    assert kept(0) != kept(1)
+    first = kept(0)
+    assert kept(0) == first
+    assert kept(1) != first
 
 
 def flows_of(count: int) -> FlowMatrix:
@@ -246,8 +248,9 @@ def test_batched_scores_match_scoring_alone(counts: tuple[int, ...]) -> None:
 
 
 def test_every_model_needs_its_own_flows() -> None:
+    models, flows = fresh_models(2), [flows_of(4)]
     with pytest.raises(InvalidValueError, match="2 models cannot score 1"):
-        score_batch(fresh_models(2), [flows_of(4)])
+        score_batch(models, flows)
 
 
 def test_empty_model_batch_returns_no_scores() -> None:
@@ -446,8 +449,9 @@ def test_too_few_verdicts_leave_the_model_unchanged() -> None:
 
 
 def test_every_model_needs_its_own_job() -> None:
+    models, jobs, plan = fresh_models(2), jobs_of((10,)), training_plan()
     with pytest.raises(InvalidValueError, match="2 models cannot take 1"):
-        train_batch(fresh_models(2), jobs_of((10,)), training_plan())
+        train_batch(models, jobs, plan)
 
 
 def test_a_stronger_pull_keeps_the_model_closer_to_its_start() -> None:

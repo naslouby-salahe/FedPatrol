@@ -259,8 +259,9 @@ def test_the_references_inspect_nothing_or_everything() -> None:
 
 @pytest.mark.parametrize("method", [Method.FEDPATROL, Method.CENTRALIZED_TREES])
 def test_methods_without_a_window_rule_are_rejected(method: Method) -> None:
+    view = _window(50)
     with pytest.raises(InvalidValueError, match="no rule"):
-        _select(method, _window(50), 5)
+        _select(method, view, 5)
 
 
 def test_score_ranking_takes_the_highest_scores() -> None:
@@ -304,8 +305,9 @@ def test_disagreement_between_local_and_shared_models_is_inspected() -> None:
 
 @pytest.mark.parametrize("method", [Method.KAFAL, Method.LOGO, Method.FEDMADS, Method.IFAL])
 def test_local_models_are_required(method: Method) -> None:
+    view = replace(_window(50), local=None)
     with pytest.raises(InvalidValueError, match="trained at the site"):
-        _select(method, replace(_window(50), local=None), 5)
+        _select(method, view, 5)
 
 
 def test_clustering_uses_one_cluster_for_each_inspection() -> None:

@@ -514,7 +514,7 @@ def open_stream(
 
 
 def present_sites(sites: SiteCount, dropout: Share, generator: np.random.Generator) -> SiteMask:
-    return generator.permutation(sites) >= round(dropout * sites)
+    return generator.permutation(sites) >= round(dropout.of(sites))
 
 
 def claims_in_attacked_cells(

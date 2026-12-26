@@ -2,7 +2,6 @@ import math
 from array import array
 from dataclasses import (
     dataclass,
-    replace,
 )
 
 import numpy as np
@@ -255,7 +254,9 @@ def plan_patrol(problem: PatrolProblem, rule: CoordinationRule) -> PatrolPlan:
         reply = _reply_to_log_escape(_sum_groups(_reported_credit(flat, problem), federation))
         return PatrolPlan(flat, reply.mixes.ravel(), Objective(np.max(reply.objectives)))
     if rule is CoordinationRule.UNCOORDINATED:
-        honest = replace(problem, overclaiming=np.zeros_like(problem.overclaiming))
+        honest = PatrolProblem(
+            problem.profiles, problem.budgets, problem.strength, np.zeros_like(problem.overclaiming)
+        )
         found = _iterate(honest, rule, np.ones_like(federation, shape=len(problem.budgets)))
         credit = coverage_credit(found.rates, problem.strength)
         reply = _reply_to_log_escape(_sum_groups(credit, federation))
