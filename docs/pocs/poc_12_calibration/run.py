@@ -16,8 +16,8 @@ from fedpatrol.types import Attack, CalibrationRule, Dataset, FamilySplit, Metho
 
 def compare(runs: list[rounds.FederatedRun]) -> None:
     control, candidate = runs
-    if candidate.request.options.calibration != CalibrationRule.ASYMMETRIC:
-        raise ValueError("Expected asymmetric feedback in the standard configuration")
+    if candidate.request.options.calibration != CalibrationRule.CURVED:
+        raise ValueError("Expected curved feedback in the standard configuration")
     control.desk.calibration = DeploymentCalibration(
         CalibrationRule.COMPLEMENTARY_HT, control.setup.site_count
     )
@@ -28,7 +28,7 @@ def replay(cell: Cell) -> None:
     code = sources_fingerprint(every_source_file())
     start = perf_counter()
     result = paired_runs(
-        cell, code, dict.fromkeys(("symmetric", "asymmetric"), Method.FEDPATROL), compare
+        cell, code, dict.fromkeys(("symmetric", "curved"), Method.FEDPATROL), compare
     )
     result.update(
         dataset=cell.dataset,
@@ -37,7 +37,7 @@ def replay(cell: Cell) -> None:
         split=FamilySplit.VALIDATION,
         paired_seconds=perf_counter() - start,
     )
-    control, candidate = result["rows"]["symmetric"], result["rows"]["asymmetric"]
+    control, candidate = result["rows"]["symmetric"], result["rows"]["curved"]
     for metric in (
         "missed_malware",
         "matched_detection",

@@ -7,3 +7,5 @@ Use the [current manuscript plan](../manuscript/README.md) and [publication guid
 The development log through revision `74a35df` is preserved in [development-74a35df.yaml](development-74a35df.yaml). The [active log](../research_log.yaml) identifies the current paired pilot.
 
 [Development through 6d83029](development-6d83029.yaml) predates the benign-distance check and score-assisted audit. In particular, its additional false-alarm counts are obsolete.
+
+[Development through ce6a4c8](development-ce6a4c8.yaml) predates local distance scoring and curved deployment feedback. Its prior matched detection estimates are superseded.

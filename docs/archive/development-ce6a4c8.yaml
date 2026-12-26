@@ -1,0 +1,67 @@
+development:
+  status: Reused validation families and seeds. Exclude all pilot estimates from manuscript results.
+  history: docs/archive/development-6d83029.yaml
+  protocols:
+    paired: docs/pocs/poc_14_operating_point/README.md
+    comparators: docs/pocs/poc_15_comparators/README.md
+    design: Three primary datasets, camouflage and informed boundary, 20 rounds, 5% inspection. Explore 1–3, screen 4–6, replay 7–10. No confirmation.
+    paired_control: Reconstruct scientific settings of 74a35df in the current simulator. Disable additional alerts and checkpoint adjustment.
+    changes_since_6d83029: Check additional alarms against benign bootstrap and calibration pools. Compute a score-assisted audit on the same inspection decisions. Preserve raw and projected audits.
+  filter_selection:
+    rule: Require minimum smoothed distance to either benign pool above half the smoothed distance to the nearest malicious verdict. Apply only after the existing affinity check. Require fewer extra false alerts with no loss of new novel coverage.
+    columns: [previous_false_alarms, retained_false_alarms, previous_novel_recoveries, retained_novel_recoveries]
+    seeds_1_to_3: [164, 104, 23, 23]
+    seeds_4_to_6: [226, 202, 21, 21]
+    seeds_7_to_10: [286, 223, 30, 30]
+    decision: Retain. Paired end-to-end runs on 7–10 matched the passive screen in each case. Relative to 6d83029, matched detection and misses were unchanged. Stream FPR fell from 5.17045% to 5.16568%. N-BaIoT held-out FPR rose from 3.15104% to 3.17188%.
+  audit_selection:
+    rule: For alerts only, subtract an inverse-weighted verdict residual correction from predicted benign count, then project to the feasible interval. Predict malicious when the model score exceeds the site threshold by more than four logit units. Retain projected quiet mass. Require at least 15% lower overall mean error and lower error per dataset on each subsequent screen.
+    columns_pp: [projected, assisted]
+    before_filter_seeds_1_to_3: [0.15345, 0.06049]
+    before_filter_seeds_4_to_6: [0.13052, 0.06486]
+    before_filter_seeds_7_to_10: [0.14428, 0.06112]
+    after_filter_seeds_7_to_10:
+      ton_iot: [0.14618, 0.08419]
+      nbaiot: [0.19507, 0.06884]
+      gotham: [0.09161, 0.03033]
+    decision: Keep as a separate diagnostic. Gotham informed boundary worsened from 0.03459 to 0.03656 pp. This is an estimator comparison within the same policy. The new estimator also benefits the paired control.
+  rejected:
+    - Tighter affinity cutoffs retained only four of 23 novel recoveries in exploration.
+    - Bounds using inspected counts and ratio alternatives reduced projected error by at most 0.00020 pp on seeds 1–3, below the 0.005 pp minimum.
+    - Site-specific checkpoint weighting raised mean matched detection by 0.033 pp but reduced pooled TON-IoT detection by 1.652 pp on seeds 4–6.
+  paired_replay:
+    checks: 24 cases on seeds 7–10. Identical inspection masks, quotas and final weights. Each arm used 69600 inspection slots. The current arm raised 1180 additional alerts including 223 benign flows and 30 novel flows otherwise missed.
+    columns_percent: [missed, matched, held_out_fpr, stream_fpr, site_detection, weakest_family_detection]
+    overall:
+      control: [7.5299, 94.8840, 4.7037, 5.1485, 94.0590, 90.2474]
+      current: [7.2184, 95.0679, 4.4681, 5.1657, 94.2358, 90.5951]
+    ton_iot:
+      control: [9.4963, 88.5355, 4.0209, 4.9150, 87.6293, 78.3622]
+      current: [9.3078, 89.0884, 4.0145, 4.9270, 88.1841, 79.4018]
+    nbaiot:
+      control: [9.2942, 99.7701, 3.0486, 4.7096, 98.7052, 99.6871]
+      current: [8.8282, 99.7705, 3.1719, 4.7452, 98.6998, 99.6940]
+    gotham:
+      control: [3.7991, 96.3465, 7.0417, 5.8208, 95.8426, 92.6930]
+      current: [3.5192, 96.3448, 6.2179, 5.8248, 95.8234, 92.6895]
+    audit_errors_pp:
+      columns: [raw, projected, assisted, quiet]
+      control: [0.21440, 0.14227, 0.05911, 0.06052]
+      current: [0.21774, 0.14428, 0.06112, 0.05953]
+  comparator_replay:
+    checks: Every FedPatrol record for the 24 paired cases reproduced exactly with three competing methods. Each case has the same cumulative novel arrival counts, eligible flows and inspection quotas by round across methods.
+    columns_percent: [missed, matched, held_out_fpr, stream_fpr]
+    fedpatrol: [7.2184, 95.0679, 4.4681, 5.1657]
+    logo: [9.4476, 95.3161, 5.8390, 5.1708]
+    local_patrol: [18.1640, 93.8766, 6.1580, 5.1321]
+    score_ranking: [29.4795, 88.6649, 6.5714, 5.0176]
+    missed_percent_by_scenario:
+      columns: [fedpatrol, logo, local_patrol, score_ranking]
+      ton_iot_camouflage: [3.240, 6.626, 16.027, 23.145]
+      ton_iot_informed_boundary: [15.375, 17.484, 33.819, 48.045]
+      nbaiot_camouflage: [0.124, 0.124, 0.681, 0.186]
+      nbaiot_informed_boundary: [17.532, 18.574, 32.026, 39.856]
+      gotham_camouflage: [0.638, 3.615, 4.703, 11.433]
+      gotham_informed_boundary: [6.401, 10.263, 21.727, 54.212]
+    interpretation: Fewer misses than LoGo in 15 cases, ties in four, more in five. LoGo had higher mean matched detection. LoGo and score ranking gave zero selection probability to about 95% of traffic, limiting interpretation of their audit errors.
+  limits: TON-IoT fixed-workload evader detection fell from 73.21% to 72.16% relative to the paired control. Gotham informed-boundary FPR remains 7.53%. Missed-malware gains coexist with increased operator workload. No inference from four reused seeds.

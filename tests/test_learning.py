@@ -47,6 +47,7 @@ from fedpatrol.types import (
 )
 from tests.support import (
     FEATURES,
+    REPOSITORY_STUDY,
     WITHOUT_DROPOUT,
     advance,
     forward,
@@ -626,9 +627,15 @@ def test_proximal_training_learns_from_partial_verdicts() -> None:
     assert gap(after) > gap(before) + 1
 
 
-def test_asymmetric_feedback_only_doubles_overshoot() -> None:
-    calibration = DeploymentCalibration(CalibrationRule.ASYMMETRIC, SiteCount(2))
-    for site, count in enumerate((6, 4)):
+@pytest.mark.parametrize(
+    ("rule", "overshoot"),
+    [(CalibrationRule.ASYMMETRIC, 0.03), (CalibrationRule.CURVED, 0.026)],
+)
+def test_feedback_adjusts_only_overshoot_after_clamping(
+    rule: CalibrationRule, overshoot: float
+) -> None:
+    calibration = DeploymentCalibration(rule, SiteCount(5))
+    for site, count in enumerate((6, 4, 5, 10)):
         calibration.update(
             SiteIndex(site),
             RoundFeedback(
@@ -638,4 +645,22 @@ def test_asymmetric_feedback_only_doubles_overshoot() -> None:
                 reported=np.zeros(100, dtype=np.bool_),
             ),
         )
-    assert calibration.target_rates() == pytest.approx((0.03, 0.06))
+    assert calibration.target_rates() == pytest.approx((overshoot, 0.06, 0.05, 0.005, 0.05))
+
+
+def test_curved_feedback_handles_a_zero_nominal_rate() -> None:
+    write_study_config(
+        REPOSITORY_STUDY.replace("false_positive_rate: 0.05", "false_positive_rate: 0")
+    )
+    calibration = DeploymentCalibration(CalibrationRule.CURVED, SiteCount(2))
+    calibration.update(
+        SiteIndex(0),
+        RoundFeedback(
+            alerted=np.ones(10, dtype=np.bool_),
+            inspected=np.zeros(10, dtype=np.bool_),
+            inclusion=np.ones(10),
+            reported=np.zeros(10, dtype=np.bool_),
+        ),
+    )
+    with np.errstate(divide="raise", invalid="raise"):
+        assert calibration.target_rates() == pytest.approx((0.005, 0))

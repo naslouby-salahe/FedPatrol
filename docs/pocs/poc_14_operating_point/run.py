@@ -13,9 +13,19 @@ from fedpatrol.baselines import Selection
 from fedpatrol.config import study_config
 from fedpatrol.federation import rounds, setup
 from fedpatrol.federation.inspection import InspectionRound
+from fedpatrol.learning import DeploymentCalibration
 from fedpatrol.paths import every_source_file
 from fedpatrol.runtime.execution import sources_fingerprint
-from fedpatrol.types import AlertRule, Attack, Dataset, FamilySplit, Method, Seed, Share
+from fedpatrol.types import (
+    AlertRule,
+    Attack,
+    CalibrationRule,
+    Dataset,
+    FamilySplit,
+    Method,
+    Seed,
+    Share,
+)
 
 
 def compare(runs: list[rounds.FederatedRun]) -> None:
@@ -23,8 +33,16 @@ def compare(runs: list[rounds.FederatedRun]) -> None:
     options = control.request.options
     if options.alert is not AlertRule.VERDICT_MEMORY or not options.anchor_share:
         raise ValueError("Expected both verdict-memory alerts and checkpoint scoring")
-    previous = options.model_copy(update={"alert": AlertRule.MODEL_ONLY, "anchor_share": Share(0)})
+    previous = options.model_copy(
+        update={
+            "alert": AlertRule.MODEL_ONLY,
+            "anchor_share": Share(0),
+            "distance_share": Share(0),
+            "calibration": CalibrationRule.ASYMMETRIC,
+        }
+    )
     control.request = control.request.model_copy(update={"options": previous})
+    control.desk.calibration = DeploymentCalibration(previous.calibration, control.setup.site_count)
     inspect = rounds.inspect_windows
     traces = {id(run.request): [] for run in runs}
 

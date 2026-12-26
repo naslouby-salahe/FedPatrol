@@ -31,6 +31,7 @@ from fedpatrol.evaluation import (
     SiteScores,
     measure_detection,
 )
+from fedpatrol.federation.distance import ScoredFlows, adjusted_site
 from fedpatrol.federation.inspection import (
     InspectionRound,
     InspectionTally,
@@ -356,13 +357,38 @@ def deployment_scores(
 
 def _score_blends(
     model: TrainedModel, owners: ModelBatch, jobs: Sequence[BlendingJob]
-) -> list[ScoreVector]:
+) -> ScoredFlows:
     if not jobs:
-        return []
+        return ScoredFlows((), (), ())
     blended = hug_boundary([owners], jobs)
     flows = [found.flows for found in blended]
     final = [scores.logits for scores in score_batch(owners, flows)]
-    return deployment_scores(model, flows, final)
+    return ScoredFlows(flows, final, deployment_scores(model, flows, final))
+
+
+def _distance_sites(
+    model: TrainedModel,
+    sites: tuple[SiteScores, ...],
+    ordinary: ScoredFlows,
+    diagnostic: ScoredFlows,
+) -> tuple[SiteScores, ...]:
+    share = model.request.options.distance_share
+    if not share or model.request.method not in {Method.FEDPATROL, Method.PLANNED_PATROL}:
+        return sites
+    count = len(sites)
+    common = range(2 * count, len(ordinary.queries))
+    result: list[SiteScores] = []
+    for index, site in enumerate(sites):
+        indices = (index, index + count, *common)
+        width = len(site.evader_scores)
+        own = slice(index * width, (index + 1) * width)
+        batch = ScoredFlows(
+            [*(ordinary.queries[i] for i in indices), *diagnostic.queries[own]],
+            [*(ordinary.final[i] for i in indices), *diagnostic.final[own]],
+            [*(ordinary.corrected[i] for i in indices), *diagnostic.corrected[own]],
+        )
+        result.append(adjusted_site(site, model.setup.sites[index].bootstrap, batch, share))
+    return tuple(result)
 
 
 def _assess_detector(
@@ -372,7 +398,9 @@ def _assess_detector(
     owners = np.repeat(model.weights[np.newaxis], len(jobs), axis=0)
     evading = _score_blends(model, owners, jobs)
     scores = deployment_scores(model, queries, final)
-    return measure_detection(_site_scores(model, scores, evading))
+    sites = _site_scores(model, scores, evading.corrected)
+    ordinary = ScoredFlows(queries, final, scores)
+    return measure_detection(_distance_sites(model, sites, ordinary, evading))
 
 
 def _assess_per_site(model: TrainedModel, weights: ModelBatch) -> DetectionQuality:
@@ -395,7 +423,7 @@ def _assess_per_site(model: TrainedModel, weights: ModelBatch) -> DetectionQuali
             model,
             np.repeat(weights[[index]], len(novel_rows), axis=0),
             _site_evader_jobs(model, site, threshold_scores),
-        )
+        ).corrected
         sites.append(
             SiteScores(
                 threshold_scores=threshold_scores,

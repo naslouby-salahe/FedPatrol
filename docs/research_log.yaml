@@ -1,67 +1,201 @@
 development:
-  status: Reused validation families and seeds. Exclude all pilot estimates from manuscript results.
-  history: docs/archive/development-6d83029.yaml
-  protocols:
-    paired: docs/pocs/poc_14_operating_point/README.md
-    comparators: docs/pocs/poc_15_comparators/README.md
-    design: Three primary datasets, camouflage and informed boundary, 20 rounds, 5% inspection. Explore 1–3, screen 4–6, replay 7–10. No confirmation.
-    paired_control: Reconstruct scientific settings of 74a35df in the current simulator. Disable additional alerts and checkpoint adjustment.
-    changes_since_6d83029: Check additional alarms against benign bootstrap and calibration pools. Compute a score-assisted audit on the same inspection decisions. Preserve raw and projected audits.
-  filter_selection:
-    rule: Require minimum smoothed distance to either benign pool above half the smoothed distance to the nearest malicious verdict. Apply only after the existing affinity check. Require fewer extra false alerts with no loss of new novel coverage.
-    columns: [previous_false_alarms, retained_false_alarms, previous_novel_recoveries, retained_novel_recoveries]
-    seeds_1_to_3: [164, 104, 23, 23]
-    seeds_4_to_6: [226, 202, 21, 21]
-    seeds_7_to_10: [286, 223, 30, 30]
-    decision: Retain. Paired end-to-end runs on 7–10 matched the passive screen in each case. Relative to 6d83029, matched detection and misses were unchanged. Stream FPR fell from 5.17045% to 5.16568%. N-BaIoT held-out FPR rose from 3.15104% to 3.17188%.
-  audit_selection:
-    rule: For alerts only, subtract an inverse-weighted verdict residual correction from predicted benign count, then project to the feasible interval. Predict malicious when the model score exceeds the site threshold by more than four logit units. Retain projected quiet mass. Require at least 15% lower overall mean error and lower error per dataset on each subsequent screen.
-    columns_pp: [projected, assisted]
-    before_filter_seeds_1_to_3: [0.15345, 0.06049]
-    before_filter_seeds_4_to_6: [0.13052, 0.06486]
-    before_filter_seeds_7_to_10: [0.14428, 0.06112]
-    after_filter_seeds_7_to_10:
-      ton_iot: [0.14618, 0.08419]
-      nbaiot: [0.19507, 0.06884]
-      gotham: [0.09161, 0.03033]
-    decision: Keep as a separate diagnostic. Gotham informed boundary worsened from 0.03459 to 0.03656 pp. This is an estimator comparison within the same policy. The new estimator also benefits the paired control.
-  rejected:
-    - Tighter affinity cutoffs retained only four of 23 novel recoveries in exploration.
-    - Bounds using inspected counts and ratio alternatives reduced projected error by at most 0.00020 pp on seeds 1–3, below the 0.005 pp minimum.
-    - Site-specific checkpoint weighting raised mean matched detection by 0.033 pp but reduced pooled TON-IoT detection by 1.652 pp on seeds 4–6.
-  paired_replay:
-    checks: 24 cases on seeds 7–10. Identical inspection masks, quotas and final weights. Each arm used 69600 inspection slots. The current arm raised 1180 additional alerts including 223 benign flows and 30 novel flows otherwise missed.
-    columns_percent: [missed, matched, held_out_fpr, stream_fpr, site_detection, weakest_family_detection]
+  status: Reused development cases only. Exclude from manuscript estimates. See results/validation for study coverage.
+  history: docs/archive/development-ce6a4c8.yaml
+  protocol: Three primary datasets, two scenarios, 20 rounds, 5% inspection. Explore on 1–3, screen on 4–6, compare on 7–10.
+    Selection reused all three groups. Confirmation reserved.
+  selection:
+  - Reject the stronger linear overshoot penalty. Mean absolute FPR gap increased 0.126 pp on seeds 7–10, exceeding the 0.10
+    pp allowance.
+  - Combine a bounded fifth-neighbor distance score with quadratic overshoot feedback. On both later screens matched and site
+    detection increased over 1 pp overall and on TON-IoT. Gotham mean FPR decreased. No dataset lost over 0.10 pp matched
+    or known detection or 0.25 pp site detection.
+  - This decision uses aggregate tolerances. The mean absolute FPR gap rose slightly on 7–10. Gotham informed boundary remains
+    above target and TON-IoT mean FPR rose. N-BaIoT informed boundary misses remain high.
+  checks: PoCs 14–16. All 24 combined records reproduced with three competing policies. Prior deployment scores reproduced.
+    Stream decisions, inspections, missed malware and audit errors unchanged from ce6a4c8.
+  code: c1ac4a4eeb8c16abe8c638e853858f8901dfec2b004d51b1997064e491e9d353
+  study_config: 6decff602bb4f0a6781c193abc70c04d4637adb4178816075d8a3b81088a3979
+  data:
+    gotham: 1ec5303b58bdaab0ff6de46b687a712e256bc5cbb8d63a7ae2c47677070e36b7
+    nbaiot: e3be644f6518119680842bf7935c65f0a7e64c5007127f9ef6a1f7808fdf74a4
+    ton_iot: e4cb80856c96477e0383084749b8b23bc33b1ed2807926430e22022367e0cc73
+  paired_totals:
+    pairs: 24
+    inspections_per_arm: 69600
+    extra_alerts: 1180
+    extra_false_positives: 223
+    extra_novel_caught: 30
+  interpretation: Rates in percent, audit errors and gaps in percentage points. Equal case means over measured cases. Evader
+    detection only on informed boundary. Prior control 74a35df reconstructed in current simulator. Score-assisted audit reduces
+    projected error within FedPatrol but does not beat the same estimator in that control. LoGo and score ranking lack inspection
+    support over much of the stream.
+  comparison_columns:
+  - missed_malware
+  - matched_detection
+  - novel_detection
+  - false_positive_rate
+  - stream_false_positive_rate
+  - projected_fpr_audit_error
+  - assisted_fpr_audit_error
+  score_columns:
+  - matched_detection
+  - novel_detection
+  - false_positive_rate
+  - known_detection
+  - evader_detection
+  score_arms: PoC 16. Previous reproduces ce6a4c8. Raw score omits checkpoint and distance corrections at current feedback.
+    Other arms retain the checkpoint.
+  groups:
     overall:
-      control: [7.5299, 94.8840, 4.7037, 5.1485, 94.0590, 90.2474]
-      current: [7.2184, 95.0679, 4.4681, 5.1657, 94.2358, 90.5951]
+      pairs: 24
+      comparison:
+        control_74a35df: [7.52988, 94.88403, 94.05901, 4.70372, 5.14847, 0.14227, 0.05911]
+        fedpatrol: [7.21841, 96.76208, 96.3234, 4.41458, 5.16568, 0.14428, 0.06112]
+        logo: [9.44762, 95.31607, 94.64198, 5.83898, 5.17077, 0.18643, 0.10603]
+        local_patrol: [18.16401, 93.87659, 92.88161, 6.15798, 5.1321, 0.26294, 0.18366]
+        score_ranking: [29.47953, 88.6649, 88.66229, 6.57138, 5.01759, 0.00992, 0.00992]
+      scores:
+        raw_score: [94.88403, 94.03127, 4.61745, 96.84152, 72.11381]
+        previous: [95.06792, 94.23577, 4.46812, 96.89644, 72.21065]
+        distance_only: [96.76208, 96.3307, 4.49467, 97.62488, 78.45968]
+        curvature_only: [95.06792, 94.21901, 4.38347, 96.89644, 72.21065]
+        combined: [96.76208, 96.3234, 4.41458, 97.62488, 78.45968]
     ton_iot:
-      control: [9.4963, 88.5355, 4.0209, 4.9150, 87.6293, 78.3622]
-      current: [9.3078, 89.0884, 4.0145, 4.9270, 88.1841, 79.4018]
+      pairs: 8
+      comparison:
+        control_74a35df: [9.49628, 88.53551, 87.62927, 4.02088, 4.91498, 0.14466, 0.08266]
+        fedpatrol: [9.30781, 93.11742, 92.88227, 4.09168, 4.92702, 0.14618, 0.08419]
+        logo: [12.05511, 89.17507, 87.77577, 4.81609, 4.87227, 0.25619, 0.20978]
+        local_patrol: [24.92323, 85.12721, 82.57025, 4.76691, 4.93577, 0.25307, 0.21332]
+        score_ranking: [35.59505, 82.4087, 82.20956, 4.82834, 4.85965, 0.01508, 0.01508]
+      scores:
+        raw_score: [88.53551, 87.56754, 3.94821, 91.35281, 73.20833]
+        previous: [89.08845, 88.18413, 4.01454, 91.48995, 72.16146]
+        distance_only: [93.11742, 92.88595, 4.13709, 93.57924, 81.76562]
+        curvature_only: [89.08845, 88.15327, 3.95892, 91.48995, 72.16146]
+        combined: [93.11742, 92.88227, 4.09168, 93.57924, 81.76562]
+    ton_iot/camouflage:
+      pairs: 4
+      comparison:
+        control_74a35df: [3.30336, 95.3918, 95.27964, 4.05822, 4.99216, 0.12731, 0.0649]
+        fedpatrol: [3.24023, 98.26503, 98.22803, 4.07252, 5.00264, 0.12781, 0.06541]
+        logo: [6.62592, 95.4394, 95.32206, 4.92265, 4.97705, 0.30065, 0.24252]
+        local_patrol: [16.02718, 83.79827, 81.77697, 4.83475, 4.93657, 0.31457, 0.2624]
+        score_ranking: [23.14489, 87.27576, 87.57167, 4.90892, 4.91399, 0.00931, 0.00931]
+      scores:
+        raw_score: [95.3918, 95.26499, 3.98336, 90.44948, null]
+        previous: [95.66402, 95.45516, 4.08619, 90.32335, null]
+        distance_only: [98.26503, 98.23223, 4.1254, 92.79428, null]
+        curvature_only: [95.66402, 95.4515, 4.01134, 90.32335, null]
+        combined: [98.26503, 98.22803, 4.07252, 92.79428, null]
+    ton_iot/informed_boundary:
+      pairs: 4
+      comparison:
+        control_74a35df: [15.68919, 81.67922, 79.9789, 3.98354, 4.83779, 0.16201, 0.10042]
+        fedpatrol: [15.37539, 87.96981, 87.53652, 4.11083, 4.85139, 0.16455, 0.10297]
+        logo: [17.4843, 82.91074, 80.22947, 4.70954, 4.76749, 0.21173, 0.17703]
+        local_patrol: [33.81929, 86.45615, 83.36354, 4.69907, 4.93497, 0.19158, 0.16423]
+        score_ranking: [48.04521, 77.54164, 76.84745, 4.74777, 4.80531, 0.02084, 0.02084]
+      scores:
+        raw_score: [81.67922, 79.87009, 3.91305, 92.25613, 73.20833]
+        previous: [82.51288, 80.9131, 3.9429, 92.65655, 72.16146]
+        distance_only: [87.96981, 87.53966, 4.14877, 94.3642, 81.76562]
+        curvature_only: [82.51288, 80.85503, 3.90651, 92.65655, 72.16146]
+        combined: [87.96981, 87.53652, 4.11083, 94.3642, 81.76562]
     nbaiot:
-      control: [9.2942, 99.7701, 3.0486, 4.7096, 98.7052, 99.6871]
-      current: [8.8282, 99.7705, 3.1719, 4.7452, 98.6998, 99.6940]
+      pairs: 8
+      comparison:
+        control_74a35df: [9.29423, 99.77007, 98.70518, 3.04861, 4.70964, 0.19174, 0.0655]
+        fedpatrol: [8.82817, 99.77864, 98.69717, 3.09028, 4.74523, 0.19507, 0.06884]
+        logo: [9.349, 99.90668, 99.28384, 4.10417, 4.80702, 0.16665, 0.04272]
+        local_patrol: [16.3538, 99.89346, 98.96765, 4.06076, 4.40531, 0.33738, 0.15494]
+        score_ranking: [20.02098, 99.8969, 99.04452, 3.82292, 4.32603, 0.00423, 0.00423]
+      scores:
+        raw_score: [99.77007, 98.68383, 2.97396, 99.93908, 74.82407]
+        previous: [99.77055, 98.69983, 3.17188, 99.94302, 75.72222]
+        distance_only: [99.77864, 98.71525, 3.17361, 99.9433, 75.78704]
+        curvature_only: [99.77055, 98.68055, 3.08507, 99.94302, 75.72222]
+        combined: [99.77864, 98.69717, 3.09028, 99.9433, 75.78704]
+    nbaiot/camouflage:
+      pairs: 4
+      comparison:
+        control_74a35df: [0.12441, 99.95475, 99.82519, 2.70486, 3.12747, 0.26161, 0.00998]
+        fedpatrol: [0.12441, 99.96344, 99.83723, 2.96528, 3.12747, 0.26161, 0.00998]
+        logo: [0.12441, 99.987, 99.8238, 2.59722, 3.14684, 0.26701, 0.02142]
+        local_patrol: [0.68145, 99.93665, 98.92814, 2.61458, 3.21861, 0.45136, 0.08363]
+        score_ranking: [0.18568, 99.99231, 99.86609, 2.76736, 2.98423, 4.0e-05, 4.0e-05]
+      scores:
+        raw_score: [99.95475, 99.82447, 2.65625, 99.98278, null]
+        previous: [99.96344, 99.83759, 3.03472, 99.98424, null]
+        distance_only: [99.96344, 99.83759, 3.03472, 99.98424, null]
+        curvature_only: [99.96344, 99.83723, 2.96528, 99.98424, null]
+        combined: [99.96344, 99.83723, 2.96528, 99.98424, null]
+    nbaiot/informed_boundary:
+      pairs: 4
+      comparison:
+        control_74a35df: [18.46405, 99.58539, 97.58516, 3.39236, 6.29182, 0.12187, 0.12102]
+        fedpatrol: [17.53194, 99.59385, 97.55712, 3.21528, 6.36299, 0.12852, 0.1277]
+        logo: [18.5736, 99.82637, 98.74389, 5.61111, 6.46721, 0.06629, 0.06402]
+        local_patrol: [32.02614, 99.85027, 99.00715, 5.50694, 5.59202, 0.22339, 0.22626]
+        score_ranking: [39.85628, 99.8015, 98.22294, 4.87847, 5.66784, 0.00842, 0.00842]
+      scores:
+        raw_score: [99.58539, 97.54319, 3.29167, 99.89539, 74.82407]
+        previous: [99.57765, 97.56206, 3.30903, 99.9018, 75.72222]
+        distance_only: [99.59385, 97.59292, 3.3125, 99.90235, 75.78704]
+        curvature_only: [99.57765, 97.52388, 3.20486, 99.9018, 75.72222]
+        combined: [99.59385, 97.55712, 3.21528, 99.90235, 75.78704]
     gotham:
-      control: [3.7991, 96.3465, 7.0417, 5.8208, 95.8426, 92.6930]
-      current: [3.5192, 96.3448, 6.2179, 5.8248, 95.8234, 92.6895]
-    audit_errors_pp:
-      columns: [raw, projected, assisted, quiet]
-      control: [0.21440, 0.14227, 0.05911, 0.06052]
-      current: [0.21774, 0.14428, 0.06112, 0.05953]
-  comparator_replay:
-    checks: Every FedPatrol record for the 24 paired cases reproduced exactly with three competing methods. Each case has the same cumulative novel arrival counts, eligible flows and inspection quotas by round across methods.
-    columns_percent: [missed, matched, held_out_fpr, stream_fpr]
-    fedpatrol: [7.2184, 95.0679, 4.4681, 5.1657]
-    logo: [9.4476, 95.3161, 5.8390, 5.1708]
-    local_patrol: [18.1640, 93.8766, 6.1580, 5.1321]
-    score_ranking: [29.4795, 88.6649, 6.5714, 5.0176]
-    missed_percent_by_scenario:
-      columns: [fedpatrol, logo, local_patrol, score_ranking]
-      ton_iot_camouflage: [3.240, 6.626, 16.027, 23.145]
-      ton_iot_informed_boundary: [15.375, 17.484, 33.819, 48.045]
-      nbaiot_camouflage: [0.124, 0.124, 0.681, 0.186]
-      nbaiot_informed_boundary: [17.532, 18.574, 32.026, 39.856]
-      gotham_camouflage: [0.638, 3.615, 4.703, 11.433]
-      gotham_informed_boundary: [6.401, 10.263, 21.727, 54.212]
-    interpretation: Fewer misses than LoGo in 15 cases, ties in four, more in five. LoGo had higher mean matched detection. LoGo and score ranking gave zero selection probability to about 95% of traffic, limiting interpretation of their audit errors.
-  limits: TON-IoT fixed-workload evader detection fell from 73.21% to 72.16% relative to the paired control. Gotham informed-boundary FPR remains 7.53%. Missed-malware gains coexist with increased operator workload. No inference from four reused seeds.
+      pairs: 8
+      comparison:
+        control_74a35df: [3.79913, 96.3465, 95.84259, 7.04167, 5.8208, 0.0904, 0.02916]
+        fedpatrol: [3.51924, 97.39019, 97.39077, 6.0618, 5.8248, 0.09161, 0.03033]
+        logo: [6.93874, 96.86646, 96.86632, 8.59667, 5.83302, 0.13645, 0.06558]
+        local_patrol: [13.215, 96.60909, 97.10692, 9.64625, 6.05522, 0.19837, 0.18273]
+        score_ranking: [32.82257, 83.68909, 84.73278, 11.06288, 5.86708, 0.01044, 0.01044]
+      scores:
+        raw_score: [96.3465, 95.84245, 6.93018, 99.23266, 68.30903]
+        previous: [96.34476, 95.82335, 6.21793, 99.25636, 68.74826]
+        distance_only: [97.39019, 97.39091, 6.1733, 99.35211, 77.82639]
+        curvature_only: [96.34476, 95.82321, 6.10643, 99.25636, 68.74826]
+        combined: [97.39019, 97.39077, 6.0618, 99.35211, 77.82639]
+    gotham/camouflage:
+      pairs: 4
+      comparison:
+        control_74a35df: [0.6378, 99.98582, 99.9838, 6.47815, 6.13121, 0.14862, 0.02411]
+        fedpatrol: [0.6378, 99.99074, 99.99045, 4.657, 6.13504, 0.14862, 0.02411]
+        logo: [3.61454, 99.989, 99.989, 9.02915, 5.97165, 0.2117, 0.07955]
+        local_patrol: [4.70326, 98.43027, 98.43113, 11.82849, 6.42517, 0.25239, 0.18249]
+        score_ranking: [11.43306, 99.65104, 99.65104, 13.08365, 6.07974, 0.00291, 0.00291]
+      scores:
+        raw_score: [99.98582, 99.9838, 6.31777, 99.4725, null]
+        previous: [99.9838, 99.98322, 4.90946, 99.49641, null]
+        distance_only: [99.99074, 99.99045, 4.81998, 99.54804, null]
+        curvature_only: [99.9838, 99.98322, 4.74648, 99.49641, null]
+        combined: [99.99074, 99.99045, 4.657, 99.54804, null]
+    gotham/informed_boundary:
+      pairs: 4
+      comparison:
+        control_74a35df: [6.96046, 92.70718, 91.70139, 7.6052, 5.51039, 0.03218, 0.03422]
+        fedpatrol: [6.40067, 94.78964, 94.79109, 7.4666, 5.51457, 0.03459, 0.03656]
+        logo: [10.26293, 93.74392, 93.74363, 8.16419, 5.6944, 0.06119, 0.05162]
+        local_patrol: [21.72674, 94.78791, 95.7827, 7.46402, 5.68527, 0.14436, 0.18296]
+        score_ranking: [54.21208, 67.72714, 69.81453, 9.04211, 5.65442, 0.01797, 0.01797]
+      scores:
+        raw_score: [92.70718, 91.7011, 7.54259, 98.99282, 68.30903]
+        previous: [92.70573, 91.66348, 7.52639, 99.01631, 68.74826]
+        distance_only: [94.78964, 94.79138, 7.52661, 99.15617, 77.82639]
+        curvature_only: [92.70573, 91.66319, 7.46638, 99.01631, 68.74826]
+        combined: [94.78964, 94.79109, 7.4666, 99.15617, 77.82639]
+  overlap_screen:
+    protocol: Exclude exact prepared benign vectors seen in any trainable pool. Cached scores on the same 24 cases. Reproduce
+      individual cases with PoC 17. Equality need not indicate identical events.
+    columns:
+    - retained
+    - total
+    - full_fpr
+    - filtered_fpr
+    - full_matched
+    - filtered_matched
+    ton_iot: [3488, 3608, 4.09168, 4.2561, 93.11742, 93.0483]
+    gotham: [6199, 6941, 6.0618, 6.25812, 97.39019, 97.39034]
+    nbaiot: [7200, 7200, 3.09028, 3.09028, 99.77864, 99.77864]

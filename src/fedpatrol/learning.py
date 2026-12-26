@@ -339,10 +339,13 @@ class DeploymentCalibration:
         benign = np.maximum(self._denominator / counts, settings.denominator_floor)
         estimated = np.clip(observed / benign, 0, 1)
         error = estimated - target
-        if self._rule is CalibrationRule.ASYMMETRIC:
+        if self._rule in {CalibrationRule.ASYMMETRIC, CalibrationRule.CURVED}:
             error = error + np.maximum(error, 0)
         adjusted = target - settings.calibration_step * error
         clamped = np.clip(adjusted, settings.smallest_target_rate, settings.largest_target_rate)
+        if self._rule is CalibrationRule.CURVED and target > 0:
+            correction = settings.curvature * np.square(np.maximum(target - clamped, 0)) / target
+            clamped = np.maximum(settings.smallest_target_rate, clamped - correction)
         rates: SiteVector = np.where(self._rounds > 0, clamped, np.float64(target))
         return tuple(FalsePositiveRate(np.mean(rates[[site]])) for site in range(len(self._rounds)))
 

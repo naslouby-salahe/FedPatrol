@@ -233,6 +233,10 @@ class Tolerance(PositiveFloat):
     pass
 
 
+class NeighborCount(PositiveInt):
+    pass
+
+
 class ClusterCount(PositiveInt):
     pass
 
@@ -495,6 +499,7 @@ class AlertRule(StrEnum):
 
 
 class CalibrationRule(StrEnum):
+    CURVED = "curved"
     ASYMMETRIC = "asymmetric"
     COMPLEMENTARY_HT = "complementary_ht"
     FIXED = "fixed"
@@ -548,6 +553,7 @@ class RunOption(StrEnum):
     CALIBRATION = "calibration"
     ALERT = "alert"
     ANCHOR_SHARE = "anchor_share"
+    DISTANCE_SHARE = "distance_share"
     LEARNER = "learner"
     PROXIMITY = "proximity"
     ARRIVALS = "arrivals"
@@ -684,6 +690,8 @@ class Setting(StrEnum):
     NO_DISCOUNT = "no_discount"
     MODEL_ALERTS = "model_alerts"
     FINAL_MODEL_ONLY = "final_model_only"
+    NO_DISTANCE = "no_distance"
+    LINEAR_FEEDBACK = "linear_feedback"
     SYMMETRIC_FEEDBACK = "symmetric_feedback"
     NO_SECOND_OPINION = "no_second_opinion"
     NO_SPREADING = "no_spreading"

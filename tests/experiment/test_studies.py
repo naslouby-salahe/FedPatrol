@@ -275,6 +275,8 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},
     Setting.MODEL_ALERTS: {RunOption.ALERT: AlertRule.MODEL_ONLY},
     Setting.FINAL_MODEL_ONLY: {RunOption.ANCHOR_SHARE: 0},
+    Setting.NO_DISTANCE: {RunOption.DISTANCE_SHARE: 0},
+    Setting.LINEAR_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.ASYMMETRIC},
     Setting.SYMMETRIC_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.COMPLEMENTARY_HT},
     Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},
     Setting.DOUBT_SPREADING: {RunOption.PURSUIT: PursuitRule.SECOND_OPINION},
@@ -330,6 +332,14 @@ def test_only_concentration_and_site_count_change_the_layout(setting: Setting) -
     concentration, count = expected.get(setting, (None, None))
     assert layout.concentration == concentration
     assert layout.site_count == count
+
+
+def test_default_deployment_uses_distance_and_curved_feedback() -> None:
+    options = standard_options()
+    assert options.calibration is CalibrationRule.CURVED
+    assert options.distance_share == 1
+    assert study_config().detection.distance_neighbors == 5
+    assert study_config().detection.distance_limit == 2
 
 
 def test_every_setting_is_used_by_some_study() -> None:

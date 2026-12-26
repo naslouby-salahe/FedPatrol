@@ -6,13 +6,13 @@ When a positive patrol allocation rounds to zero, a randomized exchange preserve
 
 FedPatrol and planned patrol also flag a previously quiet flow when two conditions hold. Its affinity to local malicious verdicts must exceed the maximum affinity among the site's benign calibration flows. Its nearest benign bootstrap or calibration example must also be more than half as far away as the nearest malicious verdict, after distance smoothing. This check uses the pre-round buffer only when verdict affinity is available for pursuit. It leaves the inspection mask unchanged. Its extra alerts can increase operator workload.
 
-At deployment, each site evaluates the final and initial shared models. The score moves toward the initial model by a bounded amount that decays with the magnitude of the initial logit. The same adjustment applies to calibration flows and held-out traffic. It does not change online training.
+At deployment, each site evaluates the final and initial shared models. The score moves toward the initial model by a bounded amount that decays with the magnitude of the initial logit. For flows above a low score cutoff, the site also uses distance to its fifth-nearest benign bootstrap example. The score increases with distance up to a fixed limit. Calibration flows and held-out traffic use the same adjustment. It does not change online training.
 
 The audit estimates the false-positive rate from selectively inspected traffic. Compare the original estimator, a version that constrains benign counts to be nonnegative, and a score-assisted version that uses inspected verdicts to correct predictions. Each estimate uses the same inspection decisions.
 
 ## Evidence
 
-Use the [publication guide](results/README.md) to locate the current evidence and the [manuscript plan](docs/manuscript/README.md) to map each claim to data. The [development log](docs/research_log.yaml) records the latest paired comparison, its tradeoffs and the rejected alternatives. [PoC 14](docs/pocs/poc_14_operating_point/README.md) reproduces a paired case. The adjusted site threshold responds twice as strongly to an estimated overshoot. It affects evaluation only.
+Use the [publication guide](results/README.md) to locate the current evidence and the [manuscript plan](docs/manuscript/README.md) to map each claim to data. The [development log](docs/research_log.yaml) records the latest paired comparison, its tradeoffs and the rejected alternatives. [PoC 14](docs/pocs/poc_14_operating_point/README.md) reproduces a paired case. For estimated false-positive rates above target, the site reduces its target rate with a linear and a quadratic penalty. It affects evaluation only.
 
 There is no complete study of this revision yet. Previous numbers, including those for Gotham, belong to earlier versions. Edge-IIoTset is secondary because a single feature nearly separates the classes.
 

@@ -122,6 +122,7 @@ class RunOptions(FrozenRecord):
     ood: OodRule
     alert: AlertRule
     anchor_share: Share
+    distance_share: Share
     calibration: CalibrationRule
     learner: LearnerRule
     proximity: Proximity
@@ -240,7 +241,8 @@ def standard_options() -> RunOptions:
         ood=OodRule.LOCAL_MANIFOLD,
         alert=AlertRule.VERDICT_MEMORY,
         anchor_share=settings.detection.anchor_share,
-        calibration=CalibrationRule.ASYMMETRIC,
+        distance_share=settings.detection.distance_share,
+        calibration=CalibrationRule.CURVED,
         learner=LearnerRule.BUFFERED,
         proximity=Proximity(0),
         arrivals=ArrivalPattern.STEADY,

@@ -44,6 +44,7 @@ from fedpatrol.types import (
     Measure,
     MemoryLimitGibibytes,
     Method,
+    NeighborCount,
     NormLimit,
     OverclaimFactor,
     PenaltyStrength,
@@ -419,6 +420,10 @@ class LearningSettings(FrozenRecord):
 
 class DetectionSettings(FrozenRecord):
     anchor_share: Share
+    distance_share: Share
+    distance_neighbors: NeighborCount
+    distance_limit: ScoreMargin
+    curvature: Share
     audit_margin: ScoreMargin
     anchor_limit: ScoreMargin
     false_positive_rate: FalsePositiveRate

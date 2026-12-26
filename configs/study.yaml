@@ -210,7 +210,9 @@ reporting:
     no_memory: No verdict memory
     no_discount: No alert discount
     model_alerts: Model alerts alone
-    final_model_only: Final model alone
+    final_model_only: No checkpoint correction
+    no_distance: No distance correction
+    linear_feedback: Piecewise linear feedback
     symmetric_feedback: Symmetric feedback
     no_second_opinion: Shared model only
     no_spreading: No spreading of doubtful flows
@@ -330,6 +332,10 @@ learning:
     variance_floor: 1.0e-3
 detection:
   anchor_share: 0.5
+  distance_share: 1.0
+  distance_neighbors: 5
+  distance_limit: 2.0
+  curvature: 0.5
   audit_margin: 4.0
   anchor_limit: 1.0
   false_positive_rate: 0.05

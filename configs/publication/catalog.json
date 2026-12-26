@@ -495,12 +495,12 @@
     {
       "area": "methodology",
       "name": "calibration_mechanism",
-      "caption": "FedPatrol and planned patrol adjust final logits toward the initial checkpoint when it was uncertain. Site thresholds use inspected verdicts with double correction for estimated FPR overshoot. The adjustment has no conformal coverage guarantee.",
+      "caption": "FedPatrol and planned patrol combine checkpoint scores with distance to local benign traffic. Feedback lowers the target rate more sharply as the estimated false-positive rate exceeds its target. No conformal coverage guarantee applies.",
       "width": 6.8,
       "height": 1.9,
       "panels": [
         {
-          "title": "Site thresholds after checkpoint adjustment",
+          "title": "Site thresholds after local score adjustment",
           "xlabel": "",
           "ylabel": "",
           "source": null,
@@ -532,7 +532,7 @@
               "y": 0.4,
               "end": 0.0,
               "top": 0.0,
-              "label": "Two checkpoints",
+              "label": "Checkpoints and distance",
               "ink": "#556273",
               "size": 6.8,
               "bold": 0
@@ -1608,7 +1608,7 @@
     {
       "area": "detection",
       "name": "evasion_detection",
-      "caption": "Detection on a fixed diagnostic workload generated against the final unadjusted score. This is not a test of adaptation to the checkpoint adjustment.",
+      "caption": "Detection on a fixed diagnostic workload generated against the final unadjusted score. The workload stays fixed when checkpoint and distance adjustments are applied.",
       "width": 6.8,
       "height": 2.8,
       "panels": [
