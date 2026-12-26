@@ -41,6 +41,7 @@ from fedpatrol.types import (
     Attack,
     CachedStage,
     DataIntegrityError,
+    FamilyName,
     FamilySplit,
     FileDigest,
     FrozenRecord,
@@ -122,6 +123,14 @@ class _Assessment:
     inspection: InspectionQuality | None
 
 
+def _exposed_by_site(run: FederatedRun) -> tuple[frozenset[FamilyName], ...]:
+    exposed: list[set[FamilyName]] = [set() for _ in range(run.setup.site_count)]
+    for campaign in run.stream.campaigns:
+        for site in campaign.victims:
+            exposed[site].add(campaign.family)
+    return tuple(frozenset(families) for families in exposed)
+
+
 def _run_federated(
     requests: Sequence[RunRequest], setup: FederationSetup
 ) -> dict[Method, _Assessment]:
@@ -137,6 +146,10 @@ def _run_federated(
                 run.learners.weights,
                 run.randomness.evasion,
                 run.desk.calibration.target_rates(),
+                site_weights=run.learners.separate
+                if run.request.method is Method.LOCAL_ONLY
+                else None,
+                exposed_by_site=_exposed_by_site(run),
             )
             for run in runs
         ]

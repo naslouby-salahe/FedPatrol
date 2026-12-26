@@ -426,6 +426,7 @@ class Dataset(StrEnum):
 class Method(StrEnum):
     FEDPATROL = "fedpatrol"
     PLANNED_PATROL = "planned_patrol"
+    LOCAL_ONLY = "local_only"
     LOCAL_PATROL = "local_patrol"
     RANDOM_PATROL = "random_patrol"
     CELL_COVERAGE = "cell_coverage"
@@ -636,6 +637,8 @@ class Measure(StrEnum):
     KNOWN_DETECTION = "known_detection"
     EVADER_DETECTION = "evader_detection"
     POOLED_MATCHED_DETECTION = "pooled_matched_detection"
+    ATTACKED_SITE_DETECTION = "attacked_site_detection"
+    UNEXPOSED_PEER_DETECTION = "unexposed_peer_detection"
     NOVEL_FLOWS = "novel_flows"
     MISSED_MALWARE = "missed_malware"
     INSPECTED_MALWARE = "inspected_malware"
@@ -644,6 +647,8 @@ class Measure(StrEnum):
     MEAN_INSPECTED_SHARE = "mean_inspected_share"
     MEAN_BUDGET_VIOLATION = "mean_budget_violation"
     LARGEST_BUDGET_VIOLATION = "largest_budget_violation"
+    FPR_AUDIT_ERROR = "fpr_audit_error"
+    QUIET_AUDIT_ERROR = "quiet_audit_error"
     COORDINATION_KIBIBYTES = "coordination_kibibytes"
     MODEL_KIBIBYTES = "model_kibibytes"
 

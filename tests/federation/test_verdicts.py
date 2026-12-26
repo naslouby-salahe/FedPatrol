@@ -44,17 +44,17 @@ def test_verdicts_hold_only_the_inspected_flows() -> None:
 
 def test_verdicts_reach_the_owner_and_mark_hot_cells_at_once() -> None:
     desk, buffers = _desk(), _buffers()
-    desk.submit(RoundIndex(0), (_inspection(1, 3),))
+    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 3)))
     desk.settle(RoundIndex(0), ALL_PRESENT, buffers, np.random.default_rng(0))
-    assert (len(buffers[0]), len(buffers[1])) == (0, 2)
+    assert (len(buffers[0]), len(buffers[1])) == (2, 2)
     np.testing.assert_array_equal(np.flatnonzero(desk.hot_cells()), [3])
-    np.testing.assert_array_equal(desk.visits, [1, 0, 0, 1, 0, 0])
+    np.testing.assert_array_equal(desk.visits, [2, 0, 0, 2, 0, 0])
 
 
 def test_late_verdicts_wait_for_their_round() -> None:
     desk, buffers = _desk(verdict_delay=2), _buffers()
     generator = np.random.default_rng(0)
-    desk.submit(RoundIndex(0), (_inspection(0, 3),))
+    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 3)))
     for index in (0, 1):
         desk.settle(RoundIndex(index), ALL_PRESENT, buffers, generator)
         assert not len(buffers[0])
@@ -68,13 +68,13 @@ def test_late_verdicts_wait_for_their_round() -> None:
 def test_an_absent_site_receives_its_verdicts_when_it_returns() -> None:
     desk, buffers = _desk(), _buffers()
     generator = np.random.default_rng(0)
-    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 4)))
+    desk.submit(RoundIndex(0), (_inspection(0, 3), _inspection(1, 3)))
     desk.settle(RoundIndex(0), np.array([False, True]), buffers, generator)
     assert (len(buffers[0]), len(buffers[1])) == (0, 2)
-    np.testing.assert_array_equal(np.flatnonzero(desk.hot_cells()), [4])
+    assert not np.any(desk.hot_cells())
     desk.settle(RoundIndex(1), ALL_PRESENT, buffers, generator)
     assert (len(buffers[0]), len(buffers[1])) == (2, 2)
-    assert desk.hot_cells()[3]
+    assert not desk.hot_cells()[3]
 
 
 def test_methods_that_do_not_share_never_see_hot_cells() -> None:
@@ -88,7 +88,11 @@ def test_methods_that_do_not_share_never_see_hot_cells() -> None:
 def test_a_dishonest_site_invents_malicious_cells_but_not_training_labels() -> None:
     desk, buffers = _desk(dishonest=1), _buffers()
     generator = np.random.default_rng(0)
-    for index in range(4):
+    for index in range(2):
+        desk.submit(RoundIndex(index), (_inspection(0, 0, malicious=False),))
+        desk.settle(RoundIndex(index), ALL_PRESENT, buffers, generator)
+    assert not np.any(desk.hot_cells())
+    for index in range(2, 25):
         desk.submit(RoundIndex(index), (_inspection(0, 0, malicious=False),))
         desk.settle(RoundIndex(index), ALL_PRESENT, buffers, generator)
     assert np.any(desk.hot_cells())

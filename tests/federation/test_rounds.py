@@ -189,3 +189,15 @@ def test_verdicts_that_arrive_after_the_last_round_teach_nothing() -> None:
     starts = [len(start) for start in setup.buffer_starts]
     assert [len(buffer) for buffer in run.learners.buffers] == starts
     assert study_config().federation.rounds == 2
+
+
+def test_local_only_sends_zero_traffic_and_keeps_models_separate() -> None:
+    shorten_study(rounds=6)
+    setup = small_setup()
+    run = finished_run(run_request(Method.LOCAL_ONLY), setup)
+    quality = run.finish()
+    assert quality.coordination_kibibytes == 0
+    assert quality.model_kibibytes == 0
+    assert quality.largest_budget_violation == 0
+    np.testing.assert_array_equal(run.learners.weights, setup.first_weights)
+    assert not np.array_equal(run.learners.separate[[0]].ravel(), setup.first_weights)

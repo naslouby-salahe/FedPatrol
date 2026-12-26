@@ -137,6 +137,7 @@ statistics:
   tie_decimals: 12
   comparators:
     - planned_patrol
+    - local_only
     - local_patrol
     - random_patrol
     - cell_coverage
@@ -167,6 +168,7 @@ reporting:
   method_labels:
     fedpatrol: FedPatrol
     planned_patrol: FedPatrol with a coordinated plan
+    local_only: Local only
     local_patrol: Local patrol
     random_patrol: Random patrol
     cell_coverage: Cell coverage
@@ -247,9 +249,9 @@ cells:
   profile_smoothing: 0.5
 hot_cells:
   kept_share: 0.95
-  fewest_malicious: 1
+  fewest_malicious: 2
   least_malicious_share: 0
-  largest_site_count: 5
+  largest_site_count: 1
 pursuit:
   hot_share: 0.35
   spread_share: 0.67
@@ -363,7 +365,7 @@ experiments:
     detection:
       datasets: [ton_iot, nbaiot, edge_iiot, gotham]
       attacks: [opportunistic, camouflage, boundary, informed_boundary]
-      methods: [fedpatrol, planned_patrol, local_patrol, random_patrol, cell_coverage, logo, kafal,
+      methods: [fedpatrol, planned_patrol, local_only, local_patrol, random_patrol, cell_coverage, logo, kafal,
         celest, fedmads, ifal,
         novelty_sampling, conformal_deferral, score_and_random, score_ranking, static_model, full_inspection,
         centralized_network, centralized_trees]

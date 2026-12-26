@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import resource
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -25,6 +26,7 @@ from fedpatrol.types import (
     Share,
     SiteName,
     StoredArray,
+    Unit,
 )
 
 if TYPE_CHECKING:
@@ -82,8 +84,12 @@ def configure_query_db(db: DuckDBPyConnection) -> None:
     settings = runtime_settings()
     spill = query_spill_directory()
     spill.mkdir(parents=True, exist_ok=True)
+    soft_limit = resource.getrlimit(resource.RLIMIT_DATA)[0]
+    limit_gib = settings.query_memory_gib
+    if soft_limit > 0 and soft_limit != resource.RLIM_INFINITY:
+        limit_gib = min(limit_gib, soft_limit / Unit.BYTES_PER_GIBIBYTE / 2)
     db.execute("set threads = ?", [settings.query_threads])
-    db.execute("set memory_limit = ?", [f"{settings.query_memory_gib}GiB"])
+    db.execute("set memory_limit = ?", [f"{limit_gib:.2f}GiB"])
     db.execute("set temp_directory = ?", [spill.as_posix()])
 
 

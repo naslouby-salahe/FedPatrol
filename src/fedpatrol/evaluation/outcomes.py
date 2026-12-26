@@ -31,6 +31,8 @@ class DetectionQuality(FrozenRecord):
     known_detection: Share
     evader_detection: Share | None
     pooled_matched_detection: Share
+    attacked_site_detection: Share | None
+    unexposed_peer_detection: Share | None
 
 
 class InspectionQuality(FrozenRecord):
@@ -42,6 +44,8 @@ class InspectionQuality(FrozenRecord):
     mean_inspected_share: Share
     mean_budget_violation: Share
     largest_budget_violation: Share
+    fpr_audit_error: Share
+    quiet_audit_error: Share
     coordination_kibibytes: Kibibytes
     model_kibibytes: Kibibytes
 

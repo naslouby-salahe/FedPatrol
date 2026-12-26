@@ -194,7 +194,13 @@ def _run_task(task: PocTask) -> list[PocRow]:
         rounds_mod.complete_rounds(runs)
         models = [
             assessment_mod.TrainedModel(
-                run.request, setup, run.learners.weights, run.randomness.evasion
+                run.request,
+                setup,
+                run.learners.weights,
+                run.randomness.evasion,
+                run.desk.calibration.target_rates(),
+                None,
+                None,
             )
             for run in runs
         ]

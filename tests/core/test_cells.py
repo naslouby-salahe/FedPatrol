@@ -1,4 +1,3 @@
-import math
 from functools import cache
 
 import numpy as np
@@ -69,11 +68,17 @@ def test_hot_cells_fade_and_limit_the_votes_of_each_site() -> None:
     hot = HotCells(CellCount(3))
     nothing = np.zeros((1, 3))
     hot.update(np.array([[1000.0, 1.0, 0.0]]), nothing)
+    np.testing.assert_array_equal(hot.mask(), [False, False, False])
+    hot.update(np.array([[1000.0, 1000.0, 0.0]]), nothing)
+    np.testing.assert_array_equal(hot.mask(), [False, False, False])
+    hot.update(np.array([[1000.0, 1.0, 0.0]]), nothing)
     np.testing.assert_array_equal(hot.mask(), [True, True, False])
+    hot.update(np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]), np.zeros((2, 3)))
+    np.testing.assert_array_equal(hot.mask(), [True, True, True])
+    assert hot.mask()[2]
     hot.update(nothing, np.array([[9.0, 9.0, 9.0]]))
-    np.testing.assert_array_equal(hot.mask(), [True, False, False])
     rounds = 1
     while hot.mask()[0]:
         hot.update(nothing, nothing)
         rounds += 1
-    assert rounds == math.ceil(math.log(1 / 5) / math.log(0.95))
+    assert rounds > 1

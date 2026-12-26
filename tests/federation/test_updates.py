@@ -51,7 +51,7 @@ def test_present_sites_train_and_the_shared_model_moves(learner: LearnerRule) ->
     learners = _learners()
     first = learners.weights.copy()
     lessons = tuple(_lesson(learners, site) for site in (0, 2))
-    train_sites([RunLessons(learners, lessons)], run_options(learner=learner))
+    train_sites([RunLessons(learners, lessons, Method.FEDPATROL)], run_options(learner=learner))
     for site in range(SITES):
         is_same = np.array_equal(learners.latest[[site]].ravel(), first)
         assert is_same == (site not in {0, 2})
@@ -62,13 +62,17 @@ def test_present_sites_train_and_the_shared_model_moves(learner: LearnerRule) ->
 def test_runs_trained_together_equal_runs_trained_alone() -> None:
     together = [_learners(), _learners()]
     train_sites(
-        [RunLessons(run, tuple(_lesson(run, site) for site in range(2))) for run in together],
+        [
+            RunLessons(run, tuple(_lesson(run, site) for site in range(2)), Method.FEDPATROL)
+            for run in together
+        ],
         run_options(),
     )
     np.testing.assert_allclose(together[0].weights, together[1].weights, atol=1e-6)
     alone = _learners()
     train_sites(
-        [RunLessons(alone, tuple(_lesson(alone, site) for site in range(2)))], run_options()
+        [RunLessons(alone, tuple(_lesson(alone, site) for site in range(2)), Method.FEDPATROL)],
+        run_options(),
     )
     np.testing.assert_allclose(together[0].weights, alone.weights, atol=5e-5)
 
@@ -76,11 +80,14 @@ def test_runs_trained_together_equal_runs_trained_alone() -> None:
 def test_separate_models_learn_only_from_their_own_site() -> None:
     first, second = _learners(Method.LOGO), _learners(Method.LOGO)
     start = first.weights.copy()
-    train_sites([RunLessons(first, tuple(_lesson(first, site) for site in (0, 2)))], run_options())
-    train_sites([RunLessons(second, (_lesson(second, 0),))], run_options())
+    train_sites(
+        [RunLessons(first, tuple(_lesson(first, site) for site in (0, 2)), Method.LOGO)],
+        run_options(),
+    )
+    train_sites([RunLessons(second, (_lesson(second, 0),), Method.LOGO)], run_options())
     second.weights = second.weights + 1
     for learners in (first, second):
-        train_sites([RunLessons(learners, (_lesson(learners, 0),))], run_options())
+        train_sites([RunLessons(learners, (_lesson(learners, 0),), Method.LOGO)], run_options())
     np.testing.assert_allclose(first.separate[[0]], second.separate[[0]], atol=5e-5)
     np.testing.assert_array_equal(first.separate[[1]], start[np.newaxis])
     assert not np.array_equal(first.separate[[2]], start[np.newaxis])
@@ -96,6 +103,7 @@ def test_only_these_methods_look_at_models_trained_at_the_site(method: Method) -
             Method.LOGO,
             Method.FEDMADS,
             Method.IFAL,
+            Method.LOCAL_ONLY,
             Method.FEDPATROL,
             Method.PLANNED_PATROL,
         }
@@ -115,9 +123,23 @@ def test_nothing_to_train_changes_nothing() -> None:
 def test_proximal_training_uses_the_verdicts_of_the_window() -> None:
     options = run_options(learner=LearnerRule.PROXIMAL)
     honest, misled = _learners(), _learners()
-    train_sites([RunLessons(honest, (_lesson(honest, 0),))], options)
-    train_sites([RunLessons(misled, (_lesson(misled, 0, is_wrong=True),))], options)
+    train_sites([RunLessons(honest, (_lesson(honest, 0),), Method.FEDPATROL)], options)
+    train_sites(
+        [RunLessons(misled, (_lesson(misled, 0, is_wrong=True),), Method.FEDPATROL)], options
+    )
     assert not np.array_equal(honest.weights, misled.weights)
+
+
+def test_local_only_never_merges_shared_weights() -> None:
+    learners = _learners(Method.LOCAL_ONLY)
+    shared = learners.weights.copy()
+    train_sites([RunLessons(learners, (_lesson(learners, 0),), Method.LOCAL_ONLY)], run_options())
+    np.testing.assert_array_equal(learners.weights, shared)
+    assert not np.array_equal(learners.separate[[0]].ravel(), shared)
+    np.testing.assert_array_equal(learners.separate[[1]].ravel(), shared)
+    learners.distribute_local(np.array([True, False, False, False]))
+    np.testing.assert_array_equal(learners.held[[0]], learners.separate[[0]])
+    np.testing.assert_array_equal(learners.held[[1]].ravel(), shared)
 
 
 def test_the_plan_follows_the_learner() -> None:

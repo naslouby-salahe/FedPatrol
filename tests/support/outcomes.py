@@ -47,6 +47,8 @@ def run_outcome(
         known_detection=Share(0.99),
         evader_detection=None,
         pooled_matched_detection=Share(0.82),
+        attacked_site_detection=Share(0.83),
+        unexposed_peer_detection=Share(0.79),
     )
     inspection = InspectionQuality(
         novel_flows=FlowCount(500),
@@ -57,6 +59,8 @@ def run_outcome(
         mean_inspected_share=Share(0.049),
         mean_budget_violation=Share(0),
         largest_budget_violation=Share(0),
+        fpr_audit_error=Share(0.004),
+        quiet_audit_error=Share(0.001),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
     )

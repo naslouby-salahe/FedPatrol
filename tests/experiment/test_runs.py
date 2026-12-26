@@ -143,7 +143,7 @@ def _key_after_changing(line: str) -> FileDigest:
         "top_score_share: 0.70",
         "smallest_spread: 1.0e-6",
         "core_share: 0.95",
-        "fewest_malicious: 1",
+        "fewest_malicious: 2",
         "hot_share: 0.35",
         "floor_share: 0.3",
         "hidden_width: 128",

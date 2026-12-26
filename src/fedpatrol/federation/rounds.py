@@ -86,7 +86,7 @@ class FederatedRun:
             request, self.stream.dishonest, setup.codebook.cell_count
         )
         self.tally: InspectionTally = InspectionTally(
-            self.stream.campaigns, request.options.verdict_delay
+            self.stream.campaigns, request.options.verdict_delay, setup.site_count
         )
         self.credit: CellRates | None = None
         self.present: SiteMask = np.ones(setup.site_count, dtype=np.bool_)
@@ -97,7 +97,10 @@ class FederatedRun:
             self.setup.site_count, self.request.options.dropout, self.randomness.dropout
         )
         self.site_rounds = ItemCount(self.site_rounds + len(self.present_indices()))
-        self.learners.distribute(self.present)
+        if self.request.method is Method.LOCAL_ONLY:
+            self.learners.distribute_local(self.present)
+        else:
+            self.learners.distribute(self.present)
         windows = draw_windows(self.stream, StreamMoment(round_index, self.credit), self.randomness)
         local, scorers = self.learners.local_models(), self.learners.anomaly_scorers
         return [
@@ -180,6 +183,7 @@ class FederatedRun:
                 )
                 for inspection in inspections.values()
             ),
+            method=self.request.method,
         )
 
     def _record(
@@ -192,8 +196,7 @@ class FederatedRun:
             self.quotas(readings), inspections.items(), strict=True
         ):
             self.tally.add_budget(inspection.selection.mask, quota)
-            if self.request.method is Method.FEDPATROL:
-                self.tally.add_estimate(inspection, readings[site].alerted)
+            self.tally.add_estimate(inspection, readings[site].alerted)
         for index, reading in enumerate(readings):
             found = inspections.get(SiteIndex(index))
             self.tally.add_window(_window_result(reading, found), round_index)

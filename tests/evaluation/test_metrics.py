@@ -22,6 +22,7 @@ def site(offset: float = 0) -> SiteScores:
         known_scores=np.array([500.0, 500.0, 500.0, 0.0]) + offset,
         evader_scores={},
         target_rate=None,
+        exposed_families=None,
     )
 
 
@@ -116,3 +117,10 @@ def test_rounding_never_lifts_a_perfect_ranking_above_one() -> None:
         for ranking in (quality.ranking_quality, quality.precision_quality):
             assert ranking <= 1
             assert ranking == pytest.approx(1)
+
+
+def test_exposure_split_separates_attacked_sites_from_unexposed_peers() -> None:
+    exposed = dataclasses.replace(site(), exposed_families=frozenset({WORM}))
+    quality = measure_detection([exposed])
+    assert quality.attacked_site_detection == pytest.approx(2 / 4)
+    assert quality.unexposed_peer_detection == pytest.approx(3 / 4)

@@ -24,6 +24,8 @@ def _inspection() -> InspectionQuality:
         mean_inspected_share=Share(0.05),
         mean_budget_violation=Share(0),
         largest_budget_violation=Share(0),
+        fpr_audit_error=Share(0.01),
+        quiet_audit_error=Share(0.002),
         coordination_kibibytes=Kibibytes(10.25),
         model_kibibytes=Kibibytes(80),
     )

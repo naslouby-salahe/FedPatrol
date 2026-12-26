@@ -113,7 +113,7 @@ class RunRequest(FrozenRecord):
     @property
     def coordination(self) -> CoordinationRule | None:
         match self.method:
-            case Method.FEDPATROL:
+            case Method.FEDPATROL | Method.LOCAL_ONLY:
                 return self.options.coordination
             case Method.PLANNED_PATROL:
                 return CoordinationRule.LOG_ESCAPE
@@ -125,7 +125,7 @@ class RunRequest(FrozenRecord):
         match self.method:
             case Method.KAFAL | Method.FEDMADS:
                 return LocalModelRule.LATEST
-            case Method.LOGO | Method.IFAL:
+            case Method.LOGO | Method.IFAL | Method.LOCAL_ONLY:
                 return LocalModelRule.SEPARATE
             case Method.FEDPATROL | Method.PLANNED_PATROL:
                 is_alone = self.options.pursuit is PursuitRule.SHARED_MODEL

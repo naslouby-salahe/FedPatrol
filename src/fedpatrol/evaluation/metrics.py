@@ -26,6 +26,7 @@ class SiteScores:
     known_scores: ScoreVector
     evader_scores: Mapping[FamilyName, ScoreVector]
     target_rate: FalsePositiveRate | None
+    exposed_families: frozenset[FamilyName] | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +124,28 @@ class _SiteAlerts:
         ]
         return _average(evaders) if evaders else None
 
+    @property
+    def attacked_detection(self) -> Share | None:
+        values = [
+            _alert_share(scores, threshold)
+            for site, threshold in zip(self.sites, self.thresholds, strict=True)
+            if site.exposed_families is not None
+            for family, scores in site.family_scores.items()
+            if family in site.exposed_families
+        ]
+        return _average(values) if values else None
+
+    @property
+    def unexposed_detection(self) -> Share | None:
+        values = [
+            _alert_share(scores, threshold)
+            for site, threshold in zip(self.sites, self.thresholds, strict=True)
+            if site.exposed_families is not None
+            for family, scores in site.family_scores.items()
+            if family not in site.exposed_families
+        ]
+        return _average(values) if values else None
+
 
 def _at_own_thresholds(sites: Sequence[SiteScores], rate: FalsePositiveRate) -> _SiteAlerts:
     thresholds = (conformal_threshold(site.threshold_scores, rate) for site in sites)
@@ -171,4 +194,6 @@ def measure_detection(sites: Sequence[SiteScores]) -> DetectionQuality:
         known_detection=matched.known_detection,
         evader_detection=matched.evader_detection,
         pooled_matched_detection=_pooled_matched_detection(sites, usual),
+        attacked_site_detection=matched.attacked_detection,
+        unexposed_peer_detection=matched.unexposed_detection,
     )

@@ -31,6 +31,7 @@ MODEL = 2 * 4 * 1000 + 4
         (Method.LOCAL_PATROL, REPORTS, MODEL),
         (Method.CELL_COVERAGE, REPORTS + 4 * 64, MODEL),
         (Method.LOGO, 0, MODEL),
+        (Method.LOCAL_ONLY, 0, 0),
         (Method.STATIC_MODEL, 0, 0),
     ],
 )
@@ -73,3 +74,5 @@ def test_the_average_adds_one_last_model_download_per_site() -> None:
     traffic = average_traffic(run_request(Method.LOCAL_PATROL), SIZE)
     assert traffic.coordination_kibibytes == pytest.approx(REPORTS / 1024)
     assert traffic.model_kibibytes == pytest.approx((MODEL + 4000 * 8 / 160) / 1024)
+    local = average_traffic(run_request(Method.LOCAL_ONLY), SIZE)
+    assert (local.coordination_kibibytes, local.model_kibibytes) == (0, 0)

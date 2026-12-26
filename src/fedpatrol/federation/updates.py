@@ -17,6 +17,7 @@ from fedpatrol.types import (
     FlowMatrix,
     LearnerRule,
     LocalModelRule,
+    Method,
     ModelBatch,
     ModelWeights,
     Proximity,
@@ -57,6 +58,9 @@ class SiteLearners:
     def distribute(self, present: SiteMask) -> None:
         self.held[present] = self.weights
 
+    def distribute_local(self, present: SiteMask) -> None:
+        self.held[present] = self.separate[present]
+
     def local_models(self) -> ModelBatch | None:
         match self.local_model:
             case LocalModelRule.LATEST:
@@ -81,6 +85,7 @@ class SiteLesson:
 class RunLessons:
     learners: SiteLearners
     lessons: tuple[SiteLesson, ...]
+    method: Method
 
 
 def training_plan(options: RunOptions) -> TrainingPlan:
@@ -162,11 +167,16 @@ def _merge(run: RunLessons, trained: ModelBatch) -> None:
 def train_sites(runs: Sequence[RunLessons], options: RunOptions) -> None:
     if not runs:
         return
-    sizes = [len(run.lessons) for run in runs]
-    start = np.repeat(np.stack([run.learners.weights for run in runs]), sizes, axis=0)
+    shared = [run for run in runs if run.method is not Method.LOCAL_ONLY]
+    isolated = [run for run in runs if run.method is Method.LOCAL_ONLY]
+    _train_separately(isolated, options)
+    if not shared:
+        return
+    sizes = [len(run.lessons) for run in shared]
+    start = np.repeat(np.stack([run.learners.weights for run in shared]), sizes, axis=0)
     is_buffered = options.learner in {LearnerRule.BUFFERED, LearnerRule.WEIGHTED_BUFFER}
     train = _train_from_buffers if is_buffered else _train_proximally
-    trained = train(runs, options, start)
-    _train_separately(runs, options)
-    for run, models in zip(runs, np.split(trained, np.cumsum(sizes)[:-1]), strict=True):
+    trained = train(shared, options, start)
+    _train_separately(shared, options)
+    for run, models in zip(shared, np.split(trained, np.cumsum(sizes)[:-1]), strict=True):
         _merge(run, models)

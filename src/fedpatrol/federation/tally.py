@@ -14,6 +14,7 @@ from fedpatrol.types import (
     CampaignIndex,
     CampaignLabels,
     FlowCount,
+    FlowCounts,
     LogEvent,
     LogField,
     LogLevel,
@@ -24,6 +25,8 @@ from fedpatrol.types import (
     RoundIndex,
     SelectionMask,
     Share,
+    SiteCount,
+    SiteVector,
     VerdictDelay,
 )
 
@@ -37,7 +40,9 @@ class WindowResult:
 
 
 class InspectionTally:
-    def __init__(self, campaigns: Sequence[Campaign], delay: VerdictDelay) -> None:
+    def __init__(
+        self, campaigns: Sequence[Campaign], delay: VerdictDelay, sites: SiteCount
+    ) -> None:
         self._campaigns: tuple[Campaign, ...] = tuple(campaigns)
         self._delay: VerdictDelay = delay
         self._discovered: dict[CampaignIndex, RoundIndex] = {}
@@ -48,6 +53,11 @@ class InspectionTally:
         self._violations: list[Share] = []
         self._estimated: list[MissedShareEstimate] = []
         self._quiet: list[Share] = []
+        self._ht_num: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._ht_den: SiteVector = np.zeros(sites, dtype=np.float64)
+        self._false_alerts: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._true_ben: FlowCounts = np.zeros(sites, dtype=np.int64)
+        self._site_rounds: FlowCounts = np.zeros(sites, dtype=np.int64)
 
     def add_window(self, result: WindowResult, round_index: RoundIndex) -> None:
         novel = result.campaigns >= 0
@@ -71,10 +81,43 @@ class InspectionTally:
 
     def add_estimate(self, inspection: SiteInspection, alerted: SelectionMask) -> None:
         selection = inspection.selection
+        truth = inspection.window.malicious
         self._estimated.append(
             estimate_missed(selection.mask, selection.inclusion, inspection.reported, alerted)
         )
-        self._quiet.append(Share(np.mean(inspection.reported & ~alerted)))
+        self._quiet.append(Share(np.mean(truth & ~alerted)))
+        flows = len(alerted)
+        if not flows:
+            return
+        site = inspection.site
+        settings = study_config().detection
+        positives = selection.mask & inspection.reported
+        weights = 1 / np.maximum(selection.inclusion[positives], settings.propensity_floor)
+        self._ht_num[site] += (
+            np.count_nonzero(alerted) - np.sum(weights * alerted[positives])
+        ) / flows
+        self._ht_den[site] += 1 - np.sum(weights) / flows
+        benign = ~truth
+        self._false_alerts[site] += np.count_nonzero(alerted & benign)
+        self._true_ben[site] += np.count_nonzero(benign)
+        self._site_rounds[site] += 1
+
+    def _audit_errors(self) -> tuple[Share, Share]:
+        quiet_error = (
+            Share(abs(np.mean(self._estimated) - np.mean(self._quiet)))
+            if self._estimated
+            else Share(0)
+        )
+        seen = self._site_rounds > 0
+        if not np.any(seen):
+            return Share(0), quiet_error
+        floor = study_config().detection.denominator_floor
+        rounds = self._site_rounds[seen]
+        estimated = np.clip(
+            (self._ht_num[seen] / rounds) / np.maximum(self._ht_den[seen] / rounds, floor), 0, 1
+        )
+        actual = self._false_alerts[seen] / np.maximum(self._true_ben[seen], 1)
+        return Share(np.mean(np.abs(estimated - actual))), quiet_error
 
     def report_estimate(self, method: Method) -> None:
         if not self._estimated:
@@ -95,6 +138,7 @@ class InspectionTally:
 
     def quality(self, traffic: RunTraffic) -> InspectionQuality:
         novel = max(self._novel, 1)
+        fpr_error, quiet_error = self._audit_errors()
         return InspectionQuality(
             novel_flows=self._novel,
             missed_malware=Share(self._missed / novel),
@@ -104,6 +148,8 @@ class InspectionTally:
             mean_inspected_share=Share(np.mean(self._shares)),
             mean_budget_violation=Share(np.mean(self._violations)),
             largest_budget_violation=max(self._violations),
+            fpr_audit_error=fpr_error,
+            quiet_audit_error=quiet_error,
             coordination_kibibytes=traffic.coordination_kibibytes,
             model_kibibytes=traffic.model_kibibytes,
         )

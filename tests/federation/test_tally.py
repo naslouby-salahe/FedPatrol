@@ -16,6 +16,7 @@ from fedpatrol.types import (
     Method,
     Quota,
     RoundIndex,
+    SiteCount,
     SiteIndex,
     VerdictDelay,
 )
@@ -29,7 +30,7 @@ def _tally(delay: int = 0) -> InspectionTally:
         Campaign(family=FamilyName(name), start=RoundIndex(start), victims=(SiteIndex(0),))
         for name, start in (("backdoor", 2), ("injection", 4))
     ]
-    return InspectionTally(campaigns, VerdictDelay(delay))
+    return InspectionTally(campaigns, VerdictDelay(delay), SiteCount(2))
 
 
 def _flags(text: str) -> np.ndarray:
@@ -102,3 +103,7 @@ def test_the_estimate_of_quiet_malware_is_logged_next_to_the_truth() -> None:
     tally.report_estimate(Method.FEDPATROL)
     (record,) = logged(LogEvent.QUIET_MALWARE_ESTIMATED)
     assert json.loads(json.dumps([record["estimated"], record["actual"]])) == [0.5, 0.5]
+    tally.add_budget(_flags("x..x"), Quota(2))
+    quality = tally.quality(TRAFFIC)
+    assert quality.quiet_audit_error == pytest.approx(0.0)
+    assert quality.fpr_audit_error == pytest.approx(0.0)

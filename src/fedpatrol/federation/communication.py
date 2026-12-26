@@ -45,7 +45,11 @@ def has_shared_hot_cells(request: RunRequest) -> bool:
 
 def _patrol_planning(request: RunRequest, cells: CellCount) -> ByteCount:
     numbers = np.dtype(np.float32).itemsize
-    if request.coordination is None or not request.options.patrol_share:
+    if (
+        request.coordination is None
+        or request.method is Method.LOCAL_ONLY
+        or not request.options.patrol_share
+    ):
         return ByteCount(0)
     match request.coordination:
         case CoordinationRule.UNCOORDINATED | CoordinationRule.UNIFORM:
@@ -73,7 +77,7 @@ def _cell_reports(request: RunRequest, cells: CellCount) -> ByteCount:
 def traffic_per_round(request: RunRequest, size: RunSize) -> SiteTraffic:
     one_model = size.parameters * np.dtype(np.float32).itemsize
     flow_count = np.dtype(np.uint32).itemsize
-    is_trained = request.method is not Method.STATIC_MODEL
+    is_trained = request.method not in {Method.STATIC_MODEL, Method.LOCAL_ONLY}
     return SiteTraffic(
         coordination=ByteCount(
             _patrol_planning(request, size.cells) + _cell_reports(request, size.cells)
@@ -84,7 +88,10 @@ def traffic_per_round(request: RunRequest, size: RunSize) -> SiteTraffic:
 
 def average_traffic(request: RunRequest, size: RunSize) -> RunTraffic:
     each_round = traffic_per_round(request, size)
-    final_download = size.parameters * np.dtype(np.float32).itemsize * size.sites
+    has_final = request.method is not Method.LOCAL_ONLY
+    final_download = (
+        size.parameters * np.dtype(np.float32).itemsize * size.sites if has_final else 0
+    )
     model = each_round.model + final_download / size.site_rounds
     kibibyte = Unit.BYTES_PER_KIBIBYTE
     return RunTraffic(

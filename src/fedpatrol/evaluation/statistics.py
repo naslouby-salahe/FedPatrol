@@ -187,6 +187,8 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
         Measure.KNOWN_DETECTION: detection.known_detection,
         Measure.EVADER_DETECTION: detection.evader_detection,
         Measure.POOLED_MATCHED_DETECTION: detection.pooled_matched_detection,
+        Measure.ATTACKED_SITE_DETECTION: detection.attacked_site_detection,
+        Measure.UNEXPOSED_PEER_DETECTION: detection.unexposed_peer_detection,
     }
     if inspection is not None:
         found |= {
@@ -198,6 +200,8 @@ def measured(outcome: RunOutcome) -> dict[Measure, Measurement | None]:
             Measure.MEAN_INSPECTED_SHARE: inspection.mean_inspected_share,
             Measure.MEAN_BUDGET_VIOLATION: inspection.mean_budget_violation,
             Measure.LARGEST_BUDGET_VIOLATION: inspection.largest_budget_violation,
+            Measure.FPR_AUDIT_ERROR: inspection.fpr_audit_error,
+            Measure.QUIET_AUDIT_ERROR: inspection.quiet_audit_error,
             Measure.COORDINATION_KIBIBYTES: inspection.coordination_kibibytes,
             Measure.MODEL_KIBIBYTES: inspection.model_kibibytes,
         }
