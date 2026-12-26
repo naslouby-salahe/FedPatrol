@@ -202,13 +202,14 @@ reporting:
   condition_labels:
     unchanged: Unchanged
     site_planned_patrol: Patrol planned at each site
-    no_sharing: No sharing
+    no_sharing: No hot-cell sharing
     linear_credit: Linear credit
     mixture_coordination: Mixture coordination
     entropic_coordination: Entropic coordination
     coordinated_patrol: Coordinated patrol
     no_memory: No verdict memory
     no_discount: No alert discount
+    no_reassignment: No alert reassignment
     model_alerts: Model alerts alone
     final_model_only: No checkpoint correction
     no_distance: No distance correction
@@ -333,6 +334,8 @@ learning:
 detection:
   anchor_share: 0.5
   distance_share: 1.0
+  novelty_tail: 0.025
+  novelty_bonus: 2.0
   distance_neighbors: 5
   distance_limit: 2.0
   curvature: 0.5

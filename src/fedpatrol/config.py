@@ -46,6 +46,7 @@ from fedpatrol.types import (
     Method,
     NeighborCount,
     NormLimit,
+    NoveltyTail,
     OverclaimFactor,
     PenaltyStrength,
     PriorityWeight,
@@ -421,6 +422,8 @@ class LearningSettings(FrozenRecord):
 class DetectionSettings(FrozenRecord):
     anchor_share: Share
     distance_share: Share
+    novelty_tail: NoveltyTail
+    novelty_bonus: ScoreMargin
     distance_neighbors: NeighborCount
     distance_limit: ScoreMargin
     curvature: Share

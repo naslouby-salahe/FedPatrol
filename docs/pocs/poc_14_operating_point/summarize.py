@@ -7,7 +7,7 @@ from itertools import product
 from pathlib import Path
 from statistics import mean
 
-from docs.pocs.poc_14_operating_point.run import PRIMARY, SCENARIOS, reconcile
+from docs.pocs.poc_14_operating_point.run import ALERT_COUNTS, PRIMARY, SCENARIOS, reconcile
 
 from fedpatrol.config import study_config
 from fedpatrol.paths import every_source_file
@@ -71,7 +71,7 @@ def summarize(cases: list[dict]) -> dict:
             row["inspected"] for case in cases for row in case["rows"]["combined"]["rounds"]
         ),
     }
-    for name in ("extra_alerts", "extra_false_positives", "extra_novel_caught"):
+    for name in (*ALERT_COUNTS, "net_novel_caught", "net_false_positives"):
         report[name] = sum(case["differences"][name] for case in cases)
     for arm in ("baseline", "combined"):
         rows = [case["rows"][arm] for case in cases]

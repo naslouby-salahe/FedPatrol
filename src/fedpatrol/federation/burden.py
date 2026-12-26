@@ -19,6 +19,8 @@ class BurdenWindow:
     campaigns: CampaignLabels
     alerted: SelectionMask
     additional: SelectionMask
+    promoted: SelectionMask
+    displaced: SelectionMask
     confirmed: SelectionMask | None
 
 
@@ -31,6 +33,11 @@ class BurdenCounts(TypedDict):
     extra_alerts: FlowCount
     extra_false_positives: FlowCount
     extra_novel_caught: FlowCount
+    swapped_alerts: FlowCount
+    promoted_false_positives: FlowCount
+    displaced_false_positives: FlowCount
+    promoted_novel_caught: FlowCount
+    displaced_novel_caught: FlowCount
     absent_flows: FlowCount
     absent_benign: FlowCount
     absent_alerts: FlowCount
@@ -54,6 +61,11 @@ class _Exposure:
         self.extra_alerts: FlowCount = FlowCount(0)
         self.extra_false_positives: FlowCount = FlowCount(0)
         self.extra_novel_caught: FlowCount = FlowCount(0)
+        self.swapped_alerts: FlowCount = FlowCount(0)
+        self.promoted_false_positives: FlowCount = FlowCount(0)
+        self.displaced_false_positives: FlowCount = FlowCount(0)
+        self.promoted_novel_caught: FlowCount = FlowCount(0)
+        self.displaced_novel_caught: FlowCount = FlowCount(0)
 
     def record(self, window: BurdenWindow) -> None:
         novel = window.campaigns >= 0
@@ -71,6 +83,19 @@ class _Exposure:
                 self.extra_false_positives, benign & window.additional
             )
             self.extra_novel_caught = _plus(self.extra_novel_caught, unresolved & window.additional)
+            self.swapped_alerts = _plus(self.swapped_alerts, window.promoted)
+            self.promoted_false_positives = _plus(
+                self.promoted_false_positives, benign & window.promoted
+            )
+            self.displaced_false_positives = _plus(
+                self.displaced_false_positives, benign & window.displaced
+            )
+            self.promoted_novel_caught = _plus(
+                self.promoted_novel_caught, unresolved & window.promoted
+            )
+            self.displaced_novel_caught = _plus(
+                self.displaced_novel_caught, unresolved & window.displaced
+            )
 
 
 class BurdenTally:
@@ -93,6 +118,11 @@ class BurdenTally:
             extra_alerts=active.extra_alerts,
             extra_false_positives=active.extra_false_positives,
             extra_novel_caught=active.extra_novel_caught,
+            swapped_alerts=active.swapped_alerts,
+            promoted_false_positives=active.promoted_false_positives,
+            displaced_false_positives=active.displaced_false_positives,
+            promoted_novel_caught=active.promoted_novel_caught,
+            displaced_novel_caught=active.displaced_novel_caught,
             absent_flows=absent.flows,
             absent_benign=absent.benign,
             absent_alerts=absent.alerts,

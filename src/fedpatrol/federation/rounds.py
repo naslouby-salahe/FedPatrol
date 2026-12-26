@@ -31,6 +31,7 @@ from fedpatrol.evaluation import (
     SiteScores,
     measure_detection,
 )
+from fedpatrol.federation.alerts import reassign
 from fedpatrol.federation.distance import ScoredFlows, adjusted_site
 from fedpatrol.federation.inspection import (
     InspectionRound,
@@ -537,12 +538,22 @@ def _round_allocation(
     extra = 0
     false = 0
     caught = 0
+    swaps = promoted_false = displaced_false = promoted_caught = displaced_caught = 0
     for site, record in inspections.items():
         additional = readings[site].additional
         extra += np.count_nonzero(additional).item()
         false += np.count_nonzero(additional & ~record.window.malicious).item()
         missed = (record.window.campaigns >= 0) & ~(record.selection.mask & record.reported)
         caught += np.count_nonzero(additional & missed).item()
+        if readings[site].reassigned is not None:
+            added = readings[site].promoted
+            removed = readings[site].displaced
+            benign = ~record.window.malicious
+            swaps += np.count_nonzero(added).item()
+            promoted_false += np.count_nonzero(added & benign).item()
+            displaced_false += np.count_nonzero(removed & benign).item()
+            promoted_caught += np.count_nonzero(added & missed).item()
+            displaced_caught += np.count_nonzero(removed & missed).item()
     return RoundAllocation(
         tuple(item.selection for item in inspections.values()),
         quotas,
@@ -550,6 +561,11 @@ def _round_allocation(
         FlowCount(extra),
         FlowCount(false),
         FlowCount(caught),
+        FlowCount(swaps),
+        FlowCount(promoted_false),
+        FlowCount(displaced_false),
+        FlowCount(promoted_caught),
+        FlowCount(displaced_caught),
     )
 
 
@@ -758,8 +774,16 @@ def _inspect_round(
     run: FederatedRun, index: RoundIndex, readings: Sequence[SiteReading]
 ) -> RunLessons:
     inspection = run.ask_for_inspections(readings)
-    observed = _alert_readings(run, readings, inspection)
-    return run.close_round(index, observed, inspect_windows(inspection))
+    observed = list(_alert_readings(run, readings, inspection))
+    selections = inspect_windows(inspection)
+    if (
+        run.request.method in {Method.FEDPATROL, Method.PLANNED_PATROL}
+        and run.request.options.alert is AlertRule.VERDICT_MEMORY
+    ):
+        for site, selection in zip(run.present_indices(), selections, strict=True):
+            reading = observed[site]
+            observed[site] = replace(reading, reassigned=reassign(reading, selection.inclusion))
+    return run.close_round(index, observed, selections)
 
 
 @step

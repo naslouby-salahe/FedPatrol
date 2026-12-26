@@ -1,4 +1,4 @@
-"""Test local distance evidence from earlier verdicts with the patrol design fixed."""
+"""Isolate verdict memory in pursuit ranking with model-only alerts on all arms."""
 
 import argparse
 import json
@@ -7,7 +7,14 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
-from docs.pocs.poc_10_alert_cost.run import PRIMARY, SCENARIOS, SEEDS, Cell, paired_runs
+from docs.pocs.poc_10_alert_cost.run import (
+    PRIMARY,
+    SCENARIOS,
+    SEEDS,
+    Cell,
+    paired_runs,
+    use_model_alerts,
+)
 
 from fedpatrol.baselines import Selection
 from fedpatrol.core import patrol
@@ -27,6 +34,7 @@ OUTPUTS = {
 
 
 def compare(runs: list[rounds.FederatedRun]) -> None:
+    use_model_alerts(runs)
     control, _, symmetric = runs
     prepare = rounds.FederatedRun.ask_for_inspections
     inspect = rounds.inspect_windows

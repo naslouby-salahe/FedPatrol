@@ -9,3 +9,5 @@ The development log through revision `74a35df` is preserved in [development-74a3
 [Development through 6d83029](development-6d83029.yaml) predates the benign-distance check and score-assisted audit. In particular, its additional false-alarm counts are obsolete.
 
 [Development through ce6a4c8](development-ce6a4c8.yaml) predates local distance scoring and curved deployment feedback. Its prior matched detection estimates are superseded.
+
+[Development through bf8013b](development-bf8013b.yaml) used verdict memory and deployment distance scoring before alert reassignment. The first TON-IoT informed-boundary validation batch of 190 outcomes also predates reassignment. Its local study file and render are preserved under `outputs/archive/bf8013b/`. Do not combine them with current study records.

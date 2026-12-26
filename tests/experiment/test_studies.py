@@ -273,6 +273,7 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
     Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},
+    Setting.NO_REASSIGNMENT: {RunOption.ALERT: AlertRule.WITHOUT_REASSIGNMENT},
     Setting.MODEL_ALERTS: {RunOption.ALERT: AlertRule.MODEL_ONLY},
     Setting.FINAL_MODEL_ONLY: {RunOption.ANCHOR_SHARE: 0},
     Setting.NO_DISTANCE: {RunOption.DISTANCE_SHARE: 0},

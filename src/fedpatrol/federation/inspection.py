@@ -215,10 +215,23 @@ class SiteReading:
     local: FlowScores | None
     anomaly: ScoreVector | None
     additional: SelectionMask
+    reassigned: SelectionMask | None
+
+    @property
+    def _original(self) -> SelectionMask:
+        return (self.scores.logits >= self.threshold) | self.additional
 
     @property
     def alerted(self) -> SelectionMask:
-        return (self.scores.logits >= self.threshold) | self.additional
+        return self._original if self.reassigned is None else self.reassigned
+
+    @property
+    def promoted(self) -> SelectionMask:
+        return self.alerted & ~self._original
+
+    @property
+    def displaced(self) -> SelectionMask:
+        return self._original & ~self.alerted
 
 
 @dataclass(frozen=True, slots=True)
@@ -336,6 +349,7 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
     local = _score_locally(inputs, windows)
     return tuple(
         SiteReading(
+            reassigned=None,
             window=windows[index],
             additional=np.zeros(len(scored[index].logits), dtype=np.bool_),
             scores=scored[index],
@@ -510,6 +524,11 @@ class RoundAllocation:
     extra_alerts: FlowCount
     extra_false_positives: FlowCount
     extra_novel_caught: FlowCount
+    swapped_alerts: FlowCount
+    promoted_false_positives: FlowCount
+    displaced_false_positives: FlowCount
+    promoted_novel_caught: FlowCount
+    displaced_novel_caught: FlowCount
 
     def evidence(
         self, index: RoundIndex, novel: FlowCount, missed: FlowCount, inspected: FlowCount
@@ -530,6 +549,11 @@ class RoundAllocation:
             extra_alerts=self.extra_alerts,
             extra_false_positives=self.extra_false_positives,
             extra_novel_caught=self.extra_novel_caught,
+            swapped_alerts=self.swapped_alerts,
+            promoted_false_positives=self.promoted_false_positives,
+            displaced_false_positives=self.displaced_false_positives,
+            promoted_novel_caught=self.promoted_novel_caught,
+            displaced_novel_caught=self.displaced_novel_caught,
         )
 
 
@@ -724,6 +748,8 @@ class InspectionTally:
                 campaigns=reading.window.campaigns,
                 alerted=reading.alerted,
                 additional=reading.additional,
+                promoted=reading.promoted,
+                displaced=reading.displaced,
                 confirmed=None if found is None else found.selection.mask & found.reported,
             ),
         )

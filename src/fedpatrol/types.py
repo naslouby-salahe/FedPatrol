@@ -129,6 +129,10 @@ class Share(NonNegativeFloat):
         return NonNegativeFloat(self * count)
 
 
+class NoveltyTail(Share):
+    lowest: ClassVar[float] = math.ulp(1.0)
+
+
 class BudgetShare(Share):
     pass
 
@@ -495,6 +499,7 @@ class OodRule(StrEnum):
 
 class AlertRule(StrEnum):
     MODEL_ONLY = "model_only"
+    WITHOUT_REASSIGNMENT = "without_reassignment"
     VERDICT_MEMORY = "verdict_memory"
 
 
@@ -688,6 +693,7 @@ class Setting(StrEnum):
     COORDINATED_PATROL = "coordinated_patrol"
     NO_MEMORY = "no_memory"
     NO_DISCOUNT = "no_discount"
+    NO_REASSIGNMENT = "no_reassignment"
     MODEL_ALERTS = "model_alerts"
     FINAL_MODEL_ONLY = "final_model_only"
     NO_DISTANCE = "no_distance"

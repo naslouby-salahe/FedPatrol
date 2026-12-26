@@ -94,6 +94,11 @@ class RoundEvidence(FrozenRecord):
     extra_alerts: FlowCount
     extra_false_positives: FlowCount
     extra_novel_caught: FlowCount
+    swapped_alerts: FlowCount
+    promoted_false_positives: FlowCount
+    displaced_false_positives: FlowCount
+    promoted_novel_caught: FlowCount
+    displaced_novel_caught: FlowCount
 
 
 class DetectionQuality(FrozenRecord):
@@ -140,6 +145,11 @@ class AuditEvidence(FrozenRecord):
     extra_alerts: FlowCount
     extra_false_positives: FlowCount
     extra_novel_caught: FlowCount
+    swapped_alerts: FlowCount
+    promoted_false_positives: FlowCount
+    displaced_false_positives: FlowCount
+    promoted_novel_caught: FlowCount
+    displaced_novel_caught: FlowCount
     absent_flows: FlowCount
     absent_benign: FlowCount
     absent_alerts: FlowCount

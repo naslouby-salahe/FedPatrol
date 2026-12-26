@@ -18,6 +18,7 @@ from fedpatrol.federation.inspection import InspectionRound
 from fedpatrol.paths import every_source_file, prepared_manifest_path
 from fedpatrol.runtime.execution import fingerprint, results_bound_to_code, sources_fingerprint
 from fedpatrol.types import (
+    AlertRule,
     Attack,
     Dataset,
     FamilySplit,
@@ -68,7 +69,14 @@ def measure(run: rounds.FederatedRun) -> rounds.TrainedModel:
     )
 
 
+def use_model_alerts(runs: list[rounds.FederatedRun]) -> None:
+    for run in runs:
+        options = run.request.options.model_copy(update={"alert": AlertRule.MODEL_ONLY})
+        run.request = run.request.model_copy(update={"options": options})
+
+
 def run_control(runs: list[rounds.FederatedRun]) -> None:
+    use_model_alerts(runs)
     inspect = rounds.inspect_windows
 
     def inspect_arm(current: InspectionRound) -> tuple[Selection, ...]:

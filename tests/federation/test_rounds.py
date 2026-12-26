@@ -483,10 +483,27 @@ def test_extra_alerts_are_strict_and_do_not_reallocate_slots(
     treatment = finished_run(run_request(), setup)
     control = finished_run(run_request(options=run_options(alert=AlertRule.MODEL_ONLY)), setup)
     first, second = treatment.finish(), control.finish()
-    assert all(row.extra_alerts == 0 for row in second.rounds)
+    unshifted = finished_run(
+        run_request(options=run_options(alert=AlertRule.WITHOUT_REASSIGNMENT)), setup
+    ).finish()
+    assert all(row.extra_alerts == row.swapped_alerts == 0 for row in second.rounds)
+    assert all(row.swapped_alerts == 0 for row in unshifted.rounds)
+    assert [row.extra_alerts for row in first.rounds] == [
+        row.extra_alerts for row in unshifted.rounds
+    ]
+    assert sum(site.active_alerts for site in first.audits) == sum(
+        site.active_alerts for site in unshifted.audits
+    )
+    assert unshifted.rounds[-1].missed - first.rounds[-1].missed == sum(
+        row.promoted_novel_caught - row.displaced_novel_caught for row in first.rounds
+    )
     assert (sum(row.extra_alerts for row in first.rounds) > 0) == (reference == 0)
     assert (
-        first.rounds[-1].missed + sum(row.extra_novel_caught for row in first.rounds)
+        first.rounds[-1].missed
+        + sum(
+            row.extra_novel_caught + row.promoted_novel_caught - row.displaced_novel_caught
+            for row in first.rounds
+        )
         == second.rounds[-1].missed
     )
     assert first.inspected_malware == second.inspected_malware

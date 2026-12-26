@@ -481,6 +481,8 @@ def settings_table(store: PublicationStore) -> None:
         (PaperLabel("anchor_limit"), PaperLabel(f"{cfg.detection.anchor_limit}")),
         (PaperLabel("distance_share"), PaperLabel(f"{cfg.detection.distance_share}")),
         (PaperLabel("distance_neighbors"), PaperLabel(f"{cfg.detection.distance_neighbors}")),
+        (PaperLabel("novelty_tail"), PaperLabel(f"{cfg.detection.novelty_tail}")),
+        (PaperLabel("novelty_bonus"), PaperLabel(f"{cfg.detection.novelty_bonus}")),
         (PaperLabel("distance_limit"), PaperLabel(f"{cfg.detection.distance_limit}")),
         (PaperLabel("curvature"), PaperLabel(f"{cfg.detection.curvature}")),
         (PaperLabel("audit_margin"), PaperLabel(f"{cfg.detection.audit_margin}")),

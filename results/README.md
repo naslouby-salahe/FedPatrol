@@ -14,3 +14,5 @@ The catalog defines 50 figures and 59 tables. The index lists how many datasets 
 Generated directories are local and replaceable. The source records live in `outputs/studies/<split>/`. A later authorized confirmation publication belongs in its own directory.
 
 For alert workload use the active and absent counts in each study's audits CSV. The audit numerator and denominator fields are sums of window shares. The additional alert counts are integers. In comparisons, `nonzero_pairs` counts the paired differences that enter the signed-rank test after rounding. The audit projection figure compares the original, projected and score-assisted estimates.
+
+For alert reassignment, count each exchange once using `swapped_alerts`. Subtract displaced from promoted false positives and from promoted novel catches. Add the respective extra-alert counts to obtain the net change from model-only alerts on the same trajectory. The novel counts exclude confirmed flows. Check these identities on matched runs and keep any negative differences.
