@@ -112,6 +112,8 @@ class FamilySettings(FrozenRecord):
 
     @model_validator(mode="after")
     def every_family_has_one_role(self) -> Self:
+        if not self.known or not self.validation or not self.test:
+            raise ValueError("known, validation and test each require at least one label")
         listed = (*self.known, *self.validation, *self.test)
         if len(set(listed)) != len(listed):
             raise ValueError("a family appears in more than one role")
@@ -477,6 +479,13 @@ class StudyMatrix(FrozenRecord):
     methods: tuple[Method, ...]
     confirmation_seeds: SeedCount
 
+    @model_validator(mode="after")
+    def validate_study_axes(self) -> Self:
+        for axis in (self.datasets, self.attacks, self.methods):
+            if not axis or len(set(axis)) != len(axis):
+                raise ValueError("study dimensions require nonempty, distinct entries")
+        return self
+
 
 class ConditionSettings(FrozenRecord):
     concentrations: tuple[Concentration, ...]
@@ -499,6 +508,9 @@ class ExperimentSettings(FrozenRecord):
 
     @model_validator(mode="after")
     def confirmation_seeds_are_kept_apart(self) -> Self:
+        for seeds in (self.development_seeds, self.confirmation_seeds):
+            if not seeds or len(set(seeds)) != len(seeds):
+                raise ValueError("each split requires a nonempty list of distinct seeds")
         if set(self.development_seeds) & set(self.confirmation_seeds):
             raise ValueError("a seed is used for both development and confirmation")
         return self
@@ -506,8 +518,8 @@ class ExperimentSettings(FrozenRecord):
     @model_validator(mode="after")
     def every_study_has_enough_seeds(self) -> Self:
         missing = sorted(set(Study) - set(self.matrices))
-        most = max(matrix.confirmation_seeds for matrix in self.matrices.values())
-        if missing or most > len(self.confirmation_seeds):
+        most = max((matrix.confirmation_seeds for matrix in self.matrices.values()), default=None)
+        if missing or most is None or most > len(self.confirmation_seeds):
             raise ValueError(f"matrices lack {missing} or need more than the listed seeds")
         return self
 

@@ -60,3 +60,24 @@ def test_campaigns_must_start_in_the_observed_rounds(latest: int) -> None:
     write_study_config(REPOSITORY_STUDY.replace("latest_start: 5", f"latest_start: {latest}"))
     with pytest.raises(ConfigurationError, match="campaign starts"):
         study_config()
+
+
+@pytest.mark.parametrize(
+    ("original", "replacement", "reason"),
+    [
+        ("validation: [backdoor, injection]", "validation: []", "each require"),
+        ("validation: [backdoor, injection]", "validation: [ddos]", "more than one role"),
+        ("[31, 32,", "[31, 31,", "distinct seeds"),
+        ("[201, 202,", "[201, 201,", "distinct seeds"),
+        ("[201, 202,", "[31, 202,", "both development and confirmation"),
+        ("methods: [fedpatrol]", "methods: []", "study dimensions"),
+        ("methods: [fedpatrol]", "methods: [fedpatrol, fedpatrol]", "study dimensions"),
+    ],
+)
+def test_study_rejects_invalid_protocol_before_execution(
+    original: str, replacement: str, reason: str
+) -> None:
+    assert original in REPOSITORY_STUDY
+    write_study_config(REPOSITORY_STUDY.replace(original, replacement, 1))
+    with pytest.raises(ConfigurationError, match=reason):
+        study_config()
