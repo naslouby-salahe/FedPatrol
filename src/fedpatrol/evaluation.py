@@ -1,4 +1,5 @@
 import math
+import sys
 from collections import defaultdict
 from collections.abc import (
     Collection,
@@ -231,7 +232,13 @@ def _alert_share(scores: ScoreVector, threshold: DetectionThreshold) -> Share:
 
 
 def _matched_threshold(test_scores: ScoreVector, rate: FalsePositiveRate) -> DetectionThreshold:
-    return just_above(DetectionThreshold(np.quantile(test_scores, 1 - rate)))
+    count = len(test_scores)
+    allowed = math.floor(rate * count)
+    if allowed == count:
+        return DetectionThreshold(-sys.float_info.max)
+    index = count - allowed - 1
+    below = np.partition(test_scores, index)[: index + 1]
+    return just_above(DetectionThreshold(np.max(below)))
 
 
 def _family_detection(
@@ -537,11 +544,20 @@ class StudyPlan(FrozenRecord):
             case ComparisonRule.VARIANTS:
                 nothing = RunCondition(setting=Setting.UNCHANGED, level=None)
                 unchanged = Treatment(method=self.reference, condition=nothing)
-                return tuple(
-                    (unchanged, Treatment(method=self.reference, condition=condition))
+                variants = tuple(
+                    Treatment(method=self.reference, condition=condition)
                     for condition in self.conditions
                     if condition != nothing
                 )
+                main = tuple((unchanged, variant) for variant in variants)
+                conditional = tuple(
+                    (single, combined)
+                    for combined in variants
+                    if combined.condition.setting is Setting.LOCAL_WITHOUT_SHARING
+                    for single in variants
+                    if single.condition.setting in {Setting.LOCAL_UPDATES, Setting.NO_SHARING}
+                )
+                return main + conditional
 
     @property
     def contrasts(self) -> tuple[Contrast, ...]:

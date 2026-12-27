@@ -34,6 +34,7 @@ from fedpatrol.federation.setup import (
     RunOptions,
     SiteLayout,
     data_digest,
+    set_up_federation,
     standard_options,
 )
 from fedpatrol.paths import study_report_path
@@ -120,6 +121,20 @@ def _use(monkeypatch: pytest.MonkeyPatch, prepared: PreparedDataset) -> FileDige
 
     monkeypatch.setattr(studies, "load_sites", load)
     return data_digest(prepared)
+
+
+def test_device_layouts_load_before_workers_and_reuse_draws(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    digest = _use(monkeypatch, small_dataset())
+    device = SiteLayout(dataset=Dataset.GOTHAM, site_count=SiteCount(8), concentration=None)
+    units = (_unit(layout=device), _unit(), _unit(seed=2, layout=device))
+    with patch.object(studies, "run_in_processes", wraps=_one_by_one) as pool:
+        inputs = identify_units(units)
+    assert [item.unit for item in inputs] == list(units)
+    assert all(item.data == digest for item in inputs)
+    draw = studies.SiteDraw(layout=LAYOUT, seed=study_config().experiments.development_seeds[0])
+    pool.assert_called_once_with(studies.identify_data, (draw,), OperationName("identify_data"))
 
 
 def test_every_method_of_a_unit_gets_its_outcome(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -246,11 +261,12 @@ def test_an_interrupted_study_computes_only_what_is_missing(
     monkeypatch.setattr(studies, "run_in_processes", _one_by_one)
     wanted = [_unit(1), _unit(2)]
     invalid = _unit(options=run_options(dishonest_sites=99))
-    with pytest.raises(InvalidValueError, match="99 dishonest"):
-        complete_units([wanted[0], invalid, wanted[1]])
-    assert _units_computed() == 1
-    assert [result.unit for result in complete_units(wanted)] == wanted
-    assert _units_computed() == 2
+    with patch.object(studies, "set_up_federation", wraps=set_up_federation) as prepare:
+        with pytest.raises(InvalidValueError, match="99 dishonest"):
+            complete_units([wanted[0], invalid, wanted[1]])
+        prepare.reset_mock()
+        assert [result.unit for result in complete_units(wanted)] == wanted
+        prepare.assert_called_once()
 
 
 def test_a_unit_may_hold_only_centralized_methods(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -276,6 +292,10 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
     Setting.LOCAL_UPDATES: {RunOption.UPDATES: UpdateRule.LOCAL},
     Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
+    Setting.LOCAL_WITHOUT_SHARING: {
+        RunOption.UPDATES: UpdateRule.LOCAL,
+        RunOption.SHARING: HotCellSharing.WITHHELD,
+    },
     Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
     Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
     Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},

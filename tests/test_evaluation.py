@@ -140,6 +140,15 @@ def site(offset: float = 0) -> SiteScores:
     )
 
 
+@pytest.mark.parametrize("count", [1, 19, 20, 21, 99, 100, 101, 138, 200])
+def test_matched_operating_points_respect_whole_false_alarm_budgets(count: int) -> None:
+    scores = np.arange(count, dtype=np.float64)
+    sample = dataclasses.replace(site(), test_scores=scores)
+    for row in measure_detection([sample]).families:
+        assert row.matched_false_positives == count // 20
+        assert row.strict_matched_false_positives == count // 100
+
+
 def test_fixed_threshold_ignores_feedback() -> None:
     baseline = measure_detection([site()])
     adjusted = measure_detection([dataclasses.replace(site(), target_rate=FalsePositiveRate(0.01))])
@@ -536,6 +545,21 @@ def test_comparators_follow_the_declared_order_and_leave_out_the_bounds() -> Non
     plan = small_plan(Method.FULL_INSPECTION, *declared[::-1], Method.FEDPATROL)
     assert [comparator.method for _, comparator in plan.compared_pairs] == list(declared)
     assert all(reference == unchanged(Method.FEDPATROL) for reference, _ in plan.compared_pairs)
+
+
+def test_model_updates_and_hot_cells_are_compared_at_both_levels() -> None:
+    local = RunCondition(setting=Setting.LOCAL_UPDATES, level=None)
+    combined = RunCondition(setting=Setting.LOCAL_WITHOUT_SHARING, level=None)
+    plan = _changed(_variant_plan(), conditions=(UNCHANGED, local, NO_SHARING, combined))
+    found = compare_treatments(plan, list(planned_outcomes(plan)), MISSED, ())
+    assert all(item.family_size == 5 for item in found)
+    assert {(a.condition, b.condition) for a, b in plan.compared_pairs} == {
+        (UNCHANGED, local),
+        (UNCHANGED, NO_SHARING),
+        (UNCHANGED, combined),
+        (local, combined),
+        (NO_SHARING, combined),
+    }
 
 
 def test_variants_are_compared_with_the_unchanged_method() -> None:

@@ -287,7 +287,17 @@ def complete_unit(
 def identify_units(units: Sequence[WorkUnit]) -> tuple[UnitInputs, ...]:
     draws = tuple(dict.fromkeys(_site_draw(unit) for unit in units))
     label = OperationName(identify_data.__qualname__)
-    digests = dict(zip(draws, run_in_processes(identify_data, draws, label), strict=True))
+    devices = tuple(
+        draw
+        for draw in draws
+        if draw.layout.dataset is Dataset.GOTHAM and draw.layout.site_count is not None
+    )
+    digests = {draw: identify_data(draw) for draw in devices}
+    remaining = tuple(draw for draw in draws if draw not in digests)
+    if remaining:
+        digests.update(
+            zip(remaining, run_in_processes(identify_data, remaining, label), strict=True)
+        )
     return tuple(unit_inputs(unit, digests[_site_draw(unit)]) for unit in units)
 
 
@@ -397,6 +407,10 @@ def _fixed_change(setting: Setting) -> OptionChange:
         Setting.ENTROPIC_COORDINATION: {RunOption.COORDINATION: CoordinationRule.ENTROPIC},
         Setting.LOCAL_UPDATES: {RunOption.UPDATES: UpdateRule.LOCAL},
         Setting.NO_SHARING: {RunOption.SHARING: HotCellSharing.WITHHELD},
+        Setting.LOCAL_WITHOUT_SHARING: {
+            RunOption.UPDATES: UpdateRule.LOCAL,
+            RunOption.SHARING: HotCellSharing.WITHHELD,
+        },
         Setting.COORDINATED_PATROL: {RunOption.COORDINATION: CoordinationRule.LOG_ESCAPE},
         Setting.NO_MEMORY: {RunOption.PURSUIT: PursuitRule.WITHOUT_MEMORY},
         Setting.NO_DISCOUNT: {RunOption.PURSUIT: PursuitRule.WITHOUT_DISCOUNT},
@@ -471,6 +485,7 @@ def study_conditions(study: Study) -> tuple[RunCondition, ...]:
             Setting.SITE_PLANNED_PATROL,
             Setting.LOCAL_UPDATES,
             Setting.NO_SHARING,
+            Setting.LOCAL_WITHOUT_SHARING,
             Setting.LINEAR_CREDIT,
             Setting.MIXTURE_COORDINATION,
             Setting.ENTROPIC_COORDINATION,

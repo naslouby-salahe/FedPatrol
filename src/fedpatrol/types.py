@@ -695,6 +695,7 @@ class Setting(StrEnum):
     SITE_PLANNED_PATROL = "site_planned_patrol"
     LOCAL_UPDATES = "local_updates"
     NO_SHARING = "no_sharing"
+    LOCAL_WITHOUT_SHARING = "local_without_sharing"
     LINEAR_CREDIT = "linear_credit"
     MIXTURE_COORDINATION = "mixture_coordination"
     ENTROPIC_COORDINATION = "entropic_coordination"

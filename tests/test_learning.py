@@ -629,7 +629,11 @@ def test_proximal_training_learns_from_partial_verdicts() -> None:
 
 @pytest.mark.parametrize(
     ("rule", "overshoot"),
-    [(CalibrationRule.ASYMMETRIC, 0.03), (CalibrationRule.CURVED, 0.026)],
+    [
+        (CalibrationRule.ASYMMETRIC, 0.03),
+        (CalibrationRule.CURVED, 0.026),
+        (CalibrationRule.ONLINE_CURVED, 0.026),
+    ],
 )
 def test_feedback_adjusts_only_overshoot_after_clamping(
     rule: CalibrationRule, overshoot: float

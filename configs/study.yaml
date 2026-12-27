@@ -204,6 +204,7 @@ reporting:
     site_planned_patrol: Patrol planned at each site
     local_updates: No model aggregation after initialization
     no_sharing: No hot-cell sharing
+    local_without_sharing: Local updates without hot-cell sharing
     linear_credit: Linear credit
     mixture_coordination: Mixture coordination
     entropic_coordination: Entropic coordination
