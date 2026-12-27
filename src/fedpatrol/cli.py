@@ -1,7 +1,7 @@
-import os
+from contextvars import ContextVar
+from typing import Annotated
 
 import typer
-from pydantic import TypeAdapter, ValidationError
 
 from fedpatrol.config import runtime_settings, study_config
 from fedpatrol.datasets.prepare import prepare_all
@@ -25,6 +25,8 @@ from fedpatrol.types import (
     Study,
 )
 
+_requested_seed: ContextVar[Seed | None] = ContextVar("requested_seed", default=None)
+
 
 @stage
 def read_configuration() -> None:
@@ -32,7 +34,17 @@ def read_configuration() -> None:
     _ = study_config()
 
 
-def prepare_run(context: typer.Context, verbosity: LogVerbosity = LogVerbosity.INFO) -> None:
+def prepare_run(
+    context: typer.Context,
+    verbosity: LogVerbosity = LogVerbosity.INFO,
+    seed: Annotated[
+        Seed | None, typer.Option(parser=int, help="Select one planned experiment seed.")
+    ] = None,
+) -> None:
+    if seed is not None and context.invoked_subcommand != experiment.__name__:
+        raise ConfigurationError("--seed applies only to experiment")
+    token = _requested_seed.set(seed)
+    context.call_on_close(lambda: _requested_seed.reset(token))
     configure_logging(verbosity)
     read_configuration()
     prune_run_logs()
@@ -64,11 +76,9 @@ def experiment(
     attack: Attack | None = None,
     families: FamilySplit = FamilySplit.VALIDATION,
 ) -> None:
-    try:
-        seed = TypeAdapter(Seed | None).validate_python(os.getenv("FEDPATROL_SEED") or None)
-    except ValidationError as error:
-        raise ConfigurationError("SEED must be a configured nonnegative integer") from error
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families, seed=seed)
+    choice = StudyChoice(
+        dataset=dataset, attack=attack, families=families, seed=_requested_seed.get()
+    )
     if study is not None:
         _ = save_study(study, choice)
         return

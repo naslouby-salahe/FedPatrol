@@ -122,11 +122,10 @@ def _run(*arguments: str) -> None:
     assert result.exit_code == 0, result.output
 
 
-def test_experiment_runs_one_study_or_every_matching_study(
-    recorder: _Recorder, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("FEDPATROL_SEED", "201")
+def test_experiment_runs_one_study_or_every_matching_study(recorder: _Recorder) -> None:
     _run(
+        "--seed",
+        "201",
         "experiment",
         "--study",
         "detection",
@@ -149,7 +148,6 @@ def test_experiment_runs_one_study_or_every_matching_study(
         )
     ]
     recorder.saved.clear()
-    monkeypatch.delenv("FEDPATROL_SEED")
     _run("experiment")
     assert [study for study, _ in recorder.saved] == list(Study)
     recorder.saved.clear()
@@ -177,9 +175,7 @@ def test_prepare_stores_the_chosen_dataset_and_checks_it() -> None:
     assert report.dataset is Dataset.TON_IOT
 
 
-def test_experiment_writes_outputs_and_results_publishes_results_folder(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_experiment_writes_outputs_and_results_publishes_results_folder() -> None:
     shorten_study()
     write_runtime_config(runtime_text({"workers": 1}))
     write_study_config(
@@ -193,8 +189,9 @@ def test_experiment_writes_outputs_and_results_publishes_results_folder(
     roles = study_config().datasets.families[Dataset.TON_IOT]
     write_hosts(every_host_flow((*roles.known, *roles.validation, *roles.test)))
     for seed in ("2", "1"):
-        monkeypatch.setenv("FEDPATROL_SEED", seed)
         _run(
+            "--seed",
+            seed,
             "experiment",
             "--study",
             "learners",
@@ -247,10 +244,13 @@ def test_experiment_writes_outputs_and_results_publishes_results_folder(
 
 
 @pytest.mark.parametrize("seed", ["unplanned", "201", "42", "-1"])
-def test_invalid_validation_seed_never_starts_a_study(
-    seed: str, recorder: _Recorder, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("FEDPATROL_SEED", seed)
-    result = CliRunner().invoke(app, ["experiment"])
-    assert isinstance(result.exception, ConfigurationError)
+def test_invalid_validation_seed_never_starts_a_study(seed: str, recorder: _Recorder) -> None:
+    result = CliRunner().invoke(app, ["--seed", seed, "experiment"])
+    assert result.exit_code != 0
     assert not recorder.saved
+
+
+def test_seed_filter_is_rejected_for_publication(recorder: _Recorder) -> None:
+    result = CliRunner().invoke(app, ["--seed", "31", "results"])
+    assert isinstance(result.exception, ConfigurationError)
+    assert not recorder.published
