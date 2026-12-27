@@ -14,7 +14,17 @@ The audit estimates the false-positive rate from selectively inspected traffic. 
 
 ## Comparison scope
 
-All online methods start with the same scaler, codebook and averaged model trained from site bootstrap data and known malware. The `local_only` comparator updates models locally after this shared initialization. It also omits hot-cell exchange, verdict-based extra alerts and alert reassignment. A difference against it cannot isolate the effect of model aggregation. The `local_updates` component retains cell exchange and alert rules while disabling model aggregation after initialization. The `online_feedback` component adjusts alert thresholds with previously delivered verdicts while keeping inspection priorities fixed. Both are experimental. Use the no-sharing comparison to measure hot-cell exchange and planned patrol to measure the effect of coordinated sampling. The shared-model-only variant also removes verdict affinity and shortlist spreading.
+All online methods start with the same scaler, codebook and averaged model trained from site bootstrap data and known malware. The `local_only` comparator updates models locally after this shared initialization. It also omits hot-cell exchange, verdict-based extra alerts and alert reassignment. A difference against it cannot isolate the effect of model aggregation. The `local_updates` component retains cell exchange and alert rules while disabling model aggregation after initialization. The `local_without_sharing` component disables both model aggregation and hot-cell exchange. All four combinations retain shared initialization and the same alert policy. The component comparisons estimate each effect with the other mechanism enabled and disabled. Planned patrol separately measures the effect of coordinated sampling.
+
+The `online_feedback` component applies curved calibration to alerts using previously delivered verdicts while keeping inspection priorities fixed. The shared-model-only variant also removes verdict affinity and shortlist spreading.
+
+## Evaluation
+
+A stream miss is a novel flow that neither raises an alert nor receives a positive inspection verdict. The horizon measure also counts outstanding positive verdicts on quiet flows. During dropout, FedPatrol and planned patrol keep the last available model and can reassign existing alerts from local scores and novelty. Disconnected sites get zero inspection probability and no new verdicts. Swap counts include disconnected windows. Report their misses separately because the inspection audit only covers active sites.
+
+Matched detection uses the largest whole number of benign alerts within the requested rate at each site. A tie crossing the cutoff excludes the entire tied group. For 138 benign examples, the 5% operating point permits six alerts. Report the attained rate alongside recall. Deployment and stream rates use independent operating rules and can exceed the nominal target.
+
+Treat a seed as the paired unit within each dataset and attack. Holm adjustment applies to the planned contrasts within each scenario and measure. Summaries across datasets are descriptive. Attackers can adapt to different models and inspection histories, so paired policies may face different flows even with the same seed.
 
 ## Evidence
 

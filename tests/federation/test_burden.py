@@ -51,6 +51,25 @@ def test_additional_alarm_counts_exclude_confirmed_novel_flows_from_incremental_
     assert not any(tally.evidence(SiteIndex(1)).values())
 
 
+def test_offline_swap_keeps_the_alarm_budget_and_counts_the_uninspected_catch() -> None:
+    tally = BurdenTally(SiteCount(1))
+    first = np.array([True, False])
+    window = BurdenWindow(
+        malicious=first,
+        campaigns=np.array([0, -1]),
+        alerted=first,
+        additional=np.zeros(2, dtype=bool),
+        promoted=first,
+        displaced=~first,
+        confirmed=None,
+    )
+    tally.record(SiteIndex(0), window)
+    counts = tally.evidence(SiteIndex(0))
+    assert counts["absent_alerts"] == counts["swapped_alerts"] == 1
+    assert counts["promoted_novel_caught"] == counts["displaced_false_positives"] == 1
+    assert counts["active_alerts"] == counts["absent_missed"] == 0
+
+
 def test_site_burden_reconciles_rounds_and_misses_during_dropout() -> None:
     shorten_study(rounds=10)
     request = run_request(options=run_options(dropout=0.3))

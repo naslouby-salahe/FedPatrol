@@ -529,16 +529,19 @@ def _round_allocation(
     false = 0
     caught = 0
     swaps = promoted_false = displaced_false = promoted_caught = displaced_caught = 0
-    for site, record in inspections.items():
-        additional = readings[site].additional
+    for index, reading in enumerate(readings):
+        record = inspections.get(SiteIndex(index))
+        additional = reading.additional
+        benign = ~reading.window.malicious
         extra += np.count_nonzero(additional).item()
-        false += np.count_nonzero(additional & ~record.window.malicious).item()
-        missed = (record.window.campaigns >= 0) & ~(record.selection.mask & record.reported)
+        false += np.count_nonzero(additional & benign).item()
+        missed = reading.window.campaigns >= 0
+        if record is not None:
+            missed &= ~(record.selection.mask & record.reported)
         caught += np.count_nonzero(additional & missed).item()
-        if readings[site].reassigned is not None:
-            added = readings[site].promoted
-            removed = readings[site].displaced
-            benign = ~record.window.malicious
+        if reading.reassigned is not None:
+            added = reading.promoted
+            removed = reading.displaced
             swaps += np.count_nonzero(added).item()
             promoted_false += np.count_nonzero(added & benign).item()
             displaced_false += np.count_nonzero(removed & benign).item()
@@ -782,9 +785,15 @@ def _inspect_round(
         run.request.method in {Method.FEDPATROL, Method.PLANNED_PATROL}
         and run.request.options.alert is AlertRule.VERDICT_MEMORY
     ):
-        for site, selection in zip(run.present_indices(), selections, strict=True):
-            reading = observed[site]
-            observed[site] = replace(reading, reassigned=reassign(reading, selection.inclusion))
+        chosen = dict(zip(run.present_indices(), selections, strict=True))
+        for site, reading in enumerate(observed):
+            selection = chosen.get(SiteIndex(site))
+            inclusion = (
+                np.zeros(len(reading.scores.logits), dtype=np.float64)
+                if selection is None
+                else selection.inclusion
+            )
+            observed[site] = replace(reading, reassigned=reassign(reading, inclusion))
     return run.close_round(index, observed, selections)
 
 

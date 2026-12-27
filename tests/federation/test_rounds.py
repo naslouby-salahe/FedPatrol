@@ -1,4 +1,5 @@
 from dataclasses import replace
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -6,6 +7,7 @@ import pytest
 from fedpatrol.config import study_config
 from fedpatrol.evaluation import DetectionQuality
 from fedpatrol.federation import rounds
+from fedpatrol.federation.alerts import reassign
 from fedpatrol.federation.rounds import (
     FederatedRun,
     RunLessons,
@@ -408,7 +410,9 @@ def test_a_seed_repeats_a_run_exactly_and_another_seed_does_not() -> None:
 
 def test_absent_sites_spend_nothing_and_keep_their_model() -> None:
     shorten_study(rounds=6)
-    run = finished_run(run_request(options=run_options(dropout=0.3)), small_setup())
+    with patch.object(rounds, "reassign", wraps=reassign) as swaps:
+        run = finished_run(run_request(options=run_options(dropout=0.3)), small_setup())
+        assert swaps.call_count == 6 * SITES
     present = SITES - round(0.3 * SITES)
     assert run.site_rounds == 6 * present
     assert run.finish().largest_budget_violation == 0

@@ -83,19 +83,17 @@ class _Exposure:
                 self.extra_false_positives, benign & window.additional
             )
             self.extra_novel_caught = _plus(self.extra_novel_caught, unresolved & window.additional)
-            self.swapped_alerts = _plus(self.swapped_alerts, window.promoted)
-            self.promoted_false_positives = _plus(
-                self.promoted_false_positives, benign & window.promoted
-            )
-            self.displaced_false_positives = _plus(
-                self.displaced_false_positives, benign & window.displaced
-            )
-            self.promoted_novel_caught = _plus(
-                self.promoted_novel_caught, unresolved & window.promoted
-            )
-            self.displaced_novel_caught = _plus(
-                self.displaced_novel_caught, unresolved & window.displaced
-            )
+        self.swapped_alerts = _plus(self.swapped_alerts, window.promoted)
+        self.promoted_false_positives = _plus(
+            self.promoted_false_positives, benign & window.promoted
+        )
+        self.displaced_false_positives = _plus(
+            self.displaced_false_positives, benign & window.displaced
+        )
+        self.promoted_novel_caught = _plus(self.promoted_novel_caught, unresolved & window.promoted)
+        self.displaced_novel_caught = _plus(
+            self.displaced_novel_caught, unresolved & window.displaced
+        )
 
 
 class BurdenTally:
@@ -118,11 +116,19 @@ class BurdenTally:
             extra_alerts=active.extra_alerts,
             extra_false_positives=active.extra_false_positives,
             extra_novel_caught=active.extra_novel_caught,
-            swapped_alerts=active.swapped_alerts,
-            promoted_false_positives=active.promoted_false_positives,
-            displaced_false_positives=active.displaced_false_positives,
-            promoted_novel_caught=active.promoted_novel_caught,
-            displaced_novel_caught=active.displaced_novel_caught,
+            swapped_alerts=FlowCount(active.swapped_alerts + absent.swapped_alerts),
+            promoted_false_positives=FlowCount(
+                active.promoted_false_positives + absent.promoted_false_positives
+            ),
+            displaced_false_positives=FlowCount(
+                active.displaced_false_positives + absent.displaced_false_positives
+            ),
+            promoted_novel_caught=FlowCount(
+                active.promoted_novel_caught + absent.promoted_novel_caught
+            ),
+            displaced_novel_caught=FlowCount(
+                active.displaced_novel_caught + absent.displaced_novel_caught
+            ),
             absent_flows=absent.flows,
             absent_benign=absent.benign,
             absent_alerts=absent.alerts,
