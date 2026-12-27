@@ -1,8 +1,11 @@
 from collections.abc import (
+    Callable,
     Mapping,
     Sequence,
 )
+from copy import deepcopy
 from dataclasses import dataclass
+from functools import cache
 
 from fedpatrol.config import (
     AttackSettings,
@@ -177,6 +180,24 @@ def _exposed_by_site(run: FederatedRun) -> tuple[frozenset[FamilyName], ...]:
     return tuple(frozenset(families) for families in exposed)
 
 
+def _trained_model(run: FederatedRun, request: RunRequest) -> TrainedModel:
+    calibration = run.desk.calibration
+    rates = (
+        calibration.target_rates()
+        if request == run.request
+        else calibration.rates_for(request.options.calibration)
+    )
+    return TrainedModel(
+        request,
+        run.setup,
+        run.learners.weights,
+        deepcopy(run.randomness.evasion),
+        rates,
+        site_weights=run.learners.separate if request.has_local_updates else None,
+        exposed_by_site=_exposed_by_site(run),
+    )
+
+
 def _run_federated(
     requests: Sequence[RunRequest], setup: FederationSetup
 ) -> dict[Method, _Assessment]:
@@ -184,20 +205,7 @@ def _run_federated(
         return {}
     runs = [FederatedRun(request, setup) for request in requests]
     complete_rounds(runs)
-    detections = assess_models(
-        [
-            TrainedModel(
-                run.request,
-                setup,
-                run.learners.weights,
-                run.randomness.evasion,
-                run.desk.calibration.target_rates(),
-                site_weights=run.learners.separate if run.request.has_local_updates else None,
-                exposed_by_site=_exposed_by_site(run),
-            )
-            for run in runs
-        ]
-    )
+    detections = assess_models([_trained_model(run, run.request) for run in runs])
     return {
         run.request.method: _Assessment(detection, run.finish())
         for run, detection in zip(runs, detections, strict=True)
@@ -208,30 +216,40 @@ def _run_centralized(request: RunRequest, setup: FederationSetup) -> _Assessment
     return _Assessment(assess_centralized(request, setup), None)
 
 
-@stage
-def compute_unit(inputs: UnitInputs) -> UnitResult:
+def _prepare_unit(inputs: UnitInputs) -> FederationSetup:
     unit = inputs.unit
     draw = _site_draw(unit)
     prepared = load_sites(draw.layout, draw.seed)
     if data_digest(prepared) != inputs.data:
         raise DataIntegrityError(f"The {unit.layout.dataset} data changed while the study ran")
-    setup = set_up_federation(prepared, unit.layout, unit.seed, unit.families)
-    requests = [
-        RunRequest(
-            layout=unit.layout,
-            method=method,
-            attack=unit.attack,
-            families=unit.families,
-            seed=unit.seed,
-            options=unit.options,
-        )
-        for method in unit.methods
-    ]
+    return set_up_federation(prepared, unit.layout, unit.seed, unit.families)
+
+
+def _request(unit: WorkUnit, method: Method) -> RunRequest:
+    return RunRequest(
+        layout=unit.layout,
+        method=method,
+        attack=unit.attack,
+        families=unit.families,
+        seed=unit.seed,
+        options=unit.options,
+    )
+
+
+@stage
+def compute_unit(inputs: UnitInputs) -> UnitResult:
+    unit = inputs.unit
+    setup = _prepare_unit(inputs)
+    requests = [_request(unit, method) for method in unit.methods]
     centralized = {Method.CENTRALIZED_NETWORK, Method.CENTRALIZED_TREES}
     found = _run_federated([item for item in requests if item.method not in centralized], setup)
     for request in requests:
         if request.method in centralized:
             found[request.method] = _run_centralized(request, setup)
+    return _result(unit, found)
+
+
+def _result(unit: WorkUnit, found: Mapping[Method, _Assessment]) -> UnitResult:
     return UnitResult(
         unit=unit,
         outcomes=tuple(
@@ -251,8 +269,10 @@ def compute_unit(inputs: UnitInputs) -> UnitResult:
 
 
 @stage
-def complete_unit(inputs: UnitInputs) -> UnitResult:
-    result = reuse(CachedStage.OUTCOMES, inputs, UnitResult, lambda: compute_unit(inputs))
+def complete_unit(
+    inputs: UnitInputs, compute: Callable[[UnitInputs], UnitResult] = compute_unit
+) -> UnitResult:
+    result = reuse(CachedStage.OUTCOMES, inputs, UnitResult, lambda: compute(inputs))
     unit = inputs.unit
     if result.unit != unit or tuple(run.method for run in result.outcomes) != unit.methods:
         raise DataIntegrityError("Cached study unit or method list differs from the request")
@@ -271,11 +291,61 @@ def identify_units(units: Sequence[WorkUnit]) -> tuple[UnitInputs, ...]:
     return tuple(unit_inputs(unit, digests[_site_draw(unit)]) for unit in units)
 
 
+def training_unit(unit: WorkUnit) -> WorkUnit:
+    if unit.methods != (Method.FEDPATROL,) or unit.condition.setting not in {
+        Setting.UNCHANGED,
+        Setting.FINAL_MODEL_ONLY,
+        Setting.NO_DISTANCE,
+        Setting.LINEAR_FEEDBACK,
+        Setting.SYMMETRIC_FEEDBACK,
+        Setting.FIXED_THRESHOLD,
+    }:
+        return unit
+    if unit.options != condition_options(unit.condition):
+        return unit
+    return WorkUnit(
+        layout=unit.layout,
+        attack=unit.attack,
+        families=unit.families,
+        seed=unit.seed,
+        methods=unit.methods,
+        condition=RunCondition(setting=Setting.UNCHANGED, level=None),
+        options=standard_options(),
+    )
+
+
+@stage
+def _complete_group(group: tuple[UnitInputs, ...]) -> tuple[UnitResult, ...]:
+    first = group[0]
+    if len(group) == 1:
+        return (complete_unit(first),)
+
+    @cache
+    def trained() -> FederatedRun:
+        request = _request(training_unit(first.unit), Method.FEDPATROL)
+        run = FederatedRun(request, _prepare_unit(first))
+        complete_rounds([run])
+        return run
+
+    def evaluate(inputs: UnitInputs) -> UnitResult:
+        run = trained()
+        model = _trained_model(run, _request(inputs.unit, Method.FEDPATROL))
+        (detection,) = assess_models([model])
+        return _result(inputs.unit, {Method.FEDPATROL: _Assessment(detection, run.finish())})
+
+    return tuple(complete_unit(inputs, evaluate) for inputs in group)
+
+
 @stage
 def complete_units(units: Sequence[WorkUnit]) -> tuple[UnitResult, ...]:
     with results_bound_to_code(sources_fingerprint(experiment_source_files())):
-        label = OperationName(complete_unit.__qualname__)
-        return run_in_processes(complete_unit, identify_units(units), label)
+        groups: dict[WorkUnit, list[UnitInputs]] = {}
+        for inputs in identify_units(tuple(dict.fromkeys(units))):
+            groups.setdefault(training_unit(inputs.unit), []).append(inputs)
+        label = OperationName(_complete_group.__qualname__)
+        batches = run_in_processes(_complete_group, [tuple(g) for g in groups.values()], label)
+        results = {result.unit: result for batch in batches for result in batch}
+        return tuple(results[unit] for unit in units)
 
 
 class StudyChoice(FrozenRecord):

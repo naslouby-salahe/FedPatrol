@@ -332,20 +332,23 @@ class DeploymentCalibration:
         self._rounds[site] += 1
 
     def target_rates(self) -> tuple[FalsePositiveRate, ...]:
+        return self.rates_for(self._rule)
+
+    def rates_for(self, rule: CalibrationRule) -> tuple[FalsePositiveRate, ...]:
         settings = study_config().detection
         target = settings.false_positive_rate
-        if self._rule is CalibrationRule.FIXED:
+        if rule is CalibrationRule.FIXED:
             return tuple(target for _ in range(len(self._rounds)))
         counts = np.maximum(self._rounds, 1)
         observed = self._numerator / counts
         benign = np.maximum(self._denominator / counts, settings.denominator_floor)
         estimated = np.clip(observed / benign, 0, 1)
         error = estimated - target
-        if self._rule in {CalibrationRule.ASYMMETRIC, CalibrationRule.CURVED}:
+        if rule in {CalibrationRule.ASYMMETRIC, CalibrationRule.CURVED}:
             error = error + np.maximum(error, 0)
         adjusted = target - settings.calibration_step * error
         clamped = np.clip(adjusted, settings.smallest_target_rate, settings.largest_target_rate)
-        if self._rule is CalibrationRule.CURVED and target > 0:
+        if rule is CalibrationRule.CURVED and target > 0:
             correction = settings.curvature * np.square(np.maximum(target - clamped, 0)) / target
             clamped = np.maximum(settings.smallest_target_rate, clamped - correction)
         rates: SiteVector = np.where(self._rounds > 0, clamped, np.float64(target))

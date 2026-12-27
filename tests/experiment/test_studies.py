@@ -3,6 +3,7 @@ from collections.abc import (
     Sequence,
 )
 from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 
@@ -28,6 +29,7 @@ from fedpatrol.experiment.studies import (
     study_units,
     unit_inputs,
 )
+from fedpatrol.federation.rounds import complete_rounds
 from fedpatrol.federation.setup import (
     RunOptions,
     SiteLayout,
@@ -572,3 +574,53 @@ def test_local_component_keeps_the_stream_and_inspection_budget(
     for first, second in zip(shared.rounds, local.rounds, strict=True):
         assert first.novel == second.novel
         assert first.inspected == first.quota == second.quota == second.inspected
+
+
+DEPLOYMENT_SETTINGS = (
+    Setting.FIXED_THRESHOLD,
+    Setting.FINAL_MODEL_ONLY,
+    Setting.LINEAR_FEEDBACK,
+    Setting.SYMMETRIC_FEEDBACK,
+    Setting.NO_DISTANCE,
+    Setting.UNCHANGED,
+)
+
+
+@pytest.mark.parametrize(
+    "attack", [Attack.OPPORTUNISTIC, Attack.CAMOUFLAGE, Attack.BOUNDARY, Attack.INFORMED_BOUNDARY]
+)
+def test_deployment_reuse_preserves_every_outcome_and_cache_key(
+    monkeypatch: pytest.MonkeyPatch, attack: Attack
+) -> None:
+    shorten_study(rounds=6)
+    digest = _use(monkeypatch, small_dataset())
+    monkeypatch.setattr(studies, "run_in_processes", _one_by_one)
+    units = tuple(
+        WorkUnit(
+            layout=LAYOUT,
+            attack=attack,
+            families=FamilySplit.VALIDATION,
+            seed=Seed(31),
+            condition=_condition(setting),
+            options=condition_options(_condition(setting)),
+            methods=(Method.FEDPATROL,),
+        )
+        for setting in DEPLOYMENT_SETTINGS
+    )
+    expected = tuple(compute_unit(unit_inputs(unit, digest)) for unit in units)
+    with patch.object(studies, "complete_rounds", wraps=complete_rounds) as train:
+        actual = complete_units(units)
+        train.assert_called_once()
+        assert [r.model_dump_json() for r in actual] == [r.model_dump_json() for r in expected]
+        train.reset_mock()
+        assert complete_units(tuple(reversed(units))) == tuple(reversed(expected))
+        train.assert_not_called()
+
+
+def test_reuse_excludes_changed_online_policies() -> None:
+    units = study_units(plan_study(Study.COMPONENTS, DEVELOPMENT))
+    first = units[0]
+    shared = [unit.condition.setting for unit in units if studies.training_unit(unit) == first]
+    assert set(shared) == set(DEPLOYMENT_SETTINGS)
+    changed = first.model_copy(update={"options": run_options(dropout=0.25)})
+    assert studies.training_unit(changed) != first
