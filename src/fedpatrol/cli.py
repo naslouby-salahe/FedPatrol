@@ -2,6 +2,7 @@ from contextvars import ContextVar
 from typing import Annotated
 
 import typer
+from pydantic import TypeAdapter
 
 from fedpatrol.config import runtime_settings, study_config
 from fedpatrol.datasets.prepare import prepare_all
@@ -38,7 +39,10 @@ def prepare_run(
     context: typer.Context,
     verbosity: LogVerbosity = LogVerbosity.INFO,
     seed: Annotated[
-        Seed | None, typer.Option(parser=int, help="Select one planned experiment seed.")
+        Seed | None,
+        typer.Option(
+            parser=TypeAdapter(Seed).validate_python, help="Select one planned experiment seed."
+        ),
     ] = None,
 ) -> None:
     if seed is not None and context.invoked_subcommand != experiment.__name__:
