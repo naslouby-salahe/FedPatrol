@@ -1797,7 +1797,7 @@
     {
       "area": "components",
       "name": "ablation_paired_deltas",
-      "caption": "Paired missed-malware change from removing or swapping one component (full minus variant).",
+      "caption": "Paired difference in missed malware under camouflage (full minus variant). Conditional contrasts appear in the components comparison table.",
       "width": 6.8,
       "height": 5.4,
       "panels": [
@@ -3750,15 +3750,16 @@
       "summary": "summary_components_comparisons",
       "headings": [
         "Scenario",
+        "Reference",
         "Comparator",
         "Measure",
         "Diff.",
         "Adj. p",
         "95% CI"
       ],
-      "note": "Paired mean difference with bootstrap CI. Holm correction by scenario and measure.",
+      "note": "Reference minus comparator, paired by seed with a bootstrap interval. Holm correction by scenario and measure.",
       "group": 5,
-      "left": 3
+      "left": 4
     },
     {
       "area": "budgets",

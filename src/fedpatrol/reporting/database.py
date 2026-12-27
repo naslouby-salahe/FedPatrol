@@ -519,6 +519,11 @@ def _comparison_rows(bundle: StudyBundle) -> list[PaperRow]:
     return [
         (
             PaperLabel(scenario_label(item.contrast.scenario)),
+            *(
+                (PaperLabel(treatment_label(plan, item.contrast.reference)),)
+                if bundle.study is Study.COMPONENTS
+                else ()
+            ),
             PaperLabel(treatment_label(plan, item.contrast.comparator)),
             _measure_label(item.measure),
             PaperLabel(f"{item.difference:+.4g}"),
@@ -571,6 +576,7 @@ def study_tables(store: PublicationStore, bundle: StudyBundle) -> None:
         PaperLabel(col)
         for col in (
             "scenario",
+            *(("reference",) if name is Study.COMPONENTS else ()),
             "comparator",
             "measure",
             "difference",

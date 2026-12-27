@@ -466,6 +466,7 @@ def _component_pairs(store: PublicationStore, bundle: StudyBundle, dataset: Data
         item
         for item in bundle.comparisons
         if item.measure is Measure.MISSED_MALWARE
+        and item.contrast.reference.condition.setting is Setting.UNCHANGED
         and item.contrast.scenario == Scenario(dataset=dataset, attack=Attack.CAMOUFLAGE)
     ]
     store.write_labels(
