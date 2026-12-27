@@ -31,6 +31,7 @@ from fedpatrol.types import (
     AlertRule,
     ArrivalPattern,
     Attack,
+    CalibrationRule,
     LearnerRule,
     Method,
     ModelBatch,
@@ -539,3 +540,28 @@ def test_local_updates_require_a_separate_buffered_patrol_model() -> None:
         run_request(Method.LOGO, options=run_options(updates=UpdateRule.LOCAL))
     with pytest.raises(ValueError, match="separate buffered learner"):
         run_request(options=run_options(updates=UpdateRule.LOCAL, pursuit=PursuitRule.SHARED_MODEL))
+
+
+def test_online_feedback_keeps_selection_and_learning_fixed() -> None:
+    shorten_study()
+    setup = small_setup()
+    fixed = finished_run(run_request(attack=Attack.OPPORTUNISTIC), setup)
+    options = run_options(calibration=CalibrationRule.ONLINE_CURVED)
+    online = finished_run(run_request(attack=Attack.OPPORTUNISTIC, options=options), setup)
+    np.testing.assert_array_equal(fixed.learners.weights, online.learners.weights)
+    np.testing.assert_array_equal(fixed.learners.separate, online.learners.separate)
+    before, after = fixed.finish(), online.finish()
+    for first, second in zip(before.rounds, after.rounds, strict=True):
+        assert first.inspected_novel == second.inspected_novel
+        assert first.inspected == second.inspected
+    assert before.stream_false_positive_rate != after.stream_false_positive_rate
+
+
+def test_online_feedback_cannot_use_verdicts_due_after_the_horizon() -> None:
+    shorten_study(rounds=6)
+    setup = small_setup()
+    delayed = run_options(verdict_delay=7)
+    online = run_options(verdict_delay=7, calibration=CalibrationRule.ONLINE_CURVED)
+    fixed = finished_run(run_request(options=delayed), setup)
+    adjusted = finished_run(run_request(options=online), setup)
+    assert adjusted.finish() == fixed.finish()

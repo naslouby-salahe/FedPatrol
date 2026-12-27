@@ -90,6 +90,7 @@ def test_alert_swaps_track_false_alarms_and_only_unresolved_novel_flows() -> Non
         campaigns=np.array([-1, -1, 0, -1, -1, 1, 1, 2]),
     )
     initial = SiteReading(
+        calibration_scores=np.zeros(8),
         reassigned=None,
         window=window,
         scores=FlowScores(np.array([1, -1, -1, 0, -1, -1, -1, -1], dtype=np.float64), window.flows),

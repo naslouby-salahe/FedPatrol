@@ -208,6 +208,7 @@ class SiteInput:
 
 @dataclass(frozen=True, slots=True)
 class SiteReading:
+    calibration_scores: ScoreVector
     window: Window
     scores: FlowScores
     threshold: DetectionThreshold
@@ -349,6 +350,7 @@ def read_windows(inputs: Sequence[SiteInput]) -> tuple[SiteReading, ...]:
     local = _score_locally(inputs, windows)
     return tuple(
         SiteReading(
+            calibration_scores=calibration[index].logits,
             reassigned=None,
             window=windows[index],
             additional=np.zeros(len(scored[index].logits), dtype=np.bool_),

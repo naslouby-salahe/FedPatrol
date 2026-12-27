@@ -281,6 +281,7 @@ CHANGES: dict[Setting, dict[RunOption, object]] = {
     Setting.MODEL_ALERTS: {RunOption.ALERT: AlertRule.MODEL_ONLY},
     Setting.FINAL_MODEL_ONLY: {RunOption.ANCHOR_SHARE: 0},
     Setting.NO_DISTANCE: {RunOption.DISTANCE_SHARE: 0},
+    Setting.ONLINE_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.ONLINE_CURVED},
     Setting.LINEAR_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.ASYMMETRIC},
     Setting.SYMMETRIC_FEEDBACK: {RunOption.CALIBRATION: CalibrationRule.COMPLEMENTARY_HT},
     Setting.NO_SECOND_OPINION: {RunOption.PURSUIT: PursuitRule.SHARED_MODEL},

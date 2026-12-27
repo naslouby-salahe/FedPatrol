@@ -504,6 +504,7 @@ class AlertRule(StrEnum):
 
 
 class CalibrationRule(StrEnum):
+    ONLINE_CURVED = "online_curved"
     CURVED = "curved"
     ASYMMETRIC = "asymmetric"
     COMPLEMENTARY_HT = "complementary_ht"
@@ -704,6 +705,7 @@ class Setting(StrEnum):
     MODEL_ALERTS = "model_alerts"
     FINAL_MODEL_ONLY = "final_model_only"
     NO_DISTANCE = "no_distance"
+    ONLINE_FEEDBACK = "online_feedback"
     LINEAR_FEEDBACK = "linear_feedback"
     SYMMETRIC_FEEDBACK = "symmetric_feedback"
     NO_SECOND_OPINION = "no_second_opinion"

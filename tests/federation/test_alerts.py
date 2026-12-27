@@ -13,6 +13,7 @@ from fedpatrol.types import DetectionThreshold, ScoreVector
 def _reading(logits: ScoreVector) -> SiteReading:
     count = len(logits)
     return SiteReading(
+        calibration_scores=logits,
         reassigned=None,
         window=Window(
             flows=np.zeros((count, 1), dtype=np.float32),

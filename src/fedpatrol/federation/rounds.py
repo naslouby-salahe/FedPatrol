@@ -83,6 +83,7 @@ from fedpatrol.runtime.logs import (
 from fedpatrol.types import (
     AlertRule,
     BudgetShare,
+    CalibrationRule,
     CellMask,
     CellRates,
     FalsePositiveRate,
@@ -733,6 +734,18 @@ def _inspection_views(
     return tuple(views)
 
 
+def _online_thresholds(run: FederatedRun, readings: Sequence[SiteReading]) -> Sequence[SiteReading]:
+    if run.request.options.calibration is not CalibrationRule.ONLINE_CURVED:
+        return readings
+    rates = run.desk.calibration.target_rates()
+    result = list(readings)
+    for site in run.present_indices():
+        reading = readings[site]
+        threshold = conformal_threshold(reading.calibration_scores, rates[site])
+        result[site] = replace(reading, threshold=threshold)
+    return result
+
+
 def _alert_readings(
     run: FederatedRun, readings: Sequence[SiteReading], inspection: InspectionRound
 ) -> Sequence[SiteReading]:
@@ -763,7 +776,7 @@ def _inspect_round(
     run: FederatedRun, index: RoundIndex, readings: Sequence[SiteReading]
 ) -> RunLessons:
     inspection = run.ask_for_inspections(readings)
-    observed = list(_alert_readings(run, readings, inspection))
+    observed = list(_alert_readings(run, _online_thresholds(run, readings), inspection))
     selections = inspect_windows(inspection)
     if (
         run.request.method in {Method.FEDPATROL, Method.PLANNED_PATROL}

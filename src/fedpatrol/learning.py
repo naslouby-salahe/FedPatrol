@@ -312,7 +312,9 @@ def novelty_distance(embeddings: EmbeddingMatrix, reference: EmbeddingMatrix) ->
 
 class DeploymentCalibration:
     def __init__(self, rule: CalibrationRule, sites: SiteCount) -> None:
-        self._rule: CalibrationRule = rule
+        self._rule: CalibrationRule = (
+            CalibrationRule.CURVED if rule is CalibrationRule.ONLINE_CURVED else rule
+        )
         self._numerator: SiteVector = np.zeros(sites, dtype=np.float64)
         self._denominator: SiteVector = np.zeros(sites, dtype=np.float64)
         self._rounds: FlowCounts = np.zeros(sites, dtype=np.int64)

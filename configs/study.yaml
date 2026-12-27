@@ -214,6 +214,7 @@ reporting:
     model_alerts: Model alerts alone
     final_model_only: No checkpoint correction
     no_distance: No distance correction
+    online_feedback: Prior verdict feedback for online alerts
     linear_feedback: Piecewise linear feedback
     symmetric_feedback: Symmetric feedback
     no_second_opinion: Shared model only
