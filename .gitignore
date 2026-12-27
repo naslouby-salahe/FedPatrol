@@ -46,15 +46,5 @@ dist/
 
 /.history/
 
-# Figures, redrawn from the published tables
-/results/**/*.png
-/results/**/*.pdf
-
+/results/
 /docs/
-
-# Split-specific publications are built locally from matching study records.
-/results/validation/
-/results/confirmation/
-
-# Temporary publication staging directories used by make results.
-/results/tmp*/

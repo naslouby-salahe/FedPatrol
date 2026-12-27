@@ -456,7 +456,6 @@ def test_source_release_is_limited_to_public_project_inputs() -> None:
         "tests",
         "typings",
         "configs",
-        "results",
         "README.md",
         "LICENSE",
         "CITATION.cff",

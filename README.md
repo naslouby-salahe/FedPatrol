@@ -18,7 +18,7 @@ All online methods start with the same scaler, codebook and averaged model train
 
 ## Evidence
 
-See the [evidence guide](results/README.md). Validation seeds 31–40 support development. Check coverage and provenance before quoting results. Edge-IIoTset is secondary because one feature nearly separates the classes.
+Validation seeds 31–40 support development. Check coverage and provenance before quoting results. Edge-IIoTset is secondary because one feature nearly separates the classes.
 
 The splits hold out attack labels. In N-BaIoT, both Gafgyt and Mirai appear in every split through different behaviors. Gotham includes Mirai UDP flooding at initialization and Mirai TCP flooding in validation. Report detection of held-out behaviors separately from any claim about unseen malware lineages.
 
