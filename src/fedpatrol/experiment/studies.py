@@ -279,6 +279,7 @@ def complete_units(units: Sequence[WorkUnit]) -> tuple[UnitResult, ...]:
 
 
 class StudyChoice(FrozenRecord):
+    seed: Seed | None = None
     dataset: Dataset | None
     attack: Attack | None
     families: FamilySplit
@@ -446,11 +447,21 @@ def study_conditions(study: Study) -> tuple[RunCondition, ...]:
 def _study_name(study: Study, choice: StudyChoice) -> StudyName:
     is_final = choice.families is FamilySplit.CONFIRMATION
     parts = (None if is_final else choice.families, study, choice.dataset, choice.attack)
-    return StudyName("_".join(part for part in parts if part is not None))
+    name = "_".join(part for part in parts if part is not None)
+    return StudyName(name if choice.seed is None else f"{name}_seed_{choice.seed}")
+
+
+def _planned_seeds(study: Study, families: FamilySplit) -> tuple[Seed, ...]:
+    settings = study_config().experiments
+    if families is FamilySplit.CONFIRMATION:
+        return settings.confirmation_seeds[: settings.matrices[study].confirmation_seeds]
+    return settings.development_seeds
 
 
 def has_runs(study: Study, choice: StudyChoice) -> bool:
     matrix = study_config().experiments.matrices[study]
+    if choice.seed is not None and choice.seed not in _planned_seeds(study, choice.families):
+        return False
     return (choice.dataset is None or choice.dataset in matrix.datasets) and (
         choice.attack is None or choice.attack in matrix.attacks
     )
@@ -461,11 +472,8 @@ def plan_study(study: Study, choice: StudyChoice) -> StudyPlan:
     matrix = settings.matrices[study]
     if not has_runs(study, choice):
         raise ConfigurationError(f"The {study} study has no runs for {choice}")
-    is_final = choice.families is FamilySplit.CONFIRMATION
     is_about_variants = study in {Study.COMPONENTS, Study.LEARNERS}
-    seeds: tuple[Seed, ...] = settings.development_seeds
-    if is_final:
-        seeds = settings.confirmation_seeds[: matrix.confirmation_seeds]
+    seeds = _planned_seeds(study, choice.families) if choice.seed is None else (choice.seed,)
     return StudyPlan(
         name=_study_name(study, choice),
         datasets=matrix.datasets if choice.dataset is None else (choice.dataset,),
@@ -536,7 +544,9 @@ def _merge_selection(
     retained = (
         run
         for run in existing
-        if run.dataset not in selected.datasets or run.attack not in selected.attacks
+        if run.dataset not in selected.datasets
+        or run.attack not in selected.attacks
+        or run.seed not in selected.seeds
     )
     return ordered_outcomes(plan, (*retained, *checked))
 
@@ -558,7 +568,7 @@ def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
     initial = file_digest(path) if path.is_file() else None
     existing = (
         ()
-        if selected.scenarios == full_plan.scenarios
+        if selected.scenarios == full_plan.scenarios and selected.seeds == full_plan.seeds
         else _existing_outcomes(study, full_plan, code)
     )
     manifests = study_manifests(existing)

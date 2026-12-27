@@ -29,6 +29,7 @@ from fedpatrol.types import (
     FamilySplit,
     LogEvent,
     PaperFile,
+    Seed,
     Study,
 )
 from tests.support import (
@@ -121,7 +122,10 @@ def _run(*arguments: str) -> None:
     assert result.exit_code == 0, result.output
 
 
-def test_experiment_runs_one_study_or_every_matching_study(recorder: _Recorder) -> None:
+def test_experiment_runs_one_study_or_every_matching_study(
+    recorder: _Recorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FEDPATROL_SEED", "201")
     _run(
         "experiment",
         "--study",
@@ -137,11 +141,15 @@ def test_experiment_runs_one_study_or_every_matching_study(recorder: _Recorder) 
         (
             Study.DETECTION,
             StudyChoice(
-                dataset=Dataset.NBAIOT, attack=Attack.BOUNDARY, families=FamilySplit.CONFIRMATION
+                dataset=Dataset.NBAIOT,
+                attack=Attack.BOUNDARY,
+                families=FamilySplit.CONFIRMATION,
+                seed=Seed(201),
             ),
         )
     ]
     recorder.saved.clear()
+    monkeypatch.delenv("FEDPATROL_SEED")
     _run("experiment")
     assert [study for study, _ in recorder.saved] == list(Study)
     recorder.saved.clear()
@@ -169,7 +177,9 @@ def test_prepare_stores_the_chosen_dataset_and_checks_it() -> None:
     assert report.dataset is Dataset.TON_IOT
 
 
-def test_experiment_writes_outputs_and_results_publishes_results_folder() -> None:
+def test_experiment_writes_outputs_and_results_publishes_results_folder(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     shorten_study()
     write_runtime_config(runtime_text({"workers": 1}))
     write_study_config(
@@ -182,7 +192,22 @@ def test_experiment_writes_outputs_and_results_publishes_results_folder() -> Non
     )
     roles = study_config().datasets.families[Dataset.TON_IOT]
     write_hosts(every_host_flow((*roles.known, *roles.validation, *roles.test)))
-    _run("experiment", "--study", "learners", "--dataset", "ton_iot", "--attack", "camouflage")
+    for seed in ("2", "1"):
+        monkeypatch.setenv("FEDPATROL_SEED", seed)
+        _run(
+            "experiment",
+            "--study",
+            "learners",
+            "--dataset",
+            "ton_iot",
+            "--attack",
+            "camouflage",
+        )
+    saved = StudyRecord.model_validate_json(
+        study_report_path(FamilySplit.VALIDATION, Study.LEARNERS).read_bytes()
+    )
+    assert {item.seed for item in saved.outcomes} == {1, 2}
+    assert len(saved.outcomes) == len(saved.plan.treatments) * len(saved.plan.seeds)
     assert study_report_path(FamilySplit.VALIDATION, Study.LEARNERS).is_file()
     assert not published_root(FamilySplit.VALIDATION).exists()
     style_path = publication_file(PaperFile.STYLE)
@@ -219,3 +244,13 @@ def test_experiment_writes_outputs_and_results_publishes_results_folder() -> Non
     assert (
         published_root(FamilySplit.VALIDATION) / "figures" / "methodology" / "system_overview.svg"
     ).is_file()
+
+
+@pytest.mark.parametrize("seed", ["unplanned", "201", "42", "-1"])
+def test_invalid_validation_seed_never_starts_a_study(
+    seed: str, recorder: _Recorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FEDPATROL_SEED", seed)
+    result = CliRunner().invoke(app, ["experiment"])
+    assert isinstance(result.exception, ConfigurationError)
+    assert not recorder.saved

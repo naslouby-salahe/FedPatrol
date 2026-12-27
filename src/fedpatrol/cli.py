@@ -1,4 +1,7 @@
+import os
+
 import typer
+from pydantic import TypeAdapter, ValidationError
 
 from fedpatrol.config import runtime_settings, study_config
 from fedpatrol.datasets.prepare import prepare_all
@@ -11,7 +14,16 @@ from fedpatrol.experiment.studies import (
 from fedpatrol.reporting.render import publish_results
 from fedpatrol.runtime.execution import monitored_resources, record_run
 from fedpatrol.runtime.logs import configure_logging, prune_run_logs, stage, timed_run
-from fedpatrol.types import Attack, Dataset, FamilySplit, FedPatrolError, LogVerbosity, Study
+from fedpatrol.types import (
+    Attack,
+    ConfigurationError,
+    Dataset,
+    FamilySplit,
+    FedPatrolError,
+    LogVerbosity,
+    Seed,
+    Study,
+)
 
 
 @stage
@@ -46,18 +58,25 @@ def prepare(dataset: Dataset | None = None) -> None:
 
 @stage
 def experiment(
+    *,
     study: Study | None = None,
     dataset: Dataset | None = None,
     attack: Attack | None = None,
     families: FamilySplit = FamilySplit.VALIDATION,
 ) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=families)
+    try:
+        seed = TypeAdapter(Seed | None).validate_python(os.getenv("FEDPATROL_SEED") or None)
+    except ValidationError as error:
+        raise ConfigurationError("SEED must be a configured nonnegative integer") from error
+    choice = StudyChoice(dataset=dataset, attack=attack, families=families, seed=seed)
     if study is not None:
         _ = save_study(study, choice)
         return
-    for item in Study:
-        if has_runs(item, choice):
-            _ = save_study(item, choice)
+    matching = [item for item in Study if has_runs(item, choice)]
+    if not matching:
+        raise ConfigurationError(f"No study has runs for {choice}")
+    for item in matching:
+        _ = save_study(item, choice)
 
 
 @stage

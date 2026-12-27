@@ -14,7 +14,7 @@ The audit estimates the false-positive rate from selectively inspected traffic. 
 
 ## Comparison scope
 
-All online methods start with the same scaler, codebook and averaged model trained from site bootstrap data and known malware. The `local_only` comparator updates models locally after this shared initialization. It also omits hot-cell exchange, verdict-based extra alerts and alert reassignment. A difference against it cannot isolate the effect of model aggregation. Use the no-sharing comparison to measure hot-cell exchange and planned patrol to measure the effect of coordinated sampling. The shared-model-only variant also removes verdict affinity and shortlist spreading.
+All online methods start with the same scaler, codebook and averaged model trained from site bootstrap data and known malware. The `local_only` comparator updates models locally after this shared initialization. It also omits hot-cell exchange, verdict-based extra alerts and alert reassignment. A difference against it cannot isolate the effect of model aggregation. The `local_updates` component retains cell exchange and alert rules while disabling model aggregation after initialization. The `online_feedback` component adjusts alert thresholds with previously delivered verdicts while keeping inspection priorities fixed. Both are experimental. Use the no-sharing comparison to measure hot-cell exchange and planned patrol to measure the effect of coordinated sampling. The shared-model-only variant also removes verdict affinity and shortlist spreading.
 
 ## Evidence
 
@@ -30,12 +30,17 @@ Choose one EXP from `detection`, `components`, `heterogeneity`, `budgets`, `robu
 
 ```sh
 make doctor
-make prepare [DATASET=...]
-make experiments [EXP=...] [DATASET=...] [ATTACK=...] [FAMILIES=...]
+make data [DATASET=...]
+make smoke
+make test
+make check
+make experiments [EXP=...] [DATASET=...] [ATTACK=...] [SEED=...] [FAMILIES=...]
 make results [FAMILIES=...]
 ```
 
-The default split is validation. Unfiltered experiments run all studies. Study records live under `outputs/studies/<split>/`. Publication reads those records and `configs/publication/` and replaces only `results/<split>/`. Edits confined to the reporting package, publication catalog or display labels allow regeneration from existing records. Changes to simulation code, scientific settings or data require current records. The comparison CSV includes paired intervals, raw and Holm-adjusted probabilities, effect sizes and seed ranges. Missing runs are reported separately.
+`make smoke` uses temporary synthetic data to test preparation, resuming a study, and exporting a small set of tables and figures. `make test` runs the full test suite. `make check` also runs static and dependency checks.
+
+The default split is validation. Unfiltered experiments run all studies. Add `SEED=31` to select one planned validation seed. The Makefile passes it to the experiment process as `FEDPATROL_SEED`. A filtered run preserves other compatible outcomes and rejects stale records. To reproduce a complete split, run `make data`, `make experiments`, then `make results` without filters. Study records live under `outputs/studies/<split>/`. Publication reads those records and `configs/publication/` and replaces only `results/<split>/`. Edits confined to the reporting package, publication catalog or display labels allow regeneration from existing records. Changes to simulation code, scientific settings or data require current records. The comparison CSV includes paired intervals, raw and Holm-adjusted probabilities, effect sizes and seed ranges. Missing runs are reported separately.
 
 ## License
 

@@ -1,6 +1,6 @@
 SEMGREP = semgrep@1.188.0
 
-.PHONY: setup check fast format test build doctor prepare experiments results
+.PHONY: setup check fast format test build doctor data smoke experiments results
 
 setup:
 	uv sync --locked
@@ -37,12 +37,15 @@ RUN = uv run --locked fedpatrol
 doctor:
 	$(RUN) doctor
 
-prepare:
+data:
 	$(RUN) prepare $(if $(DATASET),--dataset $(DATASET))
 
+smoke:
+	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 POLARS_MAX_THREADS=1 uv run --locked pytest -n0 --no-cov --timeout=180 -q tests/test_cli.py::test_prepare_stores_the_chosen_dataset_and_checks_it tests/test_cli.py::test_experiment_writes_outputs_and_results_publishes_results_folder
+
+experiments: export FEDPATROL_SEED := $(SEED)
 experiments:
 	$(if $(STUDY),$(error Use EXP to select the study))
-	$(if $(SEED),$(error Individual seed filtering is unsupported))
 	$(RUN) experiment $(if $(EXP),--study $(EXP)) $(if $(DATASET),--dataset $(DATASET)) $(if $(ATTACK),--attack $(ATTACK)) $(if $(FAMILIES),--families $(FAMILIES))
 
 results:

@@ -10,15 +10,15 @@ authors:
   - family-names: Naslouby
     given-names: Salaheddine
     email: naslouby.salahe@gmail.com
-    affiliation: Hassan First University, UH1, National School of Applied Sciences (ENSA), LAMSAD Laboratory, Berrechid, Morocco
+    affiliation: LAMSAD Laboratory, National School of Applied Sciences (ENSA), Hassan First University, Avenue de l'Université, B.P. 218, Berrechid, Morocco
     orcid: https://orcid.org/0009-0002-7295-7816
   - family-names: Lachgar
     given-names: Mohamed
-    affiliation: Cadi Ayyad University, UCA, Higher Normal School (ENS), L2IS Laboratory, Marrakech, Morocco
+    affiliation: L2IS Laboratory, Higher Normal School (ENS), Cadi Ayyad University, Hay Hassani, Route d'Essaouira, 40000 Marrakech, Morocco
     orcid: https://orcid.org/0000-0002-6155-3309
   - family-names: Hrimech
     given-names: Hamid
-    affiliation: Hassan First University, UH1, National School of Applied Sciences (ENSA), LAMSAD Laboratory, Berrechid, Morocco
+    affiliation: LAMSAD Laboratory, National School of Applied Sciences (ENSA), Hassan First University, Avenue de l'Université, B.P. 218, Berrechid, Morocco
     orcid: https://orcid.org/0000-0002-3980-1214
 repository-code: https://github.com/naslouby-salahe/FedPatrol
 license: MIT
