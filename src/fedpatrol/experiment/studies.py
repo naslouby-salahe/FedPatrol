@@ -279,7 +279,7 @@ def complete_units(units: Sequence[WorkUnit]) -> tuple[UnitResult, ...]:
 
 
 class StudyChoice(FrozenRecord):
-    seed: Seed | None = None
+    seed: Seed | None
     dataset: Dataset | None
     attack: Attack | None
     families: FamilySplit
@@ -467,6 +467,7 @@ def has_runs(study: Study, choice: StudyChoice) -> bool:
     )
 
 
+@step
 def plan_study(study: Study, choice: StudyChoice) -> StudyPlan:
     settings = study_config().experiments
     matrix = settings.matrices[study]
@@ -562,7 +563,7 @@ def save_study(study: Study, choice: StudyChoice) -> StudyRecord:
     code = sources_fingerprint(experiment_source_files())
     settings = file_digest(study_config_path())
     selected = plan_study(study, choice)
-    full_choice = StudyChoice(dataset=None, attack=None, families=choice.families)
+    full_choice = StudyChoice(seed=None, dataset=None, attack=None, families=choice.families)
     full_plan = plan_study(study, full_choice)
     path = study_report_path(choice.families, study)
     initial = file_digest(path) if path.is_file() else None

@@ -260,10 +260,10 @@ def test_a_unit_may_hold_only_centralized_methods(monkeypatch: pytest.MonkeyPatc
     assert (outcome.method, outcome.inspection) == (Method.CENTRALIZED_TREES, None)
 
 
-DEVELOPMENT = StudyChoice(dataset=None, attack=None, families=FamilySplit.VALIDATION)
+DEVELOPMENT = StudyChoice(seed=None, dataset=None, attack=None, families=FamilySplit.VALIDATION)
 
 
-CONFIRMATION = StudyChoice(dataset=None, attack=None, families=FamilySplit.CONFIRMATION)
+CONFIRMATION = StudyChoice(seed=None, dataset=None, attack=None, families=FamilySplit.CONFIRMATION)
 
 
 CHANGES: dict[Setting, dict[RunOption, object]] = {
@@ -408,7 +408,10 @@ def test_only_components_and_learners_compare_variants() -> None:
 
 def test_a_filter_narrows_the_plan_and_names_it() -> None:
     choice = StudyChoice(
-        dataset=Dataset.TON_IOT, attack=Attack.CAMOUFLAGE, families=FamilySplit.VALIDATION
+        seed=None,
+        dataset=Dataset.TON_IOT,
+        attack=Attack.CAMOUFLAGE,
+        families=FamilySplit.VALIDATION,
     )
     plan = plan_study(Study.DETECTION, choice)
     assert plan.name == "validation_detection_ton_iot_camouflage"
@@ -422,7 +425,7 @@ def test_a_filter_narrows_the_plan_and_names_it() -> None:
 def test_a_filter_outside_the_study_is_refused(
     study: Study, dataset: Dataset | None, attack: Attack | None
 ) -> None:
-    choice = StudyChoice(dataset=dataset, attack=attack, families=FamilySplit.VALIDATION)
+    choice = StudyChoice(seed=None, dataset=dataset, attack=attack, families=FamilySplit.VALIDATION)
     assert not has_runs(study, choice)
     with pytest.raises(ConfigurationError, match="has no runs"):
         plan_study(study, choice)
@@ -445,14 +448,17 @@ def test_save_study_merges_filtered_runs_into_outputs(monkeypatch: pytest.Monkey
 
     monkeypatch.setattr(studies, "complete_units", finish)
     ton = StudyChoice(
-        dataset=Dataset.TON_IOT, attack=Attack.CAMOUFLAGE, families=FamilySplit.VALIDATION
+        seed=None,
+        dataset=Dataset.TON_IOT,
+        attack=Attack.CAMOUFLAGE,
+        families=FamilySplit.VALIDATION,
     )
     first = save_study(Study.DETECTION, ton)
     assert isinstance(first, StudyRecord)
     assert len(first.outcomes) == 10 * len(first.plan.methods)
     assert len(run_study(plan_study(Study.DETECTION, ton)).outcomes) == 10 * len(first.plan.methods)
     gotham = StudyChoice(
-        dataset=Dataset.GOTHAM, attack=Attack.CAMOUFLAGE, families=FamilySplit.VALIDATION
+        seed=None, dataset=Dataset.GOTHAM, attack=Attack.CAMOUFLAGE, families=FamilySplit.VALIDATION
     )
     revised = REPOSITORY_STUDY.replace("confirmation_seeds: 15", "confirmation_seeds: 16")
     write_study_config(revised)
@@ -492,7 +498,9 @@ def test_corrupt_or_duplicate_record_blocks_filtered_execution_before_training(
         pytest.fail("Filtered execution started with a damaged study record")
 
     monkeypatch.setattr(studies, "run_study", unexpected)
-    choice = StudyChoice(dataset=Dataset.TON_IOT, attack=None, families=FamilySplit.VALIDATION)
+    choice = StudyChoice(
+        seed=None, dataset=Dataset.TON_IOT, attack=None, families=FamilySplit.VALIDATION
+    )
     path = study_report_path(choice.families, Study.DETECTION)
     outcome = run_outcome(Method.FEDPATROL, 31)
     write_study_record(Study.DETECTION, (outcome, outcome))
@@ -511,7 +519,9 @@ def test_incomplete_units_do_not_replace_a_study(monkeypatch: pytest.MonkeyPatch
         return ()
 
     monkeypatch.setattr(studies, "complete_units", incomplete)
-    choice = StudyChoice(dataset=Dataset.TON_IOT, attack=None, families=FamilySplit.VALIDATION)
+    choice = StudyChoice(
+        seed=None, dataset=Dataset.TON_IOT, attack=None, families=FamilySplit.VALIDATION
+    )
     path = study_report_path(choice.families, Study.DETECTION)
     write_study_record(Study.DETECTION, (run_outcome(Method.FEDPATROL, 31),))
     original = path.read_bytes()
@@ -541,7 +551,10 @@ def test_local_component_keeps_the_stream_and_inspection_budget(
     shorten_study()
     digest = _use(monkeypatch, small_dataset())
     choice = StudyChoice(
-        dataset=Dataset.TON_IOT, attack=Attack.OPPORTUNISTIC, families=FamilySplit.VALIDATION
+        seed=None,
+        dataset=Dataset.TON_IOT,
+        attack=Attack.OPPORTUNISTIC,
+        families=FamilySplit.VALIDATION,
     )
     plan = plan_study(Study.COMPONENTS, choice)
     units = {

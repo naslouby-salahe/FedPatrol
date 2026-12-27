@@ -757,7 +757,7 @@ def prepare_database(db: DuckDBPyConnection, families: FamilySplit) -> PreparedP
     areas.update(dataset_tables(store))
     settings_table(store)
     code = sources_fingerprint(experiment_source_files())
-    choice = StudyChoice(dataset=None, attack=None, families=families)
+    choice = StudyChoice(seed=None, dataset=None, attack=None, families=families)
     coverage: list[PaperRow] = []
     workload: list[PaperRow] = []
     points: list[PaperRow] = []

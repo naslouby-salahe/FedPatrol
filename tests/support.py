@@ -163,7 +163,7 @@ def write_publication_config() -> None:
 
 
 def write_study_record(study: Study, outcomes: tuple[RunOutcome, ...]) -> None:
-    choice = StudyChoice(dataset=None, attack=None, families=FamilySplit.VALIDATION)
+    choice = StudyChoice(seed=None, dataset=None, attack=None, families=FamilySplit.VALIDATION)
     plan = plan_study(study, choice)
     record = StudyRecord(
         study=study,
@@ -226,7 +226,7 @@ def populate_all_studies(*, first_scenario_only: bool = False) -> None:
     write_study_config(text)
     write_prepared_and_gates()
     for study in Study:
-        choice = StudyChoice(dataset=None, attack=None, families=FamilySplit.VALIDATION)
+        choice = StudyChoice(seed=None, dataset=None, attack=None, families=FamilySplit.VALIDATION)
         plan = plan_study(study, choice)
         scenarios = plan.scenarios[:1] if first_scenario_only else plan.scenarios
         base_outcomes = {

@@ -83,7 +83,7 @@ def test_missing_runs_reports_absent_seeds_and_prepare_database_warns() -> None:
     plan = small_plan()
     gaps = missing_runs(plan, list(planned_outcomes(plan))[:-1])
     assert len(gaps) == 1
-    choice = StudyChoice(dataset=None, attack=None, families=FamilySplit.VALIDATION)
+    choice = StudyChoice(seed=None, dataset=None, attack=None, families=FamilySplit.VALIDATION)
     det_plan = plan_study(Study.DETECTION, choice)
     partial = (
         run_outcome(Method.FEDPATROL, 31).model_copy(
